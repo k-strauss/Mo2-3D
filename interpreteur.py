@@ -69,11 +69,11 @@ window : x=800, y=600, title=Mon_Jeu, color=white;
 game : fps=60, fullscreen=false;
 
 # FAMILLE 4 : FOND ET SCENE
-background : color=white, opacity=100, layer=0;
+background : color=blue, opacity=100, layer=0;
 grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=false;
 
 # FAMILLE 5 : TEXTE ET INTERFACE
-text : px=20, py=20, content=Score_{points}, color=black, size=30, name=scoreTexte;
+text : px=20, py=20, content=$score, color=black, size=30, name=scoreTexte;
 button : px=300, py=250, x=200, y=50, content=Jouer, color=green, border=black, round=15, size=24, name=boutonJouer;
 bar : px=20, py=70, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;
 
@@ -108,11 +108,23 @@ ambient : color=white, power=50;
 sound : file=jump, volume=50, loop=false, name=sonSaut;
 music : file=theme, volume=30, loop=true;
 
-# FAMILLE 12 : VARIABLES ET SCORE
-score : value=0, name=points;
-life : value=3, name=vies;
-timer : value=60, name=temps;
-variable : name=pieces, value=0;
+# FAMILLE 12 : VARIABLES - MEMOIRE DU JEU
+score << 0;
+life << 3;
+timer << 60;
+vitesse << 5;
+pieces << 0;
+aLaCle << false;
+gameOver << false;
+message << "Ramasse les etoiles";
+nomJoueur << "Kayron";
+couleurJoueur << "red";
+lettre << "a";
+bonus << 10;
+# Calculs :
+# score << score + 10;
+# vie << vie - 1;
+# score << score + bonus;
 
 # FAMILLE 13 : EVENEMENTS ET CONDITIONS
 ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;
@@ -173,8 +185,10 @@ def analyser_affectation_variable(instruction, memoire):
     if not re.fullmatch(r"[A-Za-z0-9_+*/().\s-]+", expression):
         raise ValueError("valeur interdite : nombre, texte entre guillemets doubles, ou true/false attendu")
     noms = set(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", expression))
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", expression):
+        raise ValueError(expression + " sans guillemets n'est ni un nombre, ni true/false. Pour un texte, utilise des guillemets doubles.")
     if not noms and not re.search(r"[+*/]", expression):
-        raise ValueError(expression + " sans guillemets n'est ni un nombre, ni true/false")
+        raise ValueError(expression + " n'est pas une valeur autorisee")
     resultat = expression
     for variable in sorted(noms, key=len, reverse=True):
         if variable not in memoire:
@@ -504,7 +518,7 @@ def lire_fichier(nom_du_fichier):
         chemin = os.path.join(DOSSIER, chemin)
 
     global MEMOIRE_INITIALE
-    MEMOIRE_INITIALE = {}
+    MEMOIRE_INITIALE = {"score": 0, "life": 3, "timer": 60}
     objets = []
     with open(chemin, "r", encoding="utf-8") as fichier:
         for numero, ligne in enumerate(fichier, start=1):
