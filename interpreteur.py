@@ -4,9 +4,10 @@ import re
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR
-# Sans z : carre 2D. Avec z : cube 3D en perspective.
-# Couleurs : noms reconnus par Pygame ou code HEX.
+# Mo2-3D - INTERPRETEUR V1
+# cuby   : carre 2D sans z, cube 3D avec z
+# rondex : rond 2D sans z, sphere 3D avec z
+# x, y et z sont exprimes en pixels.
 # ============================================================
 
 LARGEUR = 800
@@ -16,13 +17,11 @@ TAILLE_PAR_DEFAUT = 50
 COULEUR_PAR_DEFAUT = "white"
 FOCALE = 400
 
-
-EXEMPLE = """# Mo2-3D : exemples de CUBY et de couleurs
+EXEMPLE = """# Mo2-3D - exemples des quatre formes
 cuby x=100, y=100;
-cuby x=250, y=100, taille=80, color=blue;
-cuby x=100, y=250, z=50, color=gold;
-cuby x=300, y=250, z=200, taille=60, color=#FF00AA;
-cuby x=500, y=150, taille=70, color=turquoise;
+rondex x=250, y=100, color=pink;
+cuby x=100, y=250, z=50, color=red;
+rondex x=300, y=250, z=200, taille=60, color=pink;
 """
 
 
@@ -44,12 +43,9 @@ def creer_fichier_exemple_si_absent():
 
 
 def convertir_couleur(valeur):
-    """
-    Accepte un nom Pygame, un code HEX ou rgb(rouge, vert, bleu).
-    Chaque composante RGB doit etre comprise entre 0 et 255.
-    """
+    """Accepte un nom Pygame, un code HEX ou rgb(r, g, b)."""
     correspondance = re.fullmatch(
-        r"rgb\\s*\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*\\)",
+        r"rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)",
         valeur,
         flags=re.IGNORECASE,
     )
@@ -82,13 +78,13 @@ def separer_parametres(texte):
         elif caractere == ")":
             profondeur -= 1
             if profondeur < 0:
-                raise ValueError("parentheses de couleur incorrectes")
+                raise ValueError("parentheses incorrectes")
         elif caractere == "," and profondeur == 0:
             elements.append(texte[debut:index].strip())
             debut = index + 1
 
     if profondeur != 0:
-        raise ValueError("parentheses de couleur incorrectes")
+        raise ValueError("parentheses incorrectes")
 
     elements.append(texte[debut:].strip())
     return elements
@@ -106,9 +102,11 @@ def analyser_ligne(ligne):
     instruction = texte[:-1].strip()
     morceaux = instruction.split(None, 1)
 
-    if not morceaux or morceaux[0].lower() != "cuby":
+    if not morceaux or morceaux[0].lower() not in ("cuby", "rondex"):
         nom = morceaux[0] if morceaux else "(vide)"
         raise ValueError("commande inconnue : " + nom)
+
+    commande = morceaux[0].lower()
 
     if len(morceaux) < 2:
         raise ValueError("les parametres x et y sont obligatoires")
@@ -116,7 +114,6 @@ def analyser_ligne(ligne):
     parametres = {}
 
     for element in separer_parametres(morceaux[1]):
-        element = element.strip()
         if not element or "=" not in element:
             raise ValueError("parametre invalide : " + element)
 
@@ -149,10 +146,12 @@ def analyser_ligne(ligne):
     if z is not None and z < 0:
         raise ValueError("z doit etre positif ou egal a zero")
 
-    couleur_nom = parametres.get("color", COULEUR_PAR_DEFAUT)
-    couleur = convertir_couleur(couleur_nom)
+    couleur = convertir_couleur(
+        parametres.get("color", COULEUR_PAR_DEFAUT)
+    )
 
     return {
+        "commande": commande,
         "type": "3D" if z is not None else "2D",
         "x": x,
         "y": y,
@@ -176,12 +175,21 @@ def lire_code():
 
 
 def dessiner_cuby_2d(surface, objet):
+    # x et y indiquent le coin superieur gauche.
     rect = pygame.Rect(
         objet["x"], objet["y"],
         objet["taille"], objet["taille"]
     )
     pygame.draw.rect(surface, objet["couleur"], rect)
     pygame.draw.rect(surface, (0, 0, 0), rect, width=2)
+
+
+def dessiner_rondex_2d(surface, objet):
+    # taille est le diametre ; x et y indiquent le coin superieur gauche.
+    rayon = max(1, objet["taille"] // 2)
+    centre = (objet["x"] + rayon, objet["y"] + rayon)
+    pygame.draw.circle(surface, objet["couleur"], centre, rayon)
+    pygame.draw.circle(surface, (0, 0, 0), centre, rayon, width=2)
 
 
 def projeter_point(x_centre, y_centre, z_centre, dx, dy, dz):
@@ -195,14 +203,17 @@ def projeter_point(x_centre, y_centre, z_centre, dx, dy, dz):
 
 def teinter(couleur, facteur):
     return tuple(
-        max(0, min(255, int(c * facteur)))
-        for c in couleur[:3]
+        max(0, min(255, int(composante * facteur)))
+        for composante in couleur[:3]
     )
 
 
 def dessiner_cuby_3d(surface, objet):
+    # x et y donnent le coin superieur gauche de la zone de placement.
     demi = objet["taille"] / 2.0
-    x, y, z = float(objet["x"]), float(objet["y"]), float(objet["z"])
+    x = float(objet["x"]) + demi
+    y = float(objet["y"]) + demi
+    z = float(objet["z"])
 
     sommets_3d = [
         (-demi, -demi, -demi), (demi, -demi, -demi),
@@ -233,9 +244,7 @@ def dessiner_cuby_3d(surface, objet):
     for indices, ombrage in faces:
         points = [sommets_2d[i] for i in indices]
         pygame.draw.polygon(
-            surface,
-            teinter(objet["couleur"], ombrage),
-            points
+            surface, teinter(objet["couleur"], ombrage), points
         )
 
     aretes = [
@@ -251,18 +260,55 @@ def dessiner_cuby_3d(surface, objet):
         )
 
 
+def dessiner_rondex_3d(surface, objet):
+    # Sphere en perspective : z plus grand = diametre plus petit.
+    facteur = FOCALE / (FOCALE + float(objet["z"]))
+    diametre = max(2, round(objet["taille"] * facteur))
+    rayon = max(1, diametre // 2)
+    x = objet["x"]
+    y = objet["y"]
+    centre = (x + rayon, y + rayon)
+
+    # Base coloree, puis couches concentriques pour simuler le volume.
+    pygame.draw.circle(surface, objet["couleur"], centre, rayon)
+
+    for etape in range(1, 9):
+        r = max(1, round(rayon * (1.0 - etape * 0.085)))
+        couleur_ombre = teinter(objet["couleur"], 1.0 - etape * 0.055)
+        decalage = round(rayon * etape * 0.035)
+        pygame.draw.circle(
+            surface,
+            couleur_ombre,
+            (centre[0] + decalage, centre[1] + decalage),
+            r,
+        )
+
+    # Reflet blanc en haut a gauche.
+    reflet_rayon = max(2, round(rayon * 0.23))
+    reflet_centre = (
+        centre[0] - round(rayon * 0.32),
+        centre[1] - round(rayon * 0.32),
+    )
+    pygame.draw.circle(
+        surface, (255, 255, 255), reflet_centre, reflet_rayon
+    )
+    pygame.draw.circle(
+        surface, (0, 0, 0), centre, rayon, width=max(1, round(diametre * 0.035))
+    )
+
+
 def main():
+    pygame.init()
+    fenetre = pygame.display.set_mode((LARGEUR, HAUTEUR))
+    pygame.display.set_caption("Mo2-3D - V1")
+    horloge = pygame.time.Clock()
+
     creer_fichier_exemple_si_absent()
     objets = lire_code()
 
-    pygame.init()
-    fenetre = pygame.display.set_mode((LARGEUR, HAUTEUR))
-    pygame.display.set_caption("Mo2-3D")
-    horloge = pygame.time.Clock()
-
     print("Mo2-3D demarre.")
-    print("CUBY 2D :", sum(o["type"] == "2D" for o in objets))
-    print("CUBY 3D :", sum(o["type"] == "3D" for o in objets))
+    print("Objets 2D :", sum(o["type"] == "2D" for o in objets))
+    print("Objets 3D :", sum(o["type"] == "3D" for o in objets))
     print("Fichier :", FICHIER_JEU)
 
     en_cours = True
@@ -274,10 +320,16 @@ def main():
         fenetre.fill((35, 38, 48))
 
         for objet in objets:
-            if objet["type"] == "2D":
-                dessiner_cuby_2d(fenetre, objet)
+            if objet["commande"] == "cuby":
+                if objet["type"] == "2D":
+                    dessiner_cuby_2d(fenetre, objet)
+                else:
+                    dessiner_cuby_3d(fenetre, objet)
             else:
-                dessiner_cuby_3d(fenetre, objet)
+                if objet["type"] == "2D":
+                    dessiner_rondex_2d(fenetre, objet)
+                else:
+                    dessiner_rondex_3d(fenetre, objet)
 
         pygame.display.flip()
         horloge.tick(FPS)
