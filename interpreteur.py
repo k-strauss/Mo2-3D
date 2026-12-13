@@ -974,6 +974,8 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
                 appliquer_action(cmd.get("action","hide"),autre,objets,etat)
                 variables["score"]=variables.get("score",0)+float(cmd.get("score",0))
                 variables["life"]=variables.get("life",3)+float(cmd.get("life",0))
+                if variables.get("_score_name"): variables[variables["_score_name"]]=variables["score"]
+                if variables.get("_life_name"): variables[variables["_life_name"]]=variables["life"]
                 jouer_son(cmd.get("sound"),sons,100)
         elif f=="ifScore" and variables.get("score",0)>=float(cmd.get("value",0)):
             appliquer_action(cmd.get("action"),None,objets,etat)
@@ -991,7 +993,9 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             cmd["_fait"]=True
 
     if frame % max(1,int(FPS)) == 0:
-        if "timer" in variables: variables["timer"]=max(0,variables["timer"]-1)
+        if "timer" in variables:
+            variables["timer"]=max(0,variables["timer"]-1)
+            if variables.get("_timer_name"): variables[variables["_timer_name"]]=variables["timer"]
 
 
 def dessiner_scene(surface, objets, commandes, variables, frame):
@@ -1102,9 +1106,15 @@ def main():
     for cmd in commandes:
         if cmd["fonction"] in ("score","life","timer","variable"):
             variables[cmd.get("name",cmd["fonction"])]=float(cmd.get("value",0))
-            if cmd["fonction"]=="score": variables["score"]=variables[cmd.get("name") ]
-            if cmd["fonction"]=="life": variables["life"]=variables[cmd.get("name")]
-            if cmd["fonction"]=="timer": variables["timer"]=variables[cmd.get("name")]
+            if cmd["fonction"]=="score":
+                variables["score"]=variables[cmd.get("name")]
+                variables["_score_name"]=cmd.get("name")
+            if cmd["fonction"]=="life":
+                variables["life"]=variables[cmd.get("name")]
+                variables["_life_name"]=cmd.get("name")
+            if cmd["fonction"]=="timer":
+                variables["timer"]=variables[cmd.get("name")]
+                variables["_timer_name"]=cmd.get("name")
     sons={}
     for declaration in commandes:
         if declaration["fonction"]=="sound":
@@ -1165,6 +1175,7 @@ def main():
                 obj["visible"]=True
             etat["restart"]=False; etat["fin"]=None
             variables["score"]=0
+            if variables.get("_score_name"): variables[variables["_score_name"]]=0
         if etat["quitter"]: en_cours=False
         dessiner_scene(fenetre,objets,commandes,variables,frame)
         if etat["fin"]:
