@@ -1,9 +1,8 @@
-# MON PREMIER JEU Mo2-3D
-# Format : cuby x=POSITION y=POSITION taille=TAILLE couleur=COULEUR
+# EXEMPLES Mo2-3D - CUBY 2D ET 3D
+# Sans z = 2D ; avec z = 3D
+# color absent = blanc ; taille absente = 50
 
-cuby x=100 y=100 taille=50 couleur=rouge
-cuby x=200 y=200 taille=30 couleur=bleu
-cuby x=300 y=100 taille=70 couleur=vert
-cuby x=450 y=250 taille=100 couleur=jaune
-cuby x=550 y=100 taille=40 couleur=violet
-cuby x=650 y=300 taille=60 couleur=orange
+cuby x=100, y=100;
+cuby x=250, y=100, taille=80, color=blue;
+cuby x=100, y=250, z=50;
+cuby x=300, y=250, z=200, taille=60, color=yellow;
