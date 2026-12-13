@@ -307,7 +307,7 @@ def analyser_ligne(ligne):
         if cle in {"fullscreen","visible","loop","follow","gravity"} and isinstance(val, str):
             if val not in ("true","false"): raise ValueError(cle + " accepte true ou false")
             obj[cle] = val == "true"
-    if "color" in obj and fonction in FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE:
+    if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}):
         obj["couleur"] = convertir_couleur(str(obj["color"]))
     if "border" in obj: obj["bord"] = convertir_couleur(str(obj["border"]))
     return obj
@@ -875,6 +875,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
 def dessiner_scene(surface, objets, commandes, variables, frame):
     fond=(35,38,48)
     for cmd in commandes:
+        if cmd["fonction"]=="window": fond=cmd.get("couleur",fond)
         if cmd["fonction"]=="background": fond=cmd.get("couleur",fond)
     surface.fill(fond)
     grille=next((c for c in commandes if c["fonction"]=="grid"),None)
@@ -933,8 +934,11 @@ def main():
             if evenement.type==pygame.QUIT: en_cours=False
             elif evenement.type==pygame.KEYDOWN:
                 touches.add(evenement.key)
+                correspondance_touches={"space":pygame.K_SPACE,"enter":pygame.K_RETURN,
+                    "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
+                    "a":pygame.K_a,"w":pygame.K_w,"s":pygame.K_s,"d":pygame.K_d}
                 for cmd in commandes:
-                    if cmd["fonction"]=="ifKey" and evenement.key=={"space":pygame.K_SPACE,"enter":pygame.K_RETURN}.get(cmd.get("key"),None):
+                    if cmd["fonction"]=="ifKey" and evenement.key==correspondance_touches.get(cmd.get("key")):
                         cible=trouver_objet(objets,cmd.get("target"))
                         appliquer_action(cmd.get("action"),cible,objets,etat)
                         jouer_son(cmd.get("sound"),sons)
