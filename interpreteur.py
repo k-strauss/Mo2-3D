@@ -373,7 +373,9 @@ def analyser_ligne(ligne):
     for cle, val in list(obj.items()):
         if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str):
             try: obj[cle] = float(val) if "." in val else int(val)
-            except ValueError: pass
+            except ValueError:
+                if not (cle == "value" and fonction == "bar"):
+                    raise ValueError("valeur numerique invalide pour " + cle)
         if cle in {"fullscreen","visible","loop","gravity"} and isinstance(val, str):
             if val not in ("true","false"): raise ValueError(cle + " accepte true ou false")
             obj[cle] = val == "true"
@@ -906,7 +908,13 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             duree=max(1,int(cmd.get("time",60)))
             debut=cmd.setdefault("_debut",frame)
             depart=cmd.setdefault("depart",(cible["px"],cible["py"]))
-            progress=min(1,(frame-debut)/duree)
+            progression=(frame-debut)/duree
+            if cmd.get("loop",False):
+                cycle=int(progression)
+                progress=progress%1
+                if cycle%2: progress=1-progress
+            else:
+                progress=min(1,progression)
             destination_x = cmd.get("px", cmd.get("x", depart[0]))
             destination_y = cmd.get("py", cmd.get("y", depart[1]))
             cible["px"]=depart[0]+(float(destination_x)-depart[0])*progress
@@ -1118,7 +1126,12 @@ def main():
                         if cible_saut and cible_saut.get("vitesse_saut") is None:
                             cible_saut["vitesse_saut"]=-float(saut.get("power",10))
                 for cmd in commandes:
-                    if cmd["fonction"]=="ifKey" and evenement.key==correspondance_touches.get(cmd.get("key")):
+                    touche=cmd.get("key")
+                    groupes={"arrows":{pygame.K_LEFT,pygame.K_RIGHT,pygame.K_UP,pygame.K_DOWN},
+                             "wasd":{pygame.K_w,pygame.K_a,pygame.K_s,pygame.K_d}}
+                    correspond=correspondance_touches.get(touche)
+                    correspondance=evenement.key in correspond if isinstance(correspond,set) else evenement.key==correspond
+                    if cmd["fonction"]=="ifKey" and (correspondance or evenement.key in groupes.get(touche,set())):
                         cible=trouver_objet(objets,cmd.get("target"))
                         appliquer_action(cmd.get("action"),cible,objets,etat)
                         jouer_son(cmd.get("sound"),sons)
