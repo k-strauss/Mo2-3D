@@ -306,7 +306,7 @@ def analyser_ligne(ligne):
         raise ValueError("fonction inconnue : " + fonction)
 
     requis = {
-      "window": ("x","y"), "game": (), "background": (), "grid": ("px","py","x","y"),
+      "window": (), "game": (), "background": (), "grid": (),
       "text": ("px","py","content"), "button": ("px","py","x","y","content"),
       "bar": ("px","py","x","y","value","max"), "move": ("target",),
       "bounce": ("target",), "rotate": ("target",), "follow": ("target","with"),
@@ -334,6 +334,7 @@ def analyser_ligne(ligne):
     elif fonction == "background":
         defaut("color", "white"); defaut("opacity", 100); defaut("layer", 0)
     elif fonction == "grid":
+        defaut("px", 0); defaut("py", 0); defaut("x", 800); defaut("y", 600)
         defaut("size", 50); defaut("color", "gray"); defaut("borderSize", 1); defaut("visible", True)
     elif fonction == "text":
         defaut("color", "black"); defaut("size", 20); defaut("opacity", 100); defaut("visible", True); defaut("layer", 10); defaut("rotation", 0); defaut("shadow", False)
