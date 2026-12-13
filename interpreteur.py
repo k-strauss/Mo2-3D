@@ -127,8 +127,6 @@ def analyser_ligne(ligne):
     fonction = fonction.strip().lower()
     if fonction not in TOUTES_LES_FONCTIONS:
         raise ValueError("fonction inconnue : " + fonction)
-    if not texte_procedes.strip():
-        raise ValueError("les procedes sont obligatoires")
 
     procedes = {}
     for element in separer_procedes(texte_procedes.strip()):
@@ -138,42 +136,95 @@ def analyser_ligne(ligne):
         nom, valeur = nom.strip().lower(), valeur.strip()
         if nom in procedes:
             raise ValueError("procede repete : " + nom)
-        if nom not in ("px", "py", "pz", "x", "y", "z", "taille", "color"):
-            raise ValueError("procede inconnu : " + nom)
         if not valeur:
             raise ValueError("valeur manquante pour : " + nom)
         procedes[nom] = valeur
 
     est_solide = fonction in FONCTIONS_SOLIDES
-    if est_solide:
-        requis = ("px", "py", "pz", "x", "y", "z")
-        if not all(n in procedes for n in requis):
-            raise ValueError("une fonction solide exige px, py, pz, x, y et z")
-        try:
-            valeurs = {n: int(procedes[n]) for n in requis}
-        except ValueError:
-            raise ValueError("px, py, pz, x, y et z doivent etre des entiers")
-        if min(valeurs["x"], valeurs["y"], valeurs["z"]) <= 0:
-            raise ValueError("les dimensions x, y et z doivent etre superieures a zero")
-        if valeurs["pz"] < 0:
-            raise ValueError("pz doit etre positif ou egal a zero")
-        return {"fonction": fonction, "famille": "solide", **valeurs,
-                "couleur": convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))}
+    obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
+    for nom in obligatoires:
+        if nom not in procedes:
+            raise ValueError("procede obligatoire manquant : " + nom)
 
-    if "z" in procedes or "pz" in procedes:
-        raise ValueError("une fonction plane ne peut pas utiliser z ou pz")
-    if not all(n in procedes for n in ("px", "py", "x", "y")):
-        raise ValueError("une fonction plane exige px, py, x et y")
     try:
-        px, py, largeur, hauteur = (int(procedes[n]) for n in ("px", "py", "x", "y"))
+        valeurs = {n: int(procedes[n]) for n in obligatoires}
     except ValueError:
-        raise ValueError("px, py, x et y doivent etre des entiers")
-    if largeur <= 0 or hauteur <= 0:
-        raise ValueError("x et y doivent etre superieurs a zero")
-    return {"fonction": fonction, "famille": "plane", "px": px, "py": py,
-            "x": largeur, "y": hauteur,
-            "couleur": convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))}
+        raise ValueError("les procedes de position et de dimension doivent etre des entiers")
 
+    dimensions = ("x", "y", "z") if est_solide else ("x", "y")
+    if any(valeurs[n] <= 0 for n in dimensions):
+        raise ValueError("les dimensions doivent etre superieures a zero")
+    if est_solide and valeurs["pz"] < 0:
+        raise ValueError("pz doit etre positif ou egal a zero")
+
+    # Valeurs par defaut communes aux deux familles.
+    objet = {
+        "fonction": fonction,
+        "famille": "solide" if est_solide else "plane",
+        **valeurs,
+        "couleur": convertir_couleur(procedes.get("color", "white")),
+        "border": convertir_couleur(procedes.get("border", "black")),
+        "borderSize": 2,
+        "opacity": 100,
+        "rotation": 0.0,
+        "visible": True,
+        "layer": 0,
+        "shadow": False,
+        "round": 0,
+        "fill": True,
+        "rotationX": 0.0,
+        "rotationY": 0.0,
+        "rotationZ": 0.0,
+        "light": True,
+        "wireframe": False,
+    }
+
+    communs = {"color", "border", "bordersize", "opacity", "rotation", "visible", "layer", "shadow"}
+    facultatifs = communs | ({"round", "fill"} if not est_solide else {"rotationx", "rotationy", "rotationz", "light", "wireframe"})
+    # Un procede facultatif inconnu ou reserve a l'autre famille est ignore :
+    # il ne bloque jamais l'execution du jeu.
+    for nom, valeur in procedes.items():
+        if nom in obligatoires:
+            continue
+        if nom not in facultatifs:
+            continue
+        try:
+            if nom == "color":
+                objet["couleur"] = convertir_couleur(valeur)
+            elif nom == "border":
+                objet["border"] = convertir_couleur(valeur)
+            elif nom == "bordersize":
+                objet["borderSize"] = int(valeur)
+                if objet["borderSize"] < 0:
+                    raise ValueError("borderSize ne peut pas etre negatif")
+            elif nom == "opacity":
+                objet["opacity"] = int(valeur)
+                if not 0 <= objet["opacity"] <= 100:
+                    raise ValueError("opacity doit etre entre 0 et 100")
+            elif nom in ("rotation", "rotationx", "rotationy", "rotationz"):
+                objet[{"rotation":"rotation", "rotationx":"rotationX", "rotationy":"rotationY", "rotationz":"rotationZ"}[nom]] = float(valeur)
+            elif nom == "visible":
+                if valeur not in ("true", "false"):
+                    raise ValueError("visible accepte seulement true ou false")
+                objet["visible"] = valeur == "true"
+            elif nom == "shadow":
+                if valeur not in ("true", "false"):
+                    raise ValueError("shadow accepte seulement true ou false")
+                objet["shadow"] = valeur == "true"
+            elif nom == "layer":
+                objet["layer"] = int(valeur)
+            elif nom == "round":
+                objet["round"] = int(valeur)
+                if objet["round"] < 0:
+                    raise ValueError("round ne peut pas etre negatif")
+            elif nom in ("fill", "light", "wireframe"):
+                if valeur not in ("true", "false"):
+                    raise ValueError(nom + " accepte seulement true ou false")
+                objet[nom] = valeur == "true"
+        except ValueError as erreur:
+            raise ValueError("valeur invalide pour " + nom + " : " + str(erreur))
+
+    return objet
 
 def choisir_fichier():
     """Ouvre une fenetre pour choisir le fichier de jeu .txt."""
@@ -230,23 +281,42 @@ def dessiner_figure_plane(surface, objet):
     fonction = objet["fonction"]
     px, py = objet["px"], objet["py"]
     largeur, hauteur = objet["x"], objet["y"]
-    couleur, noir = objet["couleur"], (0, 0, 0)
+    couleur, bord = objet["couleur"], objet["border"]
+    epaisseur = objet["borderSize"] if objet["borderSize"] > 0 else 0
     rect = pygame.Rect(px, py, largeur, hauteur)
+    rempli = objet["fill"]
 
-    if fonction in ("square", "rectangle", "line"):
-        pygame.draw.rect(surface, couleur, rect)
-        pygame.draw.rect(surface, noir, rect, 2)
+    if fonction in ("square", "rectangle"):
+        if objet["round"] > 0:
+            rayon = min(objet["round"], largeur // 2, hauteur // 2)
+            if rempli:
+                pygame.draw.rect(surface, couleur, rect, border_radius=rayon)
+            if epaisseur:
+                pygame.draw.rect(surface, bord, rect, epaisseur, border_radius=rayon)
+        else:
+            if rempli:
+                pygame.draw.rect(surface, couleur, rect)
+            if epaisseur:
+                pygame.draw.rect(surface, bord, rect, epaisseur)
         return
+
+    if fonction == "line":
+        depart = (px, py + hauteur // 2)
+        arrivee = (px + largeur, py + hauteur // 2)
+        pygame.draw.line(surface, bord if epaisseur else couleur, depart, arrivee, max(1, epaisseur or 1))
+        return
+
     if fonction in ("circle", "oval"):
-        pygame.draw.ellipse(surface, couleur, rect)
-        pygame.draw.ellipse(surface, noir, rect, 2)
+        if rempli:
+            pygame.draw.ellipse(surface, couleur, rect)
+        if epaisseur:
+            pygame.draw.ellipse(surface, bord, rect, epaisseur)
         return
 
     if fonction == "triangle":
         points = [(px + largeur // 2, py), (px + largeur, py + hauteur), (px, py + hauteur)]
     elif fonction == "diamond":
-        points = [(px + largeur // 2, py), (px + largeur, py + hauteur // 2),
-                  (px + largeur // 2, py + hauteur), (px, py + hauteur // 2)]
+        points = [(px + largeur // 2, py), (px + largeur, py + hauteur // 2), (px + largeur // 2, py + hauteur), (px, py + hauteur // 2)]
     elif fonction == "pentagon":
         points = points_polygone_regulier(px, py, largeur, hauteur, 5)
     elif fonction == "hexagon":
@@ -255,49 +325,36 @@ def dessiner_figure_plane(surface, objet):
         points = points_polygone_regulier(px, py, largeur, hauteur, 8, -math.pi / 8)
     elif fonction == "trapezoid":
         retrait = largeur * 0.22
-        points = [(round(px + retrait), py), (round(px + largeur - retrait), py),
-                  (px + largeur, py + hauteur), (px, py + hauteur)]
+        points = [(round(px + retrait), py), (round(px + largeur - retrait), py), (px + largeur, py + hauteur), (px, py + hauteur)]
     elif fonction == "parallelogram":
         decalage = largeur * 0.22
-        points = [(round(px + decalage), py), (px + largeur, py),
-                  (round(px + largeur - decalage), py + hauteur), (px, py + hauteur)]
+        points = [(round(px + decalage), py), (px + largeur, py), (round(px + largeur - decalage), py + hauteur), (px, py + hauteur)]
     elif fonction == "star":
         points = []
         for i in range(10):
             angle = -math.pi / 2 + i * math.pi / 5
             rayon = 0.5 if i % 2 == 0 else 0.22
-            points.append((round(px + largeur / 2 + math.cos(angle) * largeur * rayon),
-                           round(py + hauteur / 2 + math.sin(angle) * hauteur * rayon)))
+            points.append((round(px + largeur / 2 + math.cos(angle) * largeur * rayon), round(py + hauteur / 2 + math.sin(angle) * hauteur * rayon)))
     elif fonction == "heart":
         points = []
         for i in range(80):
             t = 2 * math.pi * i / 80
             hx = 16 * math.sin(t) ** 3
             hy = 13 * math.cos(t) - 5 * math.cos(2*t) - 2 * math.cos(3*t) - math.cos(4*t)
-            points.append((round(px + largeur / 2 + hx * largeur / 34),
-                           round(py + hauteur * 0.48 - hy * hauteur / 34)))
+            points.append((round(px + largeur / 2 + hx * largeur / 34), round(py + hauteur * 0.48 - hy * hauteur / 34)))
     elif fonction == "cross":
         a, b = largeur * 0.33, hauteur * 0.33
-        points = [(round(px+a), py), (round(px+largeur-a), py),
-                  (round(px+largeur-a), round(py+b)), (px+largeur, round(py+b)),
-                  (px+largeur, round(py+hauteur-b)), (round(px+largeur-a), round(py+hauteur-b)),
-                  (round(px+largeur-a), py+hauteur), (round(px+a), py+hauteur),
-                  (round(px+a), round(py+hauteur-b)), (px, round(py+hauteur-b)),
-                  (px, round(py+b)), (round(px+a), round(py+b))]
+        points = [(round(px+a), py), (round(px+largeur-a), py), (round(px+largeur-a), round(py+b)), (px+largeur, round(py+b)), (px+largeur, round(py+hauteur-b)), (round(px+largeur-a), round(py+hauteur-b)), (round(px+largeur-a), py+hauteur), (round(px+a), py+hauteur), (round(px+a), round(py+hauteur-b)), (px, round(py+hauteur-b)), (px, round(py+b)), (round(px+a), round(py+b))]
     elif fonction == "arrow":
         t, pointe = hauteur * 0.35, largeur * 0.35
-        points = [(px, round(py + hauteur/2 - t/2)),
-                  (round(px + largeur - pointe), round(py + hauteur/2 - t/2)),
-                  (round(px + largeur - pointe), py), (px + largeur, round(py + hauteur/2)),
-                  (round(px + largeur - pointe), py + hauteur),
-                  (round(px + largeur - pointe), round(py + hauteur/2 + t/2)),
-                  (px, round(py + hauteur/2 + t/2))]
+        points = [(px, round(py + hauteur/2 - t/2)), (round(px + largeur - pointe), round(py + hauteur/2 - t/2)), (round(px + largeur - pointe), py), (px + largeur, round(py + hauteur/2)), (round(px + largeur - pointe), py + hauteur), (round(px + largeur - pointe), round(py + hauteur/2 + t/2)), (px, round(py + hauteur/2 + t/2))]
     else:
         return
 
-    pygame.draw.polygon(surface, couleur, points)
-    pygame.draw.polygon(surface, noir, points, 2)
-
+    if rempli:
+        pygame.draw.polygon(surface, couleur, points)
+    if epaisseur:
+        pygame.draw.polygon(surface, bord, points, epaisseur)
 
 def facteur_perspective(pz):
     return FOCALE / (FOCALE + float(pz))
@@ -309,6 +366,14 @@ def teinter(couleur, facteur):
 
 def projeter_point(objet, point):
     lx, ly, lz = point
+    # Rotations 3D autour du centre local de l'objet.
+    rx = math.radians(objet.get("rotationX", 0))
+    ry = math.radians(objet.get("rotationY", 0))
+    rz = math.radians(objet.get("rotationZ", objet.get("rotation", 0)))
+    y1, z1 = ly * math.cos(rx) - lz * math.sin(rx), ly * math.sin(rx) + lz * math.cos(rx)
+    x2, z2 = lx * math.cos(ry) + z1 * math.sin(ry), -lx * math.sin(ry) + z1 * math.cos(ry)
+    lx, ly = x2 * math.cos(rz) - y1 * math.sin(rz), x2 * math.sin(rz) + y1 * math.cos(rz)
+    lz = z2
     facteur = facteur_perspective(objet["pz"] + lz)
     centre_x, centre_y = LARGEUR / 2, HAUTEUR / 2
     # La profondeur locale decale legerement la figure en diagonale.
@@ -322,8 +387,19 @@ def dessiner_maillage(surface, objet, sommets, faces):
     faces_triees = sorted(faces, key=lambda face: sum(sommets[i][2] for i in face[0]) / len(face[0]), reverse=True)
     for indices, ombrage in faces_triees:
         points = [projetes[i] for i in indices]
-        pygame.draw.polygon(surface, teinter(objet["couleur"], ombrage), points)
-        pygame.draw.polygon(surface, (0, 0, 0), points, 2)
+        if objet.get("wireframe", False):
+            continue
+        facteur = ombrage if objet.get("light", True) else 1.0
+        pygame.draw.polygon(surface, teinter(objet["couleur"], facteur), points)
+        if objet.get("borderSize", 2) > 0:
+            pygame.draw.polygon(surface, objet.get("border", (0, 0, 0)), points, objet["borderSize"])
+    if objet.get("wireframe", False) and objet.get("borderSize", 2) > 0:
+        aretes = set()
+        for indices, _ in faces:
+            for i in range(len(indices)):
+                aretes.add(tuple(sorted((indices[i], indices[(i + 1) % len(indices)]))))
+        for a, b in aretes:
+            pygame.draw.line(surface, objet.get("border", (0, 0, 0)), projetes[a], projetes[b], objet["borderSize"])
 
 
 def maillage_extrude(points2d, profondeur):
@@ -448,16 +524,53 @@ def dessiner_solide(surface, objet):
         rw, rh = max(2,round(hx*2*facteur)), max(2,round(hy*2*facteur))
         rect = pygame.Rect(centre[0]-rw//2, centre[1]-rh//2, rw, rh)
         pygame.draw.ellipse(surface, objet["couleur"], rect)
-        for etape in range(1,9):
-            r = rect.inflate(-etape*max(1,rw//12), -etape*max(1,rh//12))
-            pygame.draw.ellipse(surface, teinter(objet["couleur"],1-etape*0.055), r)
-        reflet = (rect.x+rw//3, rect.y+rh//3)
-        pygame.draw.ellipse(surface,(255,255,255),pygame.Rect(reflet[0]-max(2,rw//10),reflet[1]-max(2,rh//10),max(3,rw//5),max(3,rh//5)))
-        pygame.draw.ellipse(surface,(0,0,0),rect,2)
+        if objet.get("light", True):
+            for etape in range(1, 9):
+                r = rect.inflate(-etape*max(1,rw//12), -etape*max(1,rh//12))
+                pygame.draw.ellipse(surface, teinter(objet["couleur"], 1-etape*0.055), r)
+            reflet = (rect.x+rw//3, rect.y+rh//3)
+            pygame.draw.ellipse(surface, (255,255,255), pygame.Rect(reflet[0]-max(2,rw//10), reflet[1]-max(2,rh//10), max(3,rw//5), max(3,rh//5)))
+        if objet.get("wireframe", False):
+            pygame.draw.ellipse(surface, objet.get("border", (0,0,0)), rect, max(1, objet.get("borderSize", 2)))
+            for k in (-0.5, 0, 0.5):
+                pygame.draw.arc(surface, objet.get("border", (0,0,0)), rect.inflate(round(k*rw), 0), 0, math.pi*2, 1)
+        elif objet.get("borderSize", 2) > 0:
+            pygame.draw.ellipse(surface, objet.get("border", (0,0,0)), rect, objet["borderSize"])
         return
 
     if sommets and faces:
         dessiner_maillage(surface, objet, sommets, faces)
+
+
+def dessiner_objet(surface, objet):
+    """Applique les effets communs : visibilite, ombre, opacite et rotation 2D."""
+    if not objet.get("visible", True) or objet.get("opacity", 100) <= 0:
+        return
+    couche = pygame.Surface((LARGEUR, HAUTEUR), pygame.SRCALPHA)
+    if objet["famille"] == "plane":
+        dessiner_figure_plane(couche, objet)
+    else:
+        dessiner_solide(couche, objet)
+
+    # Ombre grise decalée en bas a droite, sous la figure.
+    if objet.get("shadow", False):
+        masque = pygame.mask.from_surface(couche)
+        ombre = masque.to_surface(setcolor=(90, 90, 90, 150), unsetcolor=(0, 0, 0, 0))
+        surface.blit(ombre, (6, 6))
+
+    if objet["famille"] == "plane" and objet.get("rotation", 0):
+        zone = couche.get_bounding_rect()
+        if zone.width and zone.height:
+            zone.inflate_ip(8, 8)
+            zone.clamp_ip(couche.get_rect())
+            extrait = couche.subsurface(zone).copy()
+            extrait = pygame.transform.rotate(extrait, -objet["rotation"])
+            position = extrait.get_rect(center=zone.center)
+            couche.fill((0, 0, 0, 0))
+            couche.blit(extrait, position)
+
+    couche.set_alpha(round(255 * objet.get("opacity", 100) / 100))
+    surface.blit(couche, (0, 0))
 
 
 def main():
@@ -493,13 +606,9 @@ def main():
 
         fenetre.fill((35, 38, 48))
 
-        for objet in objets:
-            fonction = objet["fonction"]
-
-            if fonction in FONCTIONS_PLANES:
-                dessiner_figure_plane(fenetre, objet)
-            elif fonction in FONCTIONS_SOLIDES:
-                dessiner_solide(fenetre, objet)
+        # Le plus petit layer est dessine en premier ; le plus grand passe devant.
+        for objet in sorted(objets, key=lambda o: o.get("layer", 0)):
+            dessiner_objet(fenetre, objet)
 
         pygame.display.flip()
         horloge.tick(FPS)
