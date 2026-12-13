@@ -822,8 +822,9 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             cible["opacity"]=max(0,min(100,int(depart+(float(cmd["opacity"])-depart)*min(1,frame/duree))))
         elif f == "animate" and cible:
             duree=max(1,int(cmd.get("time",60)))
+            debut=cmd.setdefault("_debut",frame)
             depart=cmd.setdefault("depart",(cible["px"],cible["py"]))
-            progress=min(1,frame/duree)
+            progress=min(1,(frame-debut)/duree)
             if "px" in cmd: cible["px"]=depart[0]+(float(cmd["px"])-depart[0])*progress
             if "py" in cmd: cible["py"]=depart[1]+(float(cmd["py"])-depart[1])*progress
         elif f == "physics" and cible:
@@ -859,14 +860,16 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             appliquer_action(cmd.get("action"),None,objets,etat)
         elif f=="ifTimer" and variables.get("timer",0)<=float(cmd.get("value",0)):
             appliquer_action(cmd.get("action"),None,objets,etat)
-        elif f=="destroy" and cible and frame>=int(cmd.get("time",0)):
+        elif f=="destroy" and cible and frame>=int(cmd.get("time",0)) and not cmd.get("_fait"):
             cible["visible"]=False
-        elif f=="spawn" and cible and frame>=int(cmd.get("time",0)):
+            cmd["_fait"]=True
+        elif f=="spawn" and cible and frame>=int(cmd.get("time",0)) and not cmd.get("_fait"):
             cible["visible"]=True
             for axe in ("px","py","pz"):
                 if cmd.get(axe)=="random":
                     cible[axe]=__import__("random").randint(0,max(0,(LARGEUR if axe=="px" else HAUTEUR)-cible.get("x" if axe=="px" else "y",1)))
                 elif axe in cmd: cible[axe]=cmd[axe]
+            cmd["_fait"]=True
 
     if frame % max(1,int(FPS)) == 0:
         if "timer" in variables: variables["timer"]=max(0,variables["timer"]-1)
