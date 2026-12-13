@@ -649,46 +649,326 @@ def dessiner_objet(surface, objet):
     surface.blit(couche, (0, 0))
 
 
-def main():
-    # Creer un premier exemple si le dossier ne contient pas encore mon_jeu.txt.
-    creer_fichier_exemple_si_absent()
+def trouver_objet(objets, nom):
+    for obj in objets:
+        if obj.get("name") == nom:
+            return obj
+    return None
 
-    fichier_choisi = choisir_fichier()
-    if fichier_choisi is None:
-        print("Aucun fichier choisi. Fermeture de Mo2-3D.")
+
+def rectangle_objet(obj):
+    return pygame.Rect(int(obj.get("px", 0)), int(obj.get("py", 0)),
+                       max(1, int(obj.get("x", 1))), max(1, int(obj.get("y", 1))))
+
+
+def jouer_son(nom, sons, volume=100, boucle=False):
+    if not nom or nom == "none":
         return
-
+    if nom not in sons:
+        chemin = None
+        for ext in (".wav", ".ogg", ".mp3"):
+            candidat = os.path.join(DOSSIER, str(nom) + ext)
+            if os.path.isfile(candidat):
+                chemin = candidat
+                break
+        if chemin is None:
+            print("Son introuvable :", nom)
+            return
+        try:
+            sons[nom] = pygame.mixer.Sound(chemin)
+        except (pygame.error, OSError):
+            print("Impossible de lire le son :", chemin)
+            return
     try:
-        objets = lire_fichier(fichier_choisi)
-    except OSError as erreur:
-        print("Impossible de lire le fichier :", erreur)
+        son = sons[nom]
+        son.set_volume(max(0, min(100, int(volume))) / 100)
+        son.play(-1 if boucle else 0)
+    except pygame.error:
+        pass
+
+
+def appliquer_action(action, cible, objets, etat):
+    if action in ("hide", "show", "destroy") and cible:
+        cible["visible"] = action == "show"
+        if action == "destroy":
+            cible["detruit"] = True
+    elif action == "start":
+        etat["demarre"] = True
+    elif action == "restart":
+        etat["restart"] = True
+    elif action == "quit":
+        etat["quitter"] = True
+    elif action in ("win", "gameover"):
+        etat["fin"] = action
+    elif action == "jump" and cible:
+        cible["vitesse_saut"] = -float(cible.get("jump_power", 10))
+    elif action == "show" and cible:
+        cible["visible"] = True
+
+
+def dessiner_grille(surface, grille):
+    if not grille or not grille.get("visible", True):
         return
+    taille = max(2, int(grille.get("size", 50)))
+    couleur = grille.get("couleur", (120, 120, 120))
+    epaisseur = max(1, int(grille.get("borderSize", 1)))
+    zone = pygame.Rect(int(grille.get("px", 0)), int(grille.get("py", 0)),
+                       int(grille.get("x", LARGEUR)), int(grille.get("y", HAUTEUR)))
+    for x in range(zone.left, zone.right + 1, taille):
+        pygame.draw.line(surface, couleur, (x, zone.top), (x, zone.bottom), epaisseur)
+    for y in range(zone.top, zone.bottom + 1, taille):
+        pygame.draw.line(surface, couleur, (zone.left, y), (zone.right, y), epaisseur)
 
+
+def dessiner_interface(surface, commandes, variables, horloge_animation):
+    for cmd in sorted(commandes, key=lambda c: c.get("layer", 10)):
+        f = cmd["fonction"]
+        if f == "text" and cmd.get("visible", True):
+            police = pygame.font.SysFont(None, max(8, int(cmd.get("size", 20))))
+            contenu = str(cmd.get("content", "")).replace("_", " ")
+            image = police.render(contenu, True, cmd.get("couleur", (0,0,0)))
+            if cmd.get("opacity", 100) < 100:
+                image.set_alpha(int(255 * cmd["opacity"] / 100))
+            surface.blit(image, (int(cmd["px"]), int(cmd["py"])))
+        elif f == "button" and cmd.get("visible", True):
+            rect = pygame.Rect(int(cmd["px"]), int(cmd["py"]), int(cmd["x"]), int(cmd["y"]))
+            pygame.draw.rect(surface, cmd.get("couleur", (255,255,255)), rect, border_radius=max(0,int(cmd.get("round",10))))
+            if cmd.get("borderSize",2) > 0:
+                pygame.draw.rect(surface, cmd.get("bord",(0,0,0)), rect, int(cmd.get("borderSize",2)), border_radius=max(0,int(cmd.get("round",10))))
+            police = pygame.font.SysFont(None, max(8,int(cmd.get("size",20))))
+            image = police.render(str(cmd.get("content","")).replace("_"," "), True, (0,0,0))
+            surface.blit(image, image.get_rect(center=rect.center))
+        elif f == "bar" and cmd.get("visible", True):
+            rect = pygame.Rect(int(cmd["px"]),int(cmd["py"]),int(cmd["x"]),int(cmd["y"]))
+            pygame.draw.rect(surface,(70,70,70),rect)
+            valeur = cmd.get("value",0)
+            if isinstance(valeur,str):
+                valeur = variables.get(valeur,0)
+            maximum = max(1,float(cmd.get("max",100)))
+            ratio = max(0,min(1,float(valeur)/maximum))
+            interieur = rect.copy()
+            interieur.width = int(rect.width * ratio)
+            pygame.draw.rect(surface,cmd.get("couleur",(220,40,40)),interieur)
+            if cmd.get("borderSize",2)>0:
+                pygame.draw.rect(surface,cmd.get("bord",(0,0,0)),rect,int(cmd.get("borderSize",2)))
+
+
+def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons, frame):
+    noms = {o.get("name"): o for o in objets if o.get("name")}
+    for cmd in commandes:
+        f = cmd["fonction"]
+        cible = noms.get(cmd.get("target"))
+        if f == "move" and cible:
+            cible["px"] += float(cmd.get("vx",0)); cible["py"] += float(cmd.get("vy",0))
+            if cible["famille"] == "solide": cible["pz"] += float(cmd.get("vz",0))
+        elif f == "bounce" and cible:
+            cible["px"] += float(cmd.get("vx",3)); cible["py"] += float(cmd.get("vy",3))
+            if cible["px"] < 0 or cible["px"] + cible["x"] > LARGEUR: cmd["vx"] = -float(cmd.get("vx",3))
+            if cible["py"] < 0 or cible["py"] + cible["y"] > HAUTEUR: cmd["vy"] = -float(cmd.get("vy",3))
+        elif f == "rotate" and cible:
+            if cible["famille"] == "solide": cible["rotationY"] = cible.get("rotationY",0) + float(cmd.get("speed",1))
+            else: cible["rotation"] = cible.get("rotation",0) + float(cmd.get("speed",1))
+        elif f == "follow" and cible:
+            autre = noms.get(cmd.get("with"))
+            if autre:
+                vitesse = float(cmd.get("speed",2))
+                cible["px"] += max(-vitesse,min(vitesse,autre["px"]-cible["px"]))
+                cible["py"] += max(-vitesse,min(vitesse,autre["py"]-cible["py"]))
+        elif f == "patrol" and cible:
+            if "patrol_depart" not in cmd:
+                cmd["patrol_depart"] = (float(cmd["px"]),float(cmd["py"]))
+                cmd["patrol_direction"] = 1
+            depart = cmd["patrol_depart"]; distance = float(cmd.get("x",300))
+            cible["px"] += float(cmd.get("speed",2))*cmd["patrol_direction"]
+            if cible["px"] >= depart[0]+distance or cible["px"] <= depart[0]:
+                cmd["patrol_direction"] *= -1
+        elif f == "player" and cible:
+            vitesse=float(cmd.get("speed",5)); mode=cmd.get("keys","arrows")
+            if mode=="arrows":
+                if pygame.K_LEFT in touches: cible["px"]-=vitesse
+                if pygame.K_RIGHT in touches: cible["px"]+=vitesse
+                if pygame.K_UP in touches: cible["py"]-=vitesse
+                if pygame.K_DOWN in touches: cible["py"]+=vitesse
+            else:
+                if pygame.K_a in touches: cible["px"]-=vitesse
+                if pygame.K_d in touches: cible["px"]+=vitesse
+                if pygame.K_w in touches: cible["py"]-=vitesse
+                if pygame.K_s in touches: cible["py"]+=vitesse
+        elif f == "mouse" and cible and cmd.get("follow",True):
+            cible["px"] = souris[0]-cible["x"]//2; cible["py"] = souris[1]-cible["y"]//2
+        elif f == "gravity" and cible:
+            force=float(cmd.get("power",1)); direction=cmd.get("direction","down")
+            if direction=="down": cible["py"]+=force
+            elif direction=="up": cible["py"]-=force
+            elif direction=="left": cible["px"]-=force
+            elif direction=="right": cible["px"]+=force
+        elif f == "jump" and cible:
+            cible["jump_power"]=float(cmd.get("power",10))
+            if cible.get("vitesse_saut") is not None:
+                cible["py"] += cible["vitesse_saut"]
+                if cmd.get("gravity",True): cible["vitesse_saut"] += 0.5
+                if cible["py"] >= cible.get("sol_y",HAUTEUR-cible["y"]):
+                    cible["py"]=cible.get("sol_y",HAUTEUR-cible["y"]); cible["vitesse_saut"]=None
+        elif f == "blink" and cible:
+            cible["visible"] = (frame // max(1,int(cmd.get("speed",10)))) % 2 == 0
+        elif f == "pulse" and cible:
+            amplitude=float(cmd.get("size",10)); speed=float(cmd.get("speed",5))
+            facteur=1+math.sin(frame*speed/30)*amplitude/100
+            base=cmd.setdefault("base_size",(cible["x"],cible["y"]))
+            cible["x"]=max(1,int(base[0]*facteur)); cible["y"]=max(1,int(base[1]*facteur))
+        elif f == "fade" and cible:
+            depart=cmd.setdefault("opacity_depart",cible.get("opacity",100))
+            duree=max(1,int(cmd.get("time",60)))
+            cible["opacity"]=max(0,min(100,int(depart+(float(cmd["opacity"])-depart)*min(1,frame/duree))))
+        elif f == "animate" and cible:
+            duree=max(1,int(cmd.get("time",60)))
+            depart=cmd.setdefault("depart",(cible["px"],cible["py"]))
+            progress=min(1,frame/duree)
+            if "px" in cmd: cible["px"]=depart[0]+(float(cmd["px"])-depart[0])*progress
+            if "py" in cmd: cible["py"]=depart[1]+(float(cmd["py"])-depart[1])*progress
+        elif f == "physics" and cible:
+            cible["px"] += float(cible.get("vx",0)); cible["py"] += float(cible.get("vy",0))
+            friction=max(0,min(100,float(cmd.get("friction",0))))/100
+            cible["vx"]=float(cible.get("vx",0))*(1-friction)
+            cible["vy"]=float(cible.get("vy",0))*(1-friction)
+
+    # Solides : collisions simples basees sur les rectangles englobants.
+    murs=[noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
+    murs=[m for m in murs if m]
+    for cmd in commandes:
+        if cmd["fonction"]=="collision":
+            cible=noms.get(cmd.get("target")); autre=noms.get(cmd.get("with"))
+            if cible and autre and rectangle_objet(cible).colliderect(rectangle_objet(autre)):
+                cible["py"]=min(cible["py"],autre["py"]-cible["y"])
+    for cible in objets:
+        if cible.get("famille")=="plane" and cible.get("py",0)+cible.get("y",0)>HAUTEUR:
+            cible["py"]=HAUTEUR-cible["y"]
+
+    for cmd in commandes:
+        f=cmd["fonction"]; cible=noms.get(cmd.get("target"))
+        if f=="ifTouch":
+            autre=noms.get(cmd.get("with"))
+            cle=("touch",id(cmd))
+            if cible and autre and rectangle_objet(cible).colliderect(rectangle_objet(autre)) and not etat["declenche"].get(cle):
+                etat["declenche"][cle]=True
+                appliquer_action(cmd.get("action","hide"),autre,objets,etat)
+                variables["score"]=variables.get("score",0)+float(cmd.get("score",0))
+                variables["life"]=variables.get("life",3)+float(cmd.get("life",0))
+                jouer_son(cmd.get("sound"),sons,100)
+        elif f=="ifScore" and variables.get("score",0)>=float(cmd.get("value",0)):
+            appliquer_action(cmd.get("action"),None,objets,etat)
+        elif f=="ifTimer" and variables.get("timer",0)<=float(cmd.get("value",0)):
+            appliquer_action(cmd.get("action"),None,objets,etat)
+        elif f=="destroy" and cible and frame>=int(cmd.get("time",0)):
+            cible["visible"]=False
+        elif f=="spawn" and cible and frame>=int(cmd.get("time",0)):
+            cible["visible"]=True
+            for axe in ("px","py","pz"):
+                if cmd.get(axe)=="random":
+                    cible[axe]=__import__("random").randint(0,max(0,(LARGEUR if axe=="px" else HAUTEUR)-cible.get("x" if axe=="px" else "y",1)))
+                elif axe in cmd: cible[axe]=cmd[axe]
+
+    if frame % max(1,int(FPS)) == 0:
+        if "timer" in variables: variables["timer"]=max(0,variables["timer"]-1)
+
+
+def dessiner_scene(surface, objets, commandes, variables, frame):
+    fond=(35,38,48)
+    for cmd in commandes:
+        if cmd["fonction"]=="background": fond=cmd.get("couleur",fond)
+    surface.fill(fond)
+    grille=next((c for c in commandes if c["fonction"]=="grid"),None)
+    dessiner_grille(surface,grille)
+    for obj in sorted(objets,key=lambda o:o.get("layer",0)):
+        dessiner_objet(surface,obj)
+    dessiner_interface(surface,commandes,variables,frame)
+    for cmd in commandes:
+        if cmd["fonction"]=="ambient":
+            puissance=max(0,min(100,int(cmd.get("power",50))))
+            voile=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+            couleur=cmd.get("couleur",(255,255,255))
+            voile.fill((*couleur,int((100-puissance)*0.45)))
+            surface.blit(voile,(0,0))
+
+
+def main():
+    global LARGEUR, HAUTEUR, FPS
+    creer_fichier_exemple_si_absent()
+    try:
+        objets_et_commandes = lire_fichier("mon_jeu.txt")
+    except OSError as erreur:
+        print("Impossible de lire mon_jeu.txt :", erreur)
+        return
+    objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide")]
+    commandes=[o for o in objets_et_commandes if o.get("famille")=="jeu"]
+    fenetre_cfg=next((c for c in commandes if c["fonction"]=="window"),{})
+    jeu_cfg=next((c for c in commandes if c["fonction"]=="game"),{})
+    LARGEUR=max(160,int(fenetre_cfg.get("x",800)))
+    HAUTEUR=max(120,int(fenetre_cfg.get("y",600)))
+    FPS=max(1,min(240,int(jeu_cfg.get("fps",60))))
     pygame.init()
-    fenetre = pygame.display.set_mode((LARGEUR, HAUTEUR))
-    pygame.display.set_caption("Mo2-3D - " + os.path.basename(fichier_choisi))
-    horloge = pygame.time.Clock()
-
-    print("Mo2-3D demarre.")
-    print("Fonctions planes :", sum(o["famille"] == "plane" for o in objets))
-    print("Fonctions solides :", sum(o["famille"] == "solide" for o in objets))
-    print("Fichier :", fichier_choisi)
-
-    en_cours = True
+    try: pygame.mixer.init()
+    except pygame.error: pass
+    flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
+    fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mon_Jeu")))
+    horloge=pygame.time.Clock()
+    variables={}
+    for cmd in commandes:
+        if cmd["fonction"] in ("score","life","timer","variable"):
+            variables[cmd.get("name",cmd["fonction"])]=float(cmd.get("value",0))
+            if cmd["fonction"]=="score": variables["score"]=variables[cmd.get("name") ]
+            if cmd["fonction"]=="life": variables["life"]=variables[cmd.get("name")]
+            if cmd["fonction"]=="timer": variables["timer"]=variables[cmd.get("name")]
+    sons={}
+    etat={"demarre":True,"restart":False,"quitter":False,"fin":None,"declenche":{}}
+    touches=set(); frame=0; temps_timer=0
+    for cmd in commandes:
+        if cmd["fonction"]=="music": jouer_son(cmd.get("file"),sons,cmd.get("volume",50),cmd.get("loop",True))
+    en_cours=True
     while en_cours:
+        dt=horloge.tick(FPS)
+        frame+=1
         for evenement in pygame.event.get():
-            if evenement.type == pygame.QUIT:
-                en_cours = False
-
-        fenetre.fill((35, 38, 48))
-
-        # Le plus petit layer est dessine en premier ; le plus grand passe devant.
-        for objet in sorted(objets, key=lambda o: o.get("layer", 0)):
-            dessiner_objet(fenetre, objet)
-
+            if evenement.type==pygame.QUIT: en_cours=False
+            elif evenement.type==pygame.KEYDOWN:
+                touches.add(evenement.key)
+                for cmd in commandes:
+                    if cmd["fonction"]=="ifKey" and evenement.key=={"space":pygame.K_SPACE,"enter":pygame.K_RETURN}.get(cmd.get("key"),None):
+                        cible=trouver_objet(objets,cmd.get("target"))
+                        appliquer_action(cmd.get("action"),cible,objets,etat)
+                        jouer_son(cmd.get("sound"),sons)
+            elif evenement.type==pygame.KEYUP:
+                touches.discard(evenement.key)
+            elif evenement.type==pygame.MOUSEBUTTONDOWN:
+                for cmd in commandes:
+                    if cmd["fonction"] in ("click","ifClick"):
+                        cible=trouver_objet(objets,cmd.get("target"))
+                        if cible and rectangle_objet(cible).collidepoint(evenement.pos):
+                            appliquer_action(cmd.get("action","start"),cible,objets,etat)
+                            jouer_son(cmd.get("sound"),sons)
+                for cmd in commandes:
+                    if cmd["fonction"]=="button":
+                        rect=pygame.Rect(int(cmd["px"]),int(cmd["py"]),int(cmd["x"]),int(cmd["y"]))
+                        if cmd.get("visible",True) and rect.collidepoint(evenement.pos):
+                            for action in commandes:
+                                if action["fonction"]=="ifClick" and action.get("target")==cmd.get("name"):
+                                    appliquer_action(action.get("action"),None,objets,etat)
+        souris=pygame.mouse.get_pos()
+        mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
+        if etat["restart"]:
+            for obj in objets:
+                obj["visible"]=True
+            etat["restart"]=False; etat["fin"]=None
+            variables["score"]=0
+        if etat["quitter"]: en_cours=False
+        dessiner_scene(fenetre,objets,commandes,variables,frame)
+        if etat["fin"]:
+            police=pygame.font.SysFont(None,48)
+            message="VICTOIRE" if etat["fin"]=="win" else "GAME OVER"
+            image=police.render(message,True,(255,255,255))
+            fenetre.blit(image,image.get_rect(center=(LARGEUR//2,HAUTEUR//2)))
         pygame.display.flip()
-        horloge.tick(FPS)
-
     pygame.quit()
 
 
