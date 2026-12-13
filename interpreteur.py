@@ -202,7 +202,11 @@ def analyser_ligne(ligne):
                 if not 0 <= objet["opacity"] <= 100:
                     raise ValueError("opacity doit etre entre 0 et 100")
             elif nom in ("rotation", "rotationx", "rotationy", "rotationz"):
-                objet[{"rotation":"rotation", "rotationx":"rotationX", "rotationy":"rotationY", "rotationz":"rotationZ"}[nom]] = float(valeur)
+                angle = float(valeur)
+                objet[{"rotation":"rotation", "rotationx":"rotationX", "rotationy":"rotationY", "rotationz":"rotationZ"}[nom]] = angle
+                # Sur une figure solide, rotation est le raccourci de rotationZ.
+                if nom == "rotation" and est_solide:
+                    objet["rotationZ"] = angle
             elif nom == "visible":
                 if valeur not in ("true", "false"):
                     raise ValueError("visible accepte seulement true ou false")
@@ -301,9 +305,11 @@ def dessiner_figure_plane(surface, objet):
         return
 
     if fonction == "line":
+        if epaisseur <= 0:
+            return
         depart = (px, py + hauteur // 2)
         arrivee = (px + largeur, py + hauteur // 2)
-        pygame.draw.line(surface, bord if epaisseur else couleur, depart, arrivee, max(1, epaisseur or 1))
+        pygame.draw.line(surface, bord, depart, arrivee, epaisseur)
         return
 
     if fonction in ("circle", "oval"):
