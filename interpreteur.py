@@ -836,7 +836,7 @@ def dessiner_interface(surface, commandes, variables, horloge_animation):
 
 def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons, frame):
     noms = {o.get("name"): o for o in objets if o.get("name")}
-    positions_initiales = {o.get("name"): (o.get("px",0),o.get("py",0)) for o in objets}
+    positions_initiales = {id(o): (o.get("px",0),o.get("py",0)) for o in objets}
     murs_solides = [noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
     murs_solides = [m for m in murs_solides if m]
     for cmd in commandes:
@@ -907,9 +907,10 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             base=cmd.setdefault("base_size",(cible["x"],cible["y"]))
             cible["x"]=max(1,int(base[0]*facteur)); cible["y"]=max(1,int(base[1]*facteur))
         elif f == "fade" and cible:
+            debut=cmd.setdefault("_debut",frame)
             depart=cmd.setdefault("opacity_depart",cible.get("opacity",100))
             duree=max(1,int(cmd.get("time",60)))
-            cible["opacity"]=max(0,min(100,int(depart+(float(cmd["opacity"])-depart)*min(1,frame/duree))))
+            cible["opacity"]=max(0,min(100,int(depart+(float(cmd["opacity"])-depart)*min(1,(frame-debut)/duree))))
         elif f == "animate" and cible:
             duree=max(1,int(cmd.get("time",60)))
             debut=cmd.setdefault("_debut",frame)
@@ -917,7 +918,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             progression=(frame-debut)/duree
             if cmd.get("loop",False):
                 cycle=int(progression)
-                progress=progress%1
+                progress=progression%1
                 if cycle%2: progress=1-progress
             else:
                 progress=min(1,progression)
@@ -944,7 +945,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
     for cible_objet in objets:
         if cible_objet in murs or not cible_objet.get("visible",True):
             continue
-        ancienne=positions_initiales.get(cible_objet.get("name"),(cible_objet.get("px",0),cible_objet.get("py",0)))
+        ancienne=positions_initiales.get(id(cible_objet),(cible_objet.get("px",0),cible_objet.get("py",0)))
         for mur in murs:
             if mur and rectangle_objet(cible_objet).colliderect(rectangle_objet(mur)):
                 ancien_bas=ancienne[1]+cible_objet.get("y",1)
