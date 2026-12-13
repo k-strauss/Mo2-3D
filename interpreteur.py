@@ -337,9 +337,9 @@ def analyser_ligne(ligne):
             if nom not in procedes:
                 raise ValueError("procede obligatoire manquant : " + nom)
             try:
-                valeurs[nom] = int(procedes[nom])
+                valeurs[nom] = 1 if isinstance(procedes[nom], str) and "$" in procedes[nom] else int(procedes[nom])
             except (TypeError, ValueError):
-                raise ValueError(nom + " doit etre un entier")
+                raise ValueError(nom + " doit etre un nombre entier")
         dimensions = ("x", "y", "z") if est_solide else ("x", "y")
         if any(valeurs[n] <= 0 for n in dimensions):
             raise ValueError("les dimensions doivent etre superieures a zero")
@@ -374,6 +374,7 @@ def analyser_ligne(ligne):
             raise ValueError("borderSize/round doivent etre positifs et opacity entre 0 et 100")
         if est_solide and obj["rotation"] != 0 and "rotationZ" not in procedes:
             obj["rotationZ"] = obj["rotation"]
+        obj["_procedes_bruts"] = dict(procedes)
         return obj
 
     if fonction not in FONCTIONS_JEU:
@@ -440,7 +441,7 @@ def analyser_ligne(ligne):
     elif fonction == "animate": defaut("time", 60); defaut("loop", False)
     # Convertir les valeurs numeriques/bool connues en types utiles.
     for cle, val in list(obj.items()):
-        if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str):
+        if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str) and "$" not in val:
             try: obj[cle] = float(val) if "." in val else int(val)
             except ValueError:
                 if not (cle == "value" and fonction == "bar"):
@@ -453,8 +454,34 @@ def analyser_ligne(ligne):
             obj[cle] = val == "true"
     if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}):
         obj["couleur"] = convertir_couleur(str(obj["color"]))
-    if "border" in obj: obj["bord"] = convertir_couleur(str(obj["border"]))
+    if "border" in obj and not (isinstance(obj["border"], str) and "$" in obj["border"]): obj["bord"] = convertir_couleur(str(obj["border"]))
+    obj["_procedes_bruts"] = dict(procedes)
     return obj
+
+
+
+def actualiser_procedes_dynamiques(commandes, objets, memoire):
+    """Met a jour les procedes qui contiennent $ a chaque image."""
+    numeriques = {"px","py","pz","x","y","z","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ"}
+    for element in list(commandes) + list(objets):
+        bruts = element.get("_procedes_bruts", {})
+        for nom, brut in bruts.items():
+            if not isinstance(brut, str) or "$" not in brut:
+                continue
+            valeur = resoudre_variable_procede(brut, memoire, nom)
+            cle = "couleur" if nom == "color" else nom
+            if nom in ("color", "border"):
+                try:
+                    element[cle] = convertir_couleur(str(valeur))
+                except ValueError as erreur:
+                    print("Erreur de variable dans " + nom + " :", erreur)
+            elif nom in numeriques:
+                try:
+                    element[cle] = float(valeur) if isinstance(valeur, str) and "." in valeur else int(valeur) if isinstance(valeur, str) else valeur
+                except (TypeError, ValueError):
+                    print("Erreur : le procede " + nom + " attend un nombre.")
+            else:
+                element[cle] = valeur
 
 
 def choisir_fichier():
@@ -1248,6 +1275,7 @@ def main():
                             appliquer_action(cmd.get("action","start"),cible,objets,etat)
                             jouer_son(cmd.get("sound"),sons)
         souris=pygame.mouse.get_pos()
+        actualiser_procedes_dynamiques(commandes, objets, variables)
         mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
         if etat["restart"]:
             for obj in objets:
