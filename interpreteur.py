@@ -886,10 +886,56 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
         if cmd["fonction"]=="window": fond=cmd.get("couleur",fond)
         if cmd["fonction"]=="background": fond=cmd.get("couleur",fond)
     surface.fill(fond)
+    camera=next((c for c in commandes if c["fonction"]=="camera"),None)
+    decalage_x=decalage_y=0.0
+    zoom=1.0
+    if camera:
+        cible_camera=trouver_objet(objets,camera.get("follow"))
+        if cible_camera:
+            destination_x=cible_camera["px"]+cible_camera["x"]/2-LARGEUR/2
+            destination_y=cible_camera["py"]+cible_camera["y"]/2-HAUTEUR/2
+            vitesse=max(0.01,min(1.0,float(camera.get("speed",5))/60))
+            camera["_x"]=camera.get("_x",destination_x)+(destination_x-camera.get("_x",destination_x))*vitesse
+            camera["_y"]=camera.get("_y",destination_y)+(destination_y-camera.get("_y",destination_y))*vitesse
+            decalage_x=camera["_x"]; decalage_y=camera["_y"]
+        else:
+            decalage_x=float(camera.get("px",0)); decalage_y=float(camera.get("py",0))
+        zoom=max(0.1,float(camera.get("zoom",100))/100)
+    tremblement_x=tremblement_y=0
+    for cmd in commandes:
+        if cmd["fonction"]=="shake":
+            debut=cmd.setdefault("_debut",frame)
+            duree=max(0,int(cmd.get("time",20)))
+            if frame-debut<duree:
+                import random
+                force=max(0,int(cmd.get("power",5)))
+                tremblement_x=random.randint(-force,force)
+                tremblement_y=random.randint(-force,force)
     grille=next((c for c in commandes if c["fonction"]=="grid"),None)
-    dessiner_grille(surface,grille)
+    if grille and not camera:
+        dessiner_grille(surface,grille)
     for obj in sorted(objets,key=lambda o:o.get("layer",0)):
-        dessiner_objet(surface,obj)
+        copie=dict(obj)
+        if camera:
+            copie["px"]=round((float(obj["px"])-decalage_x)*zoom+ tremblement_x)
+            copie["py"]=round((float(obj["py"])-decalage_y)*zoom+ tremblement_y)
+            copie["x"]=max(1,round(float(obj["x"])*zoom))
+            copie["y"]=max(1,round(float(obj["y"])*zoom))
+            if "z" in copie: copie["z"]=max(1,round(float(obj["z"])*zoom))
+        else:
+            copie["px"]+=tremblement_x; copie["py"]+=tremblement_y
+        dessiner_objet(surface,copie)
+    for cmd in commandes:
+        if cmd["fonction"]=="light" and cmd.get("visible",True):
+            puissance=max(0,min(100,int(cmd.get("power",100))))
+            rayon=max(10,int(80+puissance*2))
+            halo=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+            couleur=cmd.get("couleur",(255,255,255))
+            for etape in range(8,0,-1):
+                r=int(rayon*etape/8)
+                alpha=int(puissance*2*(9-etape)/8)
+                pygame.draw.circle(halo,(*couleur,min(100,alpha)),(int(cmd["px"]),int(cmd["py"])),r)
+            surface.blit(halo,(0,0))
     dessiner_interface(surface,commandes,variables,frame)
     for cmd in commandes:
         if cmd["fonction"]=="ambient":
