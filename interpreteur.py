@@ -971,6 +971,16 @@ def main():
         return
     objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide")]
     commandes=[o for o in objets_et_commandes if o.get("famille")=="jeu"]
+    noms_vus=set()
+    objets_valides=[]
+    for objet in objets:
+        nom=objet.get("name")
+        if nom and nom in noms_vus:
+            print("Erreur : name deja utilise :", nom, "- figure ignoree.")
+            continue
+        if nom: noms_vus.add(nom)
+        objets_valides.append(objet)
+    objets=objets_valides
     fenetre_cfg=next((c for c in commandes if c["fonction"]=="window"),{})
     jeu_cfg=next((c for c in commandes if c["fonction"]=="game"),{})
     LARGEUR=max(160,int(fenetre_cfg.get("x",800)))
@@ -991,6 +1001,17 @@ def main():
             if cmd["fonction"]=="life": variables["life"]=variables[cmd.get("name")]
             if cmd["fonction"]=="timer": variables["timer"]=variables[cmd.get("name")]
     sons={}
+    for declaration in commandes:
+        if declaration["fonction"]=="sound":
+            alias=declaration.get("name")
+            fichier=declaration.get("file")
+            if alias and fichier:
+                for extension in (".wav",".ogg",".mp3"):
+                    chemin_audio=os.path.join(DOSSIER,str(fichier)+extension)
+                    if os.path.isfile(chemin_audio):
+                        try: sons[alias]=pygame.mixer.Sound(chemin_audio)
+                        except pygame.error: pass
+                        break
     etat={"demarre":True,"restart":False,"quitter":False,"fin":None,"declenche":{}}
     touches=set(); frame=0; temps_timer=0
     for cmd in commandes:
@@ -1006,6 +1027,11 @@ def main():
                 correspondance_touches={"space":pygame.K_SPACE,"enter":pygame.K_RETURN,
                     "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
                     "a":pygame.K_a,"w":pygame.K_w,"s":pygame.K_s,"d":pygame.K_d}
+                for saut in commandes:
+                    if saut["fonction"]=="jump" and evenement.key==correspondance_touches.get(saut.get("key","space")):
+                        cible_saut=trouver_objet(objets,saut.get("target"))
+                        if cible_saut and cible_saut.get("vitesse_saut") is None:
+                            cible_saut["vitesse_saut"]=-float(saut.get("power",10))
                 for cmd in commandes:
                     if cmd["fonction"]=="ifKey" and evenement.key==correspondance_touches.get(cmd.get("key")):
                         cible=trouver_objet(objets,cmd.get("target"))
