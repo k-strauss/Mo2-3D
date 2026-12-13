@@ -384,8 +384,11 @@ def analyser_ligne(ligne):
             elif nom == "layer": obj[nom] = int(val)
             elif nom in ("rotation", "rotationX", "rotationY", "rotationZ"): obj[nom] = 0.0 if "$" in str(val) else float(val)
             elif nom in ("visible", "shadow", "fill", "light", "wireframe"):
-                if not isinstance(val, bool): raise ValueError(nom + " accepte true ou false")
-                obj[nom] = val
+                if isinstance(val, str) and "$" in val:
+                    obj[nom] = False if nom in ("shadow", "wireframe") else True
+                else:
+                    if not isinstance(val, bool): raise ValueError(nom + " accepte true ou false")
+                    obj[nom] = val
             elif nom == "round": obj[nom] = int(val)
         if obj["borderSize"] < 0 or not 0 <= obj["opacity"] <= 100 or obj["round"] < 0:
             raise ValueError("borderSize/round doivent etre positifs et opacity entre 0 et 100")
@@ -463,10 +466,10 @@ def analyser_ligne(ligne):
             except ValueError:
                 if not (cle == "value" and fonction == "bar"):
                     raise ValueError("valeur numerique invalide pour " + cle)
-        if cle in {"fullscreen","visible","loop","gravity"} and isinstance(val, str):
+        if cle in {"fullscreen","visible","loop","gravity"} and isinstance(val, str) and "$" not in val:
             if val not in ("true","false"): raise ValueError(cle + " accepte true ou false")
             obj[cle] = val == "true"
-        if cle == "follow" and fonction == "mouse" and isinstance(val, str):
+        if cle == "follow" and fonction == "mouse" and isinstance(val, str) and "$" not in val:
             if val not in ("true","false"): raise ValueError("mouse follow accepte true ou false")
             obj[cle] = val == "true"
     if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}) and "$" not in str(obj["color"]):
