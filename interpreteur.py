@@ -346,8 +346,8 @@ def analyser_ligne(ligne):
         if est_solide and valeurs["pz"] < 0:
             raise ValueError("pz doit etre positif ou egal a zero")
         obj = {"fonction": fonction, "famille": "solide" if est_solide else "plane",
-               **valeurs, "name": None, "couleur": convertir_couleur(str(procedes.get("color", "white"))),
-               "border": convertir_couleur(str(procedes.get("border", "black"))),
+               **valeurs, "name": None, "couleur": (convertir_couleur(str(procedes.get("color", "white"))) if "$" not in str(procedes.get("color", "")) else convertir_couleur("white")),
+               "border": (convertir_couleur(str(procedes.get("border", "black"))) if "$" not in str(procedes.get("border", "")) else convertir_couleur("black")),
                "borderSize": 2, "opacity": 100, "rotation": 0.0, "visible": True,
                "layer": 0, "shadow": False, "round": 0, "fill": True,
                "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 0.0,
@@ -359,13 +359,16 @@ def analyser_ligne(ligne):
         for nom, val in procedes.items():
             if nom in obligatoires or nom not in autorises:
                 continue
-            if nom == "color": obj["couleur"] = convertir_couleur(str(val))
-            elif nom == "border": obj["border"] = convertir_couleur(str(val))
+            if nom == "color":
+                if "$" not in str(val): obj["couleur"] = convertir_couleur(str(val))
+            elif nom == "border":
+                if "$" not in str(val): obj["border"] = convertir_couleur(str(val))
             elif nom == "name": obj["name"] = str(val)
+            elif nom in ("borderSize", "opacity", "layer", "round") and "$" in str(val): obj[nom] = 0
             elif nom == "borderSize": obj[nom] = int(val)
             elif nom == "opacity": obj[nom] = int(val)
             elif nom == "layer": obj[nom] = int(val)
-            elif nom in ("rotation", "rotationX", "rotationY", "rotationZ"): obj[nom] = float(val)
+            elif nom in ("rotation", "rotationX", "rotationY", "rotationZ"): obj[nom] = 0.0 if "$" in str(val) else float(val)
             elif nom in ("visible", "shadow", "fill", "light", "wireframe"):
                 if not isinstance(val, bool): raise ValueError(nom + " accepte true ou false")
                 obj[nom] = val
@@ -452,7 +455,7 @@ def analyser_ligne(ligne):
         if cle == "follow" and fonction == "mouse" and isinstance(val, str):
             if val not in ("true","false"): raise ValueError("mouse follow accepte true ou false")
             obj[cle] = val == "true"
-    if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}):
+    if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}) and "$" not in str(obj["color"]):
         obj["couleur"] = convertir_couleur(str(obj["color"]))
     if "border" in obj and not (isinstance(obj["border"], str) and "$" in obj["border"]): obj["bord"] = convertir_couleur(str(obj["border"]))
     obj["_procedes_bruts"] = dict(procedes)
@@ -469,7 +472,7 @@ def actualiser_procedes_dynamiques(commandes, objets, memoire):
             if not isinstance(brut, str) or "$" not in brut:
                 continue
             valeur = resoudre_variable_procede(brut, memoire, nom)
-            cle = "couleur" if nom == "color" else nom
+            cle = "couleur" if nom == "color" else "bord" if nom == "border" and element.get("famille") == "jeu" else nom
             if nom in ("color", "border"):
                 try:
                     element[cle] = convertir_couleur(str(valeur))
