@@ -1222,6 +1222,11 @@ def main():
         return
     objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide")]
     commandes=[o for o in objets_et_commandes if o.get("famille")=="jeu"]
+    variables = dict(MEMOIRE_INITIALE)
+    variables.setdefault("score", 0)
+    variables.setdefault("life", 3)
+    variables.setdefault("timer", 60)
+    actualiser_procedes_dynamiques(commandes, objets, variables)
     noms_vus=set()
     objets_valides=[]
     for objet in objets:
@@ -1244,10 +1249,6 @@ def main():
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
     pygame.display.set_caption(str(fenetre_cfg.get("title","Mon_Jeu")))
     horloge=pygame.time.Clock()
-    variables = dict(MEMOIRE_INITIALE)
-    variables.setdefault("score", 0)
-    variables.setdefault("life", 3)
-    variables.setdefault("timer", 60)
     sons={}
     for declaration in commandes:
         if declaration["fonction"]=="sound":
