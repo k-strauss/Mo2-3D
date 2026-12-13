@@ -304,8 +304,11 @@ def analyser_ligne(ligne):
         if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str):
             try: obj[cle] = float(val) if "." in val else int(val)
             except ValueError: pass
-        if cle in {"fullscreen","visible","loop","follow","gravity"} and isinstance(val, str):
+        if cle in {"fullscreen","visible","loop","gravity"} and isinstance(val, str):
             if val not in ("true","false"): raise ValueError(cle + " accepte true ou false")
+            obj[cle] = val == "true"
+        if cle == "follow" and fonction == "mouse" and isinstance(val, str):
+            if val not in ("true","false"): raise ValueError("mouse follow accepte true ou false")
             obj[cle] = val == "true"
     if "color" in obj and fonction in (FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE | {"window"}):
         obj["couleur"] = convertir_couleur(str(obj["color"]))
@@ -825,8 +828,10 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             debut=cmd.setdefault("_debut",frame)
             depart=cmd.setdefault("depart",(cible["px"],cible["py"]))
             progress=min(1,(frame-debut)/duree)
-            if "px" in cmd: cible["px"]=depart[0]+(float(cmd["px"])-depart[0])*progress
-            if "py" in cmd: cible["py"]=depart[1]+(float(cmd["py"])-depart[1])*progress
+            destination_x = cmd.get("px", cmd.get("x", depart[0]))
+            destination_y = cmd.get("py", cmd.get("y", depart[1]))
+            cible["px"]=depart[0]+(float(destination_x)-depart[0])*progress
+            cible["py"]=depart[1]+(float(destination_y)-depart[1])*progress
         elif f == "physics" and cible:
             cible["px"] += float(cible.get("vx",0)); cible["py"] += float(cible.get("vy",0))
             friction=max(0,min(100,float(cmd.get("friction",0))))/100
