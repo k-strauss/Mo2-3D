@@ -3,9 +3,9 @@ import sys
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR V1
+# Mo2-3D - INTERPRETEUR
 # Sans z : carre 2D. Avec z : cube 3D en perspective.
-# Syntaxe : cuby x=100, y=100, z=100, taille=50, color=red;
+# Couleurs : noms reconnus par Pygame ou code HEX.
 # ============================================================
 
 LARGEUR = 800
@@ -15,22 +15,13 @@ TAILLE_PAR_DEFAUT = 50
 COULEUR_PAR_DEFAUT = "white"
 FOCALE = 400
 
-COULEURS = {
-    "red": (230, 45, 45),
-    "blue": (45, 100, 230),
-    "green": (45, 180, 75),
-    "yellow": (245, 215, 45),
-    "black": (25, 25, 25),
-    "white": (245, 245, 245),
-    "orange": (245, 135, 35),
-    "purple": (150, 75, 190),
-}
 
-EXEMPLE = """# Exemples Mo2-3D
+EXEMPLE = """# Mo2-3D : exemples de CUBY et de couleurs
 cuby x=100, y=100;
 cuby x=250, y=100, taille=80, color=blue;
-cuby x=100, y=250, z=50;
-cuby x=300, y=250, z=200, taille=60, color=yellow;
+cuby x=100, y=250, z=50, color=gold;
+cuby x=300, y=250, z=200, taille=60, color=#FF00AA;
+cuby x=500, y=150, taille=70, color=turquoise;
 """
 
 
@@ -49,6 +40,20 @@ def creer_fichier_exemple_si_absent():
         with open(FICHIER_JEU, "w", encoding="utf-8") as fichier:
             fichier.write(EXEMPLE)
         print("mon_jeu.txt a ete cree avec un exemple.")
+
+
+def convertir_couleur(valeur):
+    """
+    Convertit un nom de couleur reconnu par Pygame ou un code HEX.
+    Exemples : red, turquoise, rebeccapurple, #FF0000, #F0A.
+    """
+    try:
+        return pygame.Color(valeur)
+    except ValueError:
+        raise ValueError(
+            "couleur inconnue : {}. Utilise un nom reconnu par Pygame "
+            "ou un code HEX comme #FF00AA".format(valeur)
+        )
 
 
 def analyser_ligne(ligne):
@@ -79,7 +84,7 @@ def analyser_ligne(ligne):
 
         cle, valeur = element.split("=", 1)
         cle = cle.strip().lower()
-        valeur = valeur.strip().lower()
+        valeur = valeur.strip()
 
         if cle in parametres:
             raise ValueError("parametre repete : " + cle)
@@ -107,8 +112,7 @@ def analyser_ligne(ligne):
         raise ValueError("z doit etre positif ou egal a zero")
 
     couleur_nom = parametres.get("color", COULEUR_PAR_DEFAUT)
-    if couleur_nom not in COULEURS:
-        raise ValueError("couleur inconnue : " + couleur_nom)
+    couleur = convertir_couleur(couleur_nom)
 
     return {
         "type": "3D" if z is not None else "2D",
@@ -116,7 +120,7 @@ def analyser_ligne(ligne):
         "y": y,
         "z": z,
         "taille": taille,
-        "couleur": COULEURS[couleur_nom],
+        "couleur": couleur,
     }
 
 
@@ -134,9 +138,10 @@ def lire_code():
 
 
 def dessiner_cuby_2d(surface, objet):
-    # En 2D, x et y indiquent le coin superieur gauche.
-    rect = pygame.Rect(objet["x"], objet["y"],
-                       objet["taille"], objet["taille"])
+    rect = pygame.Rect(
+        objet["x"], objet["y"],
+        objet["taille"], objet["taille"]
+    )
     pygame.draw.rect(surface, objet["couleur"], rect)
     pygame.draw.rect(surface, (0, 0, 0), rect, width=2)
 
@@ -151,11 +156,13 @@ def projeter_point(x_centre, y_centre, z_centre, dx, dy, dz):
 
 
 def teinter(couleur, facteur):
-    return tuple(max(0, min(255, int(c * facteur))) for c in couleur)
+    return tuple(
+        max(0, min(255, int(c * facteur)))
+        for c in couleur[:3]
+    )
 
 
 def dessiner_cuby_3d(surface, objet):
-    # En 3D, x et y indiquent le centre du cube sur l'ecran.
     demi = objet["taille"] / 2.0
     x, y, z = float(objet["x"]), float(objet["y"]), float(objet["z"])
 
@@ -171,7 +178,6 @@ def dessiner_cuby_3d(surface, objet):
         for sx, sy, sz in sommets_3d
     ]
 
-    # Chaque face est remplie avec une nuance differente.
     faces = [
         ((0, 1, 2, 3), 1.12),
         ((4, 5, 6, 7), 0.72),
@@ -181,7 +187,6 @@ def dessiner_cuby_3d(surface, objet):
         ((1, 2, 6, 5), 0.68),
     ]
 
-    # Peindre les faces eloignees avant les faces proches.
     faces.sort(
         key=lambda face: sum(sommets_3d[i][2] for i in face[0]) / 4.0,
         reverse=True,
@@ -189,7 +194,11 @@ def dessiner_cuby_3d(surface, objet):
 
     for indices, ombrage in faces:
         points = [sommets_2d[i] for i in indices]
-        pygame.draw.polygon(surface, teinter(objet["couleur"], ombrage), points)
+        pygame.draw.polygon(
+            surface,
+            teinter(objet["couleur"], ombrage),
+            points
+        )
 
     aretes = [
         (0, 1), (1, 2), (2, 3), (3, 0),
@@ -198,8 +207,10 @@ def dessiner_cuby_3d(surface, objet):
     ]
 
     for debut, fin in aretes:
-        pygame.draw.line(surface, (0, 0, 0),
-                         sommets_2d[debut], sommets_2d[fin], 2)
+        pygame.draw.line(
+            surface, (0, 0, 0),
+            sommets_2d[debut], sommets_2d[fin], 2
+        )
 
 
 def main():
@@ -208,7 +219,7 @@ def main():
 
     pygame.init()
     fenetre = pygame.display.set_mode((LARGEUR, HAUTEUR))
-    pygame.display.set_caption("Mo2-3D - V1")
+    pygame.display.set_caption("Mo2-3D")
     horloge = pygame.time.Clock()
 
     print("Mo2-3D demarre.")
