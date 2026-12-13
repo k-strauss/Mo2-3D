@@ -1,20 +1,40 @@
-# Mo2-3D - EXEMPLES DES FONCTIONS ET PROCEDES FACULTATIFS V1
-# Figures planes : px/py = position ; x/y = dimensions.
-# Sans procede facultatif : valeurs par defaut.
+# Mo2-3D - EXEMPLES COMPLETS : 16 FIGURES PLANES + 16 FIGURES SOLIDES
+# FIGURES PLANES : px/py = position ; x/y = dimensions.
+# Sans procede facultatif : color=white, border=black, borderSize=2, opacity=100.
 square : px=50, py=50, x=50, y=50;
-rectangle : px=150, py=50, x=200, y=50, color=red, border=blue, borderSize=5, round=15;
-circle : px=450, py=50, x=60, y=60, color=pink, opacity=50, shadow=true;
-triangle : px=550, py=50, x=80, y=60, color=green, rotation=45;
-star : px=100, py=200, x=80, y=80, color=yellow, layer=2, visible=true;
-heart : px=250, py=200, x=60, y=60, fill=false, border=red, borderSize=3;
-line : px=350, py=200, x=150, y=10, color=black;
+rectangle : px=120, py=50, x=100, y=50, color=red, border=blue, borderSize=5, round=15;
+circle : px=250, py=50, x=60, y=60, color=pink, opacity=50, shadow=true;
+oval : px=330, py=50, x=80, y=50, color=orange, fill=false;
+triangle : px=430, py=50, x=70, y=60, color=green, rotation=45;
+diamond : px=520, py=50, x=60, y=60, color=blue;
+pentagon : px=600, py=50, x=60, y=60, color=purple;
+hexagon : px=680, py=50, x=60, y=60, color=yellow;
+octagon : px=50, py=150, x=60, y=60, color=orange;
+trapezoid : px=130, py=150, x=80, y=60, color=green;
+parallelogram : px=230, py=150, x=80, y=60, color=blue;
+star : px=330, py=150, x=70, y=70, color=yellow, layer=2, visible=true;
+heart : px=430, py=150, x=70, y=70, fill=false, border=red, borderSize=3;
+cross : px=530, py=150, x=60, y=60, color=pink;
+arrow : px=630, py=150, x=90, y=50, color=black;
+line : px=50, py=250, x=700, y=10, color=black;
 
-# Figures solides : px/py/pz = position ; x/y/z = dimensions.
+# FIGURES SOLIDES : px/py/pz = position ; x/y/z = dimensions.
 cube : px=50, py=350, pz=50, x=50, y=50, z=50, color=green, rotationY=45, light=true;
-sphere : px=200, py=350, pz=100, x=60, y=60, z=60, color=pink, opacity=80, shadow=true;
-pyramid : px=350, py=350, pz=50, x=80, y=60, z=80, wireframe=true, border=black;
-capsule : px=500, py=350, pz=50, x=40, y=100, z=40;
-platform : px=0, py=500, pz=0, x=800, y=20, z=200, color=black, layer=0;
+box : px=130, py=350, pz=50, x=70, y=50, z=60, color=blue;
+sphere : px=230, py=350, pz=100, x=60, y=60, z=60, color=pink, opacity=80, shadow=true;
+oval3d : px=320, py=350, pz=50, x=70, y=50, z=40, color=orange;
+pyramid : px=410, py=350, pz=50, x=70, y=60, z=70, wireframe=true, border=black;
+cylinder : px=500, py=350, pz=50, x=50, y=80, z=50, color=purple;
+cone : px=580, py=350, pz=50, x=50, y=80, z=50, color=yellow;
+prism : px=660, py=350, pz=50, x=60, y=60, z=60, color=green;
+diamond3d : px=50, py=450, pz=50, x=60, y=70, z=60, color=blue;
+capsule : px=140, py=450, pz=50, x=40, y=80, z=40;
+torus : px=220, py=450, pz=50, x=70, y=70, z=30, color=orange;
+star3d : px=320, py=450, pz=50, x=70, y=70, z=20, color=yellow;
+heart3d : px=410, py=450, pz=50, x=60, y=60, z=20, color=red;
+cross3d : px=500, py=450, pz=50, x=60, y=60, z=20, color=red;
+arrow3d : px=590, py=450, pz=50, x=80, y=40, z=20, color=black;
+platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=black, layer=0;
 
 # Les procedes facultatifs peuvent etre melanges dans n'importe quel ordre.
 # round/fill sont reserves aux figures planes.
