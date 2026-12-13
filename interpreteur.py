@@ -148,6 +148,76 @@ def creer_fichier_exemple_si_absent():
         print("mon_jeu.txt a ete cree avec un exemple.")
 
 
+
+MEMOIRE_INITIALE = {}
+ERREURS_VARIABLES_AFFICHEES = set()
+
+def analyser_affectation_variable(instruction, memoire):
+    if instruction.count("<<") != 1:
+        raise ValueError("une affectation doit contenir un seul <<")
+    nom, expression = [p.strip() for p in instruction.split("<<", 1)]
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom):
+        raise ValueError("nom de variable invalide : utilise des lettres sans espace ni accent")
+    if "'" in expression:
+        raise ValueError("guillemets simples interdits. Utilise des guillemets doubles.")
+    if expression.startswith('"'):
+        if len(expression) < 2 or not expression.endswith('"'):
+            raise ValueError("texte invalide : ferme les guillemets doubles")
+        return nom, expression[1:-1]
+    if expression in ("true", "false"):
+        return nom, expression == "true"
+    if "," in expression:
+        raise ValueError("un nombre decimal s'ecrit avec un point, par exemple 2.5")
+    if re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)", expression):
+        return nom, float(expression) if "." in expression else int(expression)
+    if not re.fullmatch(r"[A-Za-z0-9_+*/().\s-]+", expression):
+        raise ValueError("valeur interdite : nombre, texte entre guillemets doubles, ou true/false attendu")
+    noms = set(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", expression))
+    if not noms and not re.search(r"[+*/]", expression):
+        raise ValueError(expression + " sans guillemets n'est ni un nombre, ni true/false")
+    resultat = expression
+    for variable in sorted(noms, key=len, reverse=True):
+        if variable not in memoire:
+            raise ValueError("la variable " + variable + " n'existe pas")
+        valeur = memoire[variable]
+        if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+            raise ValueError("les calculs acceptent uniquement des nombres")
+        resultat = re.sub(r"\b" + re.escape(variable) + r"\b", str(valeur), resultat)
+    try:
+        valeur = eval(resultat, {"__builtins__": {}}, {})
+    except ZeroDivisionError:
+        raise ValueError("division par zero interdite")
+    except Exception:
+        raise ValueError("calcul numerique invalide")
+    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+        raise ValueError("le resultat doit etre un nombre")
+    return nom, valeur
+
+def resoudre_variable_procede(valeur, memoire, procede):
+    if not isinstance(valeur, str) or "$" not in valeur:
+        return valeur
+    expression = valeur
+    for nom in re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)", expression):
+        if nom not in memoire:
+            if nom not in ERREURS_VARIABLES_AFFICHEES:
+                print("Erreur : la variable " + nom + " n'existe pas. Cree-la avec " + nom + " << 5;")
+                ERREURS_VARIABLES_AFFICHEES.add(nom)
+            memoire[nom] = 0
+        variable = memoire[nom]
+        if expression.strip() == "$" + nom:
+            return variable
+        if isinstance(variable, bool) or not isinstance(variable, (int, float)):
+            raise ValueError("le calcul de " + procede + " exige un nombre")
+        expression = expression.replace("$" + nom, str(variable))
+    if not re.fullmatch(r"[0-9+*/().\s-]+", expression):
+        raise ValueError("calcul invalide pour " + procede)
+    try:
+        return eval(expression, {"__builtins__": {}}, {})
+    except ZeroDivisionError:
+        raise ValueError("division par zero dans " + procede)
+    except Exception:
+        raise ValueError("calcul invalide dans " + procede)
+
 def convertir_couleur(valeur):
     """Accepte les noms de couleur Pygame, HEX et rgb(r, g, b)."""
     correspondance = re.fullmatch(
@@ -203,13 +273,13 @@ FONCTIONS_PHYSIQUE = {"gravity", "collision", "solid", "physics"}
 FONCTIONS_CAMERA = {"camera", "shake"}
 FONCTIONS_LUMIERE = {"light", "ambient"}
 FONCTIONS_SON = {"sound", "music"}
-FONCTIONS_VARIABLES = {"score", "life", "timer", "variable"}
+FONCTIONS_VARIABLES = set()
 FONCTIONS_EVENEMENT = {"ifTouch", "ifClick", "ifKey", "ifScore", "ifTimer", "spawn", "destroy"}
 FONCTIONS_ANIMATION = {"blink", "pulse", "fade", "animate"}
 FONCTIONS_JEU = (FONCTIONS_FENETRE | FONCTIONS_SCENE | FONCTIONS_UI |
     FONCTIONS_MOUVEMENT | FONCTIONS_CONTROLE | FONCTIONS_PHYSIQUE |
     FONCTIONS_CAMERA | FONCTIONS_LUMIERE | FONCTIONS_SON |
-    FONCTIONS_VARIABLES | FONCTIONS_EVENEMENT | FONCTIONS_ANIMATION)
+    FONCTIONS_EVENEMENT | FONCTIONS_ANIMATION)
 FONCTIONS_FORMES = set(FONCTIONS_PLANES) | set(FONCTIONS_SOLIDES)
 
 
@@ -231,6 +301,10 @@ def analyser_ligne(ligne):
     if not texte.endswith(";"):
         raise ValueError("la ligne doit se terminer par ';'")
     instruction = texte[:-1].strip()
+    if "<<" in instruction and ":" not in instruction:
+        nom, valeur = analyser_affectation_variable(instruction, MEMOIRE_INITIALE)
+        MEMOIRE_INITIALE[nom] = valeur
+        return None
     if ":" not in instruction:
         raise ValueError("il manque ':' apres le nom de fonction")
     fonction, reste = instruction.split(":", 1)
@@ -315,7 +389,6 @@ def analyser_ligne(ligne):
       "gravity": ("target",), "collision": ("target","with"), "solid": ("target",),
       "physics": ("target",), "camera": (), "shake": (), "light": ("px","py"),
       "ambient": (), "sound": ("file",), "music": ("file",),
-      "score": (), "life": (), "timer": (), "variable": ("name",),
       "ifTouch": ("target","with"), "ifClick": ("target","action"),
       "ifKey": ("key","action"), "ifScore": ("value","action"),
       "ifTimer": ("value","action"), "spawn": ("target",), "destroy": ("target",),
@@ -356,10 +429,6 @@ def analyser_ligne(ligne):
     elif fonction == "ambient": defaut("color", "white"); defaut("power", 50)
     elif fonction == "sound": defaut("volume", 100); defaut("loop", False)
     elif fonction == "music": defaut("volume", 50); defaut("loop", True)
-    elif fonction == "score": defaut("value", 0); defaut("name", "score")
-    elif fonction == "life": defaut("value", 3); defaut("name", "life")
-    elif fonction == "timer": defaut("value", 60); defaut("name", "timer")
-    elif fonction == "variable": defaut("value", 0)
     elif fonction == "ifTouch": defaut("action", "hide"); defaut("score", 0); defaut("life", 0); defaut("sound", "none")
     elif fonction == "ifClick": defaut("sound", "none")
     elif fonction == "ifKey": defaut("sound", "none")
@@ -404,6 +473,8 @@ def lire_fichier(nom_du_fichier):
     if not os.path.isabs(chemin):
         chemin = os.path.join(DOSSIER, chemin)
 
+    global MEMOIRE_INITIALE
+    MEMOIRE_INITIALE = {}
     objets = []
     with open(chemin, "r", encoding="utf-8") as fichier:
         for numero, ligne in enumerate(fichier, start=1):
@@ -981,10 +1052,8 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             if cible and autre and rectangle_objet(cible).colliderect(rectangle_objet(autre)) and not etat["declenche"].get(cle):
                 etat["declenche"][cle]=True
                 appliquer_action(cmd.get("action","hide"),autre,objets,etat)
-                variables["score"]=variables.get("score",0)+float(cmd.get("score",0))
-                variables["life"]=variables.get("life",3)+float(cmd.get("life",0))
-                if variables.get("_score_name"): variables[variables["_score_name"]]=variables["score"]
-                if variables.get("_life_name"): variables[variables["_life_name"]]=variables["life"]
+                variables["score"] = float(variables.get("score", 0)) + float(cmd.get("score", 0))
+                variables["life"] = float(variables.get("life", 3)) + float(cmd.get("life", 0))
                 jouer_son(cmd.get("sound"),sons,100)
         elif f=="ifScore" and variables.get("score",0)>=float(cmd.get("value",0)):
             appliquer_action(cmd.get("action"),None,objets,etat)
@@ -1004,7 +1073,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
     if frame % max(1,int(FPS)) == 0:
         if "timer" in variables:
             variables["timer"]=max(0,variables["timer"]-1)
-            if variables.get("_timer_name"): variables[variables["_timer_name"]]=variables["timer"]
+
 
 
 def dessiner_scene(surface, objets, commandes, variables, frame):
@@ -1121,19 +1190,10 @@ def main():
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
     pygame.display.set_caption(str(fenetre_cfg.get("title","Mon_Jeu")))
     horloge=pygame.time.Clock()
-    variables={}
-    for cmd in commandes:
-        if cmd["fonction"] in ("score","life","timer","variable"):
-            variables[cmd.get("name",cmd["fonction"])]=float(cmd.get("value",0))
-            if cmd["fonction"]=="score":
-                variables["score"]=variables[cmd.get("name")]
-                variables["_score_name"]=cmd.get("name")
-            if cmd["fonction"]=="life":
-                variables["life"]=variables[cmd.get("name")]
-                variables["_life_name"]=cmd.get("name")
-            if cmd["fonction"]=="timer":
-                variables["timer"]=variables[cmd.get("name")]
-                variables["_timer_name"]=cmd.get("name")
+    variables = dict(MEMOIRE_INITIALE)
+    variables.setdefault("score", 0)
+    variables.setdefault("life", 3)
+    variables.setdefault("timer", 60)
     sons={}
     for declaration in commandes:
         if declaration["fonction"]=="sound":
@@ -1193,8 +1253,7 @@ def main():
             for obj in objets:
                 obj["visible"]=True
             etat["restart"]=False; etat["fin"]=None
-            variables["score"]=0
-            if variables.get("_score_name"): variables[variables["_score_name"]]=0
+            variables["score"] = 0
         if etat["quitter"]: en_cours=False
         dessiner_scene(fenetre,objets,commandes,variables,frame)
         if etat["fin"]:
