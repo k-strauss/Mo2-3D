@@ -1,12 +1,23 @@
-# EXEMPLES Mo2-3D V1
-# Fonctions planes : square, circle, triangle (sans z)
-# Fonctions solides : cube, sphere, pyramid (avec z)
-# x et y sont en pixels depuis le coin haut gauche.
-# taille par defaut = 50 ; couleur par defaut = blanc.
+# EXEMPLE Mo2-3D : fonctions planes et solides
+# Pour les figures planes : px/py = position, x/y = dimensions.
+square : px=50, py=50, x=50, y=50, color=red;
+rectangle : px=150, py=50, x=200, y=50, color=blue;
+circle : px=450, py=50, x=60, y=60, color=pink;
+oval : px=550, py=50, x=100, y=60, color=purple;
+triangle : px=50, py=150, x=80, y=60, color=green;
+diamond : px=150, py=150, x=60, y=100, color=blue;
+pentagon : px=250, py=150, x=80, y=80, color=orange;
+hexagon : px=350, py=150, x=80, y=70, color=yellow;
+octagon : px=450, py=150, x=80, y=80, color=purple;
+trapezoid : px=550, py=150, x=120, y=60, color=red;
+parallelogram : px=50, py=300, x=120, y=50, color=blue;
+star : px=200, py=280, x=80, y=80, color=yellow;
+heart : px=320, py=280, x=60, y=60;
+cross : px=420, py=280, x=60, y=60, color=red;
+arrow : px=520, py=290, x=100, y=40, color=black;
+line : px=0, py=500, x=800, y=20, color=black;
 
-square : x=100, y=100;
-circle : x=250, y=100, color=pink;
-cube : x=100, y=250, z=50, color=red;
-sphere : x=300, y=250, z=200, taille=60, color=pink;
-triangle : x=450, y=100, color=green;
-pyramid : x=500, y=250, z=100, color=orange;
+# Fonctions solides : x/y restent les positions et z la profondeur.
+cube : x=100, y=400, z=50, color=red;
+sphere : x=300, y=400, z=200, taille=60, color=pink;
+pyramid : x=500, y=400, z=100, color=orange;
