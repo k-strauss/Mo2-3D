@@ -1,8 +1,10 @@
 # EXEMPLES Mo2-3D - CUBY 2D ET 3D
 # Sans z = 2D ; avec z = 3D
 # color absent = blanc ; taille absente = 50
+# Couleurs : noms reconnus par Pygame ou codes HEX (#RRGGBB)
 
 cuby x=100, y=100;
 cuby x=250, y=100, taille=80, color=blue;
-cuby x=100, y=250, z=50;
-cuby x=300, y=250, z=200, taille=60, color=yellow;
+cuby x=100, y=250, z=50, color=gold;
+cuby x=300, y=250, z=200, taille=60, color=#FF00AA;
+cuby x=500, y=150, taille=70, color=turquoise;
