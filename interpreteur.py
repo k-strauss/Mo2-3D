@@ -951,16 +951,19 @@ def main():
                 for cmd in commandes:
                     if cmd["fonction"] in ("click","ifClick"):
                         cible=trouver_objet(objets,cmd.get("target"))
-                        if cible and rectangle_objet(cible).collidepoint(evenement.pos):
+                        bouton=next((b for b in commandes if b["fonction"]=="button" and b.get("name")==cmd.get("target")),None)
+                        zone=rectangle_objet(cible) if cible else (pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"])) if bouton else None)
+                        if zone and zone.collidepoint(evenement.pos):
                             appliquer_action(cmd.get("action","start"),cible,objets,etat)
                             jouer_son(cmd.get("sound"),sons)
-                for cmd in commandes:
-                    if cmd["fonction"]=="button":
-                        rect=pygame.Rect(int(cmd["px"]),int(cmd["py"]),int(cmd["x"]),int(cmd["y"]))
-                        if cmd.get("visible",True) and rect.collidepoint(evenement.pos):
+                for bouton in commandes:
+                    if bouton["fonction"]=="button":
+                        rect=pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"]))
+                        if bouton.get("visible",True) and rect.collidepoint(evenement.pos):
                             for action in commandes:
-                                if action["fonction"]=="ifClick" and action.get("target")==cmd.get("name"):
+                                if action["fonction"]=="ifClick" and action.get("target")==bouton.get("name"):
                                     appliquer_action(action.get("action"),None,objets,etat)
+                                    jouer_son(action.get("sound"),sons)
         souris=pygame.mouse.get_pos()
         mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
         if etat["restart"]:
