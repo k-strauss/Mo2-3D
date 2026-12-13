@@ -1,10 +1,12 @@
 # EXEMPLES Mo2-3D V1
-# Sans z = 2D ; avec z = 3D
+# Fonctions planes : square, circle, triangle (sans z)
+# Fonctions solides : cube, sphere, pyramid (avec z)
 # x et y sont en pixels depuis le coin haut gauche.
 # taille par defaut = 50 ; couleur par defaut = blanc.
-# Pour rondex, taille est le diametre.
 
-cuby x=100, y=100;
-rondex x=250, y=100, color=pink;
-cuby x=100, y=250, z=50, color=red;
-rondex x=300, y=250, z=200, taille=60, color=pink;
+square : x=100, y=100;
+circle : x=250, y=100, color=pink;
+cube : x=100, y=250, z=50, color=red;
+sphere : x=300, y=250, z=200, taille=60, color=pink;
+triangle : x=450, y=100, color=green;
+pyramid : x=500, y=250, z=100, color=orange;
