@@ -1,5 +1,6 @@
 import os
 import sys
+import re
 import pygame
 
 # ============================================================
@@ -44,16 +45,53 @@ def creer_fichier_exemple_si_absent():
 
 def convertir_couleur(valeur):
     """
-    Convertit un nom de couleur reconnu par Pygame ou un code HEX.
-    Exemples : red, turquoise, rebeccapurple, #FF0000, #F0A.
+    Accepte un nom Pygame, un code HEX ou rgb(rouge, vert, bleu).
+    Chaque composante RGB doit etre comprise entre 0 et 255.
     """
+    correspondance = re.fullmatch(
+        r"rgb\\s*\\(\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*\\)",
+        valeur,
+        flags=re.IGNORECASE,
+    )
+
+    if correspondance:
+        composantes = tuple(int(nombre) for nombre in correspondance.groups())
+        if all(0 <= nombre <= 255 for nombre in composantes):
+            return composantes
+        raise ValueError("chaque valeur RGB doit etre entre 0 et 255")
+
     try:
-        return pygame.Color(valeur)
+        couleur = pygame.Color(valeur)
+        return (couleur.r, couleur.g, couleur.b)
     except ValueError:
         raise ValueError(
-            "couleur inconnue : {}. Utilise un nom reconnu par Pygame "
-            "ou un code HEX comme #FF00AA".format(valeur)
+            "couleur invalide : {}. Utilise un nom, un code HEX "
+            "ou rgb(rouge, vert, bleu)".format(valeur)
         )
+
+
+def separer_parametres(texte):
+    """Separe les virgules, sauf celles situees dans des parentheses."""
+    elements = []
+    debut = 0
+    profondeur = 0
+
+    for index, caractere in enumerate(texte):
+        if caractere == "(":
+            profondeur += 1
+        elif caractere == ")":
+            profondeur -= 1
+            if profondeur < 0:
+                raise ValueError("parentheses de couleur incorrectes")
+        elif caractere == "," and profondeur == 0:
+            elements.append(texte[debut:index].strip())
+            debut = index + 1
+
+    if profondeur != 0:
+        raise ValueError("parentheses de couleur incorrectes")
+
+    elements.append(texte[debut:].strip())
+    return elements
 
 
 def analyser_ligne(ligne):
@@ -77,7 +115,7 @@ def analyser_ligne(ligne):
 
     parametres = {}
 
-    for element in morceaux[1].split(","):
+    for element in separer_parametres(morceaux[1]):
         element = element.strip()
         if not element or "=" not in element:
             raise ValueError("parametre invalide : " + element)
