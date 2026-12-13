@@ -1,23 +1,27 @@
-# EXEMPLE Mo2-3D : fonctions planes et solides
-# Pour les figures planes : px/py = position, x/y = dimensions.
+# EXEMPLES Mo2-3D
+# FIGURES PLANES : px/py = position, x/y = dimensions.
 square : px=50, py=50, x=50, y=50, color=red;
 rectangle : px=150, py=50, x=200, y=50, color=blue;
 circle : px=450, py=50, x=60, y=60, color=pink;
-oval : px=550, py=50, x=100, y=60, color=purple;
-triangle : px=50, py=150, x=80, y=60, color=green;
-diamond : px=150, py=150, x=60, y=100, color=blue;
-pentagon : px=250, py=150, x=80, y=80, color=orange;
-hexagon : px=350, py=150, x=80, y=70, color=yellow;
-octagon : px=450, py=150, x=80, y=80, color=purple;
-trapezoid : px=550, py=150, x=120, y=60, color=red;
-parallelogram : px=50, py=300, x=120, y=50, color=blue;
-star : px=200, py=280, x=80, y=80, color=yellow;
-heart : px=320, py=280, x=60, y=60;
-cross : px=420, py=280, x=60, y=60, color=red;
-arrow : px=520, py=290, x=100, y=40, color=black;
+triangle : px=550, py=50, x=80, y=60, color=green;
+star : px=100, py=200, x=80, y=80, color=yellow;
+heart : px=250, py=200, x=60, y=60;
 line : px=0, py=500, x=800, y=20, color=black;
 
-# Fonctions solides : x/y restent les positions et z la profondeur.
-cube : x=100, y=400, z=50, color=red;
-sphere : x=300, y=400, z=200, taille=60, color=pink;
-pyramid : x=500, y=400, z=100, color=orange;
+# FIGURES SOLIDES : px/py/pz = position, x/y/z = dimensions.
+cube : px=50, py=50, pz=50, x=50, y=50, z=50, color=red;
+box : px=150, py=50, pz=50, x=200, y=50, z=80, color=blue;
+sphere : px=450, py=50, pz=100, x=60, y=60, z=60, color=pink;
+oval3d : px=550, py=50, pz=50, x=50, y=80, z=50, color=pink;
+pyramid : px=100, py=200, pz=50, x=80, y=60, z=80, color=green;
+cylinder : px=250, py=200, pz=50, x=50, y=100, z=50, color=orange;
+cone : px=350, py=200, pz=200, x=60, y=100, z=60, color=yellow;
+prism : px=450, py=200, pz=50, x=80, y=60, z=100, color=purple;
+diamond3d : px=550, py=200, pz=50, x=60, y=100, z=60, color=blue;
+capsule : px=100, py=350, pz=50, x=40, y=100, z=40;
+torus : px=200, py=350, pz=50, x=80, y=80, z=30, color=orange;
+star3d : px=300, py=350, pz=50, x=80, y=80, z=20, color=yellow;
+heart3d : px=400, py=350, pz=50, x=60, y=60, z=20, color=red;
+cross3d : px=500, py=350, pz=50, x=60, y=60, z=20, color=red;
+arrow3d : px=600, py=350, pz=50, x=100, y=40, z=20, color=black;
+platform : px=0, py=500, pz=0, x=800, y=20, z=200, color=green;
