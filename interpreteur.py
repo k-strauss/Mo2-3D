@@ -154,6 +154,13 @@ def analyser_ligne(ligne):
     if not est_solide and ("z" in procedes or "pz" in procedes):
         raise ValueError("une fonction plane ne peut pas utiliser z ou pz")
     obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
+    facultatif_commence = False
+    for nom in procedes:
+        if nom in obligatoires:
+            if facultatif_commence:
+                raise ValueError("les procedes obligatoires doivent etre places avant les procedes facultatifs")
+        else:
+            facultatif_commence = True
     for nom in obligatoires:
         if nom not in procedes:
             raise ValueError("procede obligatoire manquant : " + nom)
