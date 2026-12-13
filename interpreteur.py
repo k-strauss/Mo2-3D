@@ -828,6 +828,7 @@ def dessiner_interface(surface, commandes, variables, horloge_animation):
 
 def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons, frame):
     noms = {o.get("name"): o for o in objets if o.get("name")}
+    positions_initiales = {o.get("name"): (o.get("px",0),o.get("py",0)) for o in objets}
     murs_solides = [noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
     murs_solides = [m for m in murs_solides if m]
     for cmd in commandes:
@@ -924,8 +925,22 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
                     cible["vy"]=-float(cible.get("vy",0))*max(0,min(100,float(cmd.get("bounce",0))))/100
                     if abs(cible["vy"]) < 0.5: cible["vy"]=0
 
-    # Les objets declares solid servent de sols/murs pour les collisions simples.
+    # Les objets declares solid bloquent les autres figures en cas de contact.
     murs=murs_solides
+    for cible_objet in objets:
+        if cible_objet in murs or not cible_objet.get("visible",True):
+            continue
+        ancienne=positions_initiales.get(cible_objet.get("name"),(cible_objet.get("px",0),cible_objet.get("py",0)))
+        for mur in murs:
+            if mur and rectangle_objet(cible_objet).colliderect(rectangle_objet(mur)):
+                ancien_bas=ancienne[1]+cible_objet.get("y",1)
+                if ancien_bas <= mur["py"]+max(2,abs(cible_objet["py"]-ancienne[1])+2):
+                    cible_objet["py"]=mur["py"]-cible_objet["y"]
+                    cible_objet["vitesse_saut"]=None
+                    if "vy" in cible_objet: cible_objet["vy"]=0
+                else:
+                    cible_objet["px"]=ancienne[0]
+                    cible_objet["py"]=ancienne[1]
     for cmd in commandes:
         if cmd["fonction"]=="collision":
             cible=noms.get(cmd.get("target")); autre=noms.get(cmd.get("with"))
