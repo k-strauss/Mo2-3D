@@ -124,6 +124,37 @@ def separer_procedes(texte):
     return elements
 
 
+# Familles reconnues par l'interpreteur.
+FONCTIONS_FENETRE = {"window", "game"}
+FONCTIONS_SCENE = {"background", "grid"}
+FONCTIONS_UI = {"text", "button", "bar"}
+FONCTIONS_MOUVEMENT = {"move", "bounce", "rotate", "follow", "patrol"}
+FONCTIONS_CONTROLE = {"player", "jump", "click", "mouse"}
+FONCTIONS_PHYSIQUE = {"gravity", "collision", "solid", "physics"}
+FONCTIONS_CAMERA = {"camera", "shake"}
+FONCTIONS_LUMIERE = {"light", "ambient"}
+FONCTIONS_SON = {"sound", "music"}
+FONCTIONS_VARIABLES = {"score", "life", "timer", "variable"}
+FONCTIONS_EVENEMENT = {"ifTouch", "ifClick", "ifKey", "ifScore", "ifTimer", "spawn", "destroy"}
+FONCTIONS_ANIMATION = {"blink", "pulse", "fade", "animate"}
+FONCTIONS_JEU = (FONCTIONS_FENETRE | FONCTIONS_SCENE | FONCTIONS_UI |
+    FONCTIONS_MOUVEMENT | FONCTIONS_CONTROLE | FONCTIONS_PHYSIQUE |
+    FONCTIONS_CAMERA | FONCTIONS_LUMIERE | FONCTIONS_SON |
+    FONCTIONS_VARIABLES | FONCTIONS_EVENEMENT | FONCTIONS_ANIMATION)
+FONCTIONS_FORMES = set(FONCTIONS_PLANES) | set(FONCTIONS_SOLIDES)
+
+
+def valeur_procede(texte):
+    t = texte.strip()
+    if t in ("true", "false"):
+        return t == "true"
+    if re.fullmatch(r"-?\d+", t):
+        return int(t)
+    if re.fullmatch(r"-?(?:\d+\.\d*|\d*\.\d+)", t):
+        return float(t)
+    return t
+
+
 def analyser_ligne(ligne):
     texte = ligne.strip()
     if not texte or texte.startswith("#"):
@@ -133,139 +164,159 @@ def analyser_ligne(ligne):
     instruction = texte[:-1].strip()
     if ":" not in instruction:
         raise ValueError("il manque ':' apres le nom de fonction")
-    fonction, texte_procedes = instruction.split(":", 1)
-    fonction = fonction.strip().lower()
-    if fonction not in TOUTES_LES_FONCTIONS:
-        raise ValueError("fonction inconnue : " + fonction)
-
+    fonction, reste = instruction.split(":", 1)
+    fonction = fonction.strip()
     procedes = {}
-    for element in separer_procedes(texte_procedes.strip()):
-        if not element or "=" not in element:
-            raise ValueError("procede invalide : " + element)
-        nom, valeur = element.split("=", 1)
-        nom, valeur = nom.strip().lower(), valeur.strip()
+    for morceau in separer_procedes(reste.strip()):
+        if not morceau or "=" not in morceau:
+            raise ValueError("procede invalide : " + morceau)
+        nom, valeur = morceau.split("=", 1)
+        nom = nom.strip()
         if nom in procedes:
             raise ValueError("procede repete : " + nom)
-        if not valeur:
-            raise ValueError("valeur manquante pour : " + nom)
-        procedes[nom] = valeur
+        procedes[nom] = valeur_procede(valeur)
 
-    est_solide = fonction in FONCTIONS_SOLIDES
-    if not est_solide and ("z" in procedes or "pz" in procedes):
-        raise ValueError("une fonction plane ne peut pas utiliser z ou pz")
-    obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
-    facultatif_commence = False
-    for nom in procedes:
-        if nom in obligatoires:
-            if facultatif_commence:
-                raise ValueError("les procedes obligatoires doivent etre places avant les procedes facultatifs")
-        else:
-            facultatif_commence = True
-    for nom in obligatoires:
-        if nom not in procedes:
-            raise ValueError("procede obligatoire manquant : " + nom)
+    # Figures planes et solides : garder les regles et le dessin existants.
+    if fonction in FONCTIONS_FORMES:
+        est_solide = fonction in FONCTIONS_SOLIDES
+        obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
+        if not est_solide and ("z" in procedes or "pz" in procedes):
+            raise ValueError("une figure plane ne peut pas utiliser z ou pz")
+        facultatif_commence = False
+        for nom in procedes:
+            if nom in obligatoires:
+                if facultatif_commence:
+                    raise ValueError("les procedes obligatoires doivent preceder les facultatifs")
+            else:
+                facultatif_commence = True
+        valeurs = {}
+        for nom in obligatoires:
+            if nom not in procedes:
+                raise ValueError("procede obligatoire manquant : " + nom)
+            try:
+                valeurs[nom] = int(procedes[nom])
+            except (TypeError, ValueError):
+                raise ValueError(nom + " doit etre un entier")
+        dimensions = ("x", "y", "z") if est_solide else ("x", "y")
+        if any(valeurs[n] <= 0 for n in dimensions):
+            raise ValueError("les dimensions doivent etre superieures a zero")
+        if est_solide and valeurs["pz"] < 0:
+            raise ValueError("pz doit etre positif ou egal a zero")
+        obj = {"fonction": fonction, "famille": "solide" if est_solide else "plane",
+               **valeurs, "name": None, "couleur": convertir_couleur(str(procedes.get("color", "white"))),
+               "border": convertir_couleur(str(procedes.get("border", "black"))),
+               "borderSize": 2, "opacity": 100, "rotation": 0.0, "visible": True,
+               "layer": 0, "shadow": False, "round": 0, "fill": True,
+               "rotationX": 0.0, "rotationY": 0.0, "rotationZ": 0.0,
+               "light": True, "wireframe": False}
+        communs = {"name", "color", "border", "borderSize", "opacity", "rotation",
+                   "visible", "layer", "shadow"}
+        autorises = communs | ({"round", "fill"} if not est_solide else
+                    {"rotationX", "rotationY", "rotationZ", "light", "wireframe"})
+        for nom, val in procedes.items():
+            if nom in obligatoires or nom not in autorises:
+                continue
+            if nom == "color": obj["couleur"] = convertir_couleur(str(val))
+            elif nom == "border": obj["border"] = convertir_couleur(str(val))
+            elif nom == "name": obj["name"] = str(val)
+            elif nom == "borderSize": obj[nom] = int(val)
+            elif nom == "opacity": obj[nom] = int(val)
+            elif nom == "layer": obj[nom] = int(val)
+            elif nom in ("rotation", "rotationX", "rotationY", "rotationZ"): obj[nom] = float(val)
+            elif nom in ("visible", "shadow", "fill", "light", "wireframe"):
+                if not isinstance(val, bool): raise ValueError(nom + " accepte true ou false")
+                obj[nom] = val
+            elif nom == "round": obj[nom] = int(val)
+        if obj["borderSize"] < 0 or not 0 <= obj["opacity"] <= 100 or obj["round"] < 0:
+            raise ValueError("borderSize/round doivent etre positifs et opacity entre 0 et 100")
+        if est_solide and obj["rotation"] != 0 and "rotationZ" not in procedes:
+            obj["rotationZ"] = obj["rotation"]
+        return obj
 
-    try:
-        valeurs = {n: int(procedes[n]) for n in obligatoires}
-    except ValueError:
-        raise ValueError("les procedes de position et de dimension doivent etre des entiers")
+    if fonction not in FONCTIONS_JEU:
+        raise ValueError("fonction inconnue : " + fonction)
 
-    dimensions = ("x", "y", "z") if est_solide else ("x", "y")
-    if any(valeurs[n] <= 0 for n in dimensions):
-        raise ValueError("les dimensions doivent etre superieures a zero")
-    if est_solide and valeurs["pz"] < 0:
-        raise ValueError("pz doit etre positif ou egal a zero")
+    requis = {
+      "window": ("x","y"), "game": (), "background": (), "grid": ("px","py","x","y"),
+      "text": ("px","py","content"), "button": ("px","py","x","y","content"),
+      "bar": ("px","py","x","y","value","max"), "move": ("target",),
+      "bounce": ("target",), "rotate": ("target",), "follow": ("target","with"),
+      "patrol": ("target","px","py","x","y"), "player": ("target",),
+      "jump": ("target",), "click": ("target","action"), "mouse": ("target",),
+      "gravity": ("target",), "collision": ("target","with"), "solid": ("target",),
+      "physics": ("target",), "camera": (), "shake": (), "light": ("px","py"),
+      "ambient": (), "sound": ("file",), "music": ("file",),
+      "score": (), "life": (), "timer": (), "variable": ("name",),
+      "ifTouch": ("target","with"), "ifClick": ("target","action"),
+      "ifKey": ("key","action"), "ifScore": ("value","action"),
+      "ifTimer": ("value","action"), "spawn": ("target",), "destroy": ("target",),
+      "blink": ("target",), "pulse": ("target",), "fade": ("target","opacity"),
+      "animate": ("target",)
+    }[fonction]
+    for nom in requis:
+        if nom not in procedes: raise ValueError("procede obligatoire manquant : " + nom)
+    obj = {"fonction": fonction, "famille": "jeu", **procedes}
+    def defaut(nom, valeur):
+        if nom not in obj: obj[nom] = valeur
+    if fonction == "window":
+        defaut("x", 800); defaut("y", 600); defaut("title", "Mon_Jeu"); defaut("color", "white")
+    elif fonction == "game":
+        defaut("fps", 60); defaut("fullscreen", False)
+    elif fonction == "background":
+        defaut("color", "white"); defaut("opacity", 100); defaut("layer", 0)
+    elif fonction == "grid":
+        defaut("size", 50); defaut("color", "gray"); defaut("borderSize", 1); defaut("visible", True)
+    elif fonction == "text":
+        defaut("color", "black"); defaut("size", 20); defaut("opacity", 100); defaut("visible", True); defaut("layer", 10); defaut("rotation", 0); defaut("shadow", False)
+    elif fonction == "button":
+        defaut("color", "white"); defaut("border", "black"); defaut("borderSize", 2); defaut("round", 10); defaut("size", 20); defaut("visible", True); defaut("layer", 10); defaut("opacity", 100)
+    elif fonction == "bar":
+        defaut("color", "red"); defaut("border", "black"); defaut("borderSize", 2); defaut("visible", True); defaut("layer", 10)
+    elif fonction in ("move", "bounce", "follow", "patrol"):
+        defaut("vx", 3 if fonction == "bounce" else 0); defaut("vy", 3 if fonction == "bounce" else 0); defaut("vz", 0); defaut("speed", 2)
+    elif fonction == "rotate": defaut("speed", 1)
+    elif fonction == "player": defaut("speed", 5); defaut("keys", "arrows")
+    elif fonction == "jump": defaut("power", 10); defaut("key", "space"); defaut("gravity", True)
+    elif fonction == "mouse": defaut("follow", True)
+    elif fonction == "gravity": defaut("power", 1); defaut("direction", "down")
+    elif fonction == "physics": defaut("bounce", 0); defaut("friction", 0); defaut("mass", 1)
+    elif fonction == "camera": defaut("px", 0); defaut("py", 0); defaut("pz", 0); defaut("rotationX", 0); defaut("rotationY", 0); defaut("zoom", 100); defaut("speed", 5)
+    elif fonction == "shake": defaut("power", 5); defaut("time", 20)
+    elif fonction == "light": defaut("pz", 0); defaut("color", "white"); defaut("power", 100); defaut("visible", True)
+    elif fonction == "ambient": defaut("color", "white"); defaut("power", 50)
+    elif fonction == "sound": defaut("volume", 100); defaut("loop", False)
+    elif fonction == "music": defaut("volume", 50); defaut("loop", True)
+    elif fonction == "score": defaut("value", 0); defaut("name", "score")
+    elif fonction == "life": defaut("value", 3); defaut("name", "life")
+    elif fonction == "timer": defaut("value", 60); defaut("name", "timer")
+    elif fonction == "variable": defaut("value", 0)
+    elif fonction == "ifTouch": defaut("action", "hide"); defaut("score", 0); defaut("life", 0); defaut("sound", "none")
+    elif fonction == "ifClick": defaut("sound", "none")
+    elif fonction == "ifKey": defaut("sound", "none")
+    elif fonction == "spawn": defaut("time", 0); defaut("px", "random"); defaut("py", "random")
+    elif fonction == "destroy": defaut("time", 0)
+    elif fonction == "blink": defaut("speed", 10)
+    elif fonction == "pulse": defaut("size", 10); defaut("speed", 5)
+    elif fonction == "fade": defaut("time", 60)
+    elif fonction == "animate": defaut("time", 60); defaut("loop", False)
+    # Convertir les valeurs numeriques/bool connues en types utiles.
+    for cle, val in list(obj.items()):
+        if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str):
+            try: obj[cle] = float(val) if "." in val else int(val)
+            except ValueError: pass
+        if cle in {"fullscreen","visible","loop","follow","gravity"} and isinstance(val, str):
+            if val not in ("true","false"): raise ValueError(cle + " accepte true ou false")
+            obj[cle] = val == "true"
+    if "color" in obj and fonction in FONCTIONS_SCENE | FONCTIONS_UI | FONCTIONS_LUMIERE:
+        obj["couleur"] = convertir_couleur(str(obj["color"]))
+    if "border" in obj: obj["bord"] = convertir_couleur(str(obj["border"]))
+    return obj
 
-    # Valeurs par defaut communes aux deux familles.
-    objet = {
-        "fonction": fonction,
-        "famille": "solide" if est_solide else "plane",
-        **valeurs,
-        "couleur": convertir_couleur(procedes.get("color", "white")),
-        "border": convertir_couleur(procedes.get("border", "black")),
-        "borderSize": 2,
-        "opacity": 100,
-        "rotation": 0.0,
-        "visible": True,
-        "layer": 0,
-        "shadow": False,
-        "round": 0,
-        "fill": True,
-        "rotationX": 0.0,
-        "rotationY": 0.0,
-        "rotationZ": 0.0,
-        "light": True,
-        "wireframe": False,
-    }
-
-    communs = {"color", "border", "bordersize", "opacity", "rotation", "visible", "layer", "shadow"}
-    facultatifs = communs | ({"round", "fill"} if not est_solide else {"rotationx", "rotationy", "rotationz", "light", "wireframe"})
-    # Un procede facultatif inconnu ou reserve a l'autre famille est ignore :
-    # il ne bloque jamais l'execution du jeu.
-    for nom, valeur in procedes.items():
-        if nom in obligatoires:
-            continue
-        if nom not in facultatifs:
-            continue
-        try:
-            if nom == "color":
-                objet["couleur"] = convertir_couleur(valeur)
-            elif nom == "border":
-                objet["border"] = convertir_couleur(valeur)
-            elif nom == "bordersize":
-                objet["borderSize"] = int(valeur)
-                if objet["borderSize"] < 0:
-                    raise ValueError("borderSize ne peut pas etre negatif")
-            elif nom == "opacity":
-                objet["opacity"] = int(valeur)
-                if not 0 <= objet["opacity"] <= 100:
-                    raise ValueError("opacity doit etre entre 0 et 100")
-            elif nom in ("rotation", "rotationx", "rotationy", "rotationz"):
-                angle = float(valeur)
-                objet[{"rotation":"rotation", "rotationx":"rotationX", "rotationy":"rotationY", "rotationz":"rotationZ"}[nom]] = angle
-                # Sur une figure solide, rotation est le raccourci de rotationZ.
-                if nom == "rotation" and est_solide:
-                    objet["rotationZ"] = angle
-            elif nom == "visible":
-                if valeur not in ("true", "false"):
-                    raise ValueError("visible accepte seulement true ou false")
-                objet["visible"] = valeur == "true"
-            elif nom == "shadow":
-                if valeur not in ("true", "false"):
-                    raise ValueError("shadow accepte seulement true ou false")
-                objet["shadow"] = valeur == "true"
-            elif nom == "layer":
-                objet["layer"] = int(valeur)
-            elif nom == "round":
-                objet["round"] = int(valeur)
-                if objet["round"] < 0:
-                    raise ValueError("round ne peut pas etre negatif")
-            elif nom in ("fill", "light", "wireframe"):
-                if valeur not in ("true", "false"):
-                    raise ValueError(nom + " accepte seulement true ou false")
-                objet[nom] = valeur == "true"
-        except ValueError as erreur:
-            raise ValueError("valeur invalide pour " + nom + " : " + str(erreur))
-
-    return objet
 
 def choisir_fichier():
-    """Ouvre une fenetre pour choisir le fichier de jeu .txt."""
-    import tkinter as tk
-    from tkinter import filedialog
-
-    racine = tk.Tk()
-    racine.withdraw()
-    racine.attributes("-topmost", True)
-
-    nom = filedialog.askopenfilename(
-        title="Choisir un fichier Mo2-3D",
-        initialdir=DOSSIER,
-        filetypes=[("Fichiers texte", "*.txt"), ("Tous les fichiers", "*.*")],
-    )
-
-    racine.destroy()
-    return nom or None
+    # Fonction conservee pour compatibilite avec les anciens scripts ;
+    # elle n'est plus appelee en V1.
+    return None
 
 
 def lire_fichier(nom_du_fichier):
