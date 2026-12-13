@@ -24,31 +24,20 @@ FONCTIONS_PLANES = ("square", "rectangle", "circle", "oval", "triangle", "diamon
 FONCTIONS_SOLIDES = ("cube", "box", "sphere", "oval3d", "pyramid", "cylinder", "cone", "prism", "diamond3d", "capsule", "torus", "star3d", "heart3d", "cross3d", "arrow3d", "platform")
 TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
 
-EXEMPLE = """# Mo2-3D : fonctions planes et solides
-square : px=50, py=50, x=50, y=50, color=red;
-rectangle : px=150, py=50, x=200, y=50, color=blue;
-circle : px=450, py=50, x=60, y=60, color=pink;
-triangle : px=550, py=50, x=80, y=60, color=green;
-star : px=100, py=200, x=80, y=80, color=yellow;
-heart : px=250, py=200, x=60, y=60;
-line : px=0, py=500, x=800, y=20, color=black;
-# Solides : px/py/pz = position, x/y/z = dimensions.
-cube : px=50, py=50, pz=50, x=50, y=50, z=50, color=red;
-box : px=150, py=50, pz=50, x=200, y=50, z=80, color=blue;
-sphere : px=450, py=50, pz=100, x=60, y=60, z=60, color=pink;
-oval3d : px=550, py=50, pz=50, x=50, y=80, z=50, color=pink;
-pyramid : px=100, py=200, pz=50, x=80, y=60, z=80, color=green;
-cylinder : px=250, py=200, pz=50, x=50, y=100, z=50, color=orange;
-cone : px=350, py=200, pz=200, x=60, y=100, z=60, color=yellow;
-prism : px=450, py=200, pz=50, x=80, y=60, z=100, color=purple;
-diamond3d : px=550, py=200, pz=50, x=60, y=100, z=60, color=blue;
-capsule : px=100, py=350, pz=50, x=40, y=100, z=40;
-torus : px=200, py=350, pz=50, x=80, y=80, z=30, color=orange;
-star3d : px=300, py=350, pz=50, x=80, y=80, z=20, color=yellow;
-heart3d : px=400, py=350, pz=50, x=60, y=60, z=20, color=red;
-cross3d : px=500, py=350, pz=50, x=60, y=60, z=20, color=red;
-arrow3d : px=600, py=350, pz=50, x=100, y=40, z=20, color=black;
-platform : px=0, py=500, pz=0, x=800, y=20, z=200, color=green;
+EXEMPLE = """# Mo2-3D - EXEMPLES DES FONCTIONS ET PROCEDES FACULTATIFS V1
+# Figures planes : px/py = position ; x/y = dimensions.
+square : px=50, py=50, x=50, y=50;
+rectangle : px=150, py=50, x=200, y=50, color=red, border=blue, borderSize=5, round=15;
+circle : px=450, py=50, x=60, y=60, color=pink, opacity=50, shadow=true;
+triangle : px=550, py=50, x=80, y=60, color=green, rotation=45;
+star : px=100, py=200, x=80, y=80, color=yellow, layer=2, visible=true;
+heart : px=250, py=200, x=60, y=60, fill=false, border=red, borderSize=3;
+# Figures solides : px/py/pz = position ; x/y/z = dimensions.
+cube : px=50, py=350, pz=50, x=50, y=50, z=50, color=green, rotationY=45, light=true;
+sphere : px=200, py=350, pz=100, x=60, y=60, z=60, color=pink, opacity=80, shadow=true;
+pyramid : px=350, py=350, pz=50, x=80, y=60, z=80, wireframe=true, border=black;
+capsule : px=500, py=350, pz=50, x=40, y=100, z=40;
+platform : px=0, py=500, pz=0, x=800, y=20, z=200, color=black, layer=0;
 """
 
 
