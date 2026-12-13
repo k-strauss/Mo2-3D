@@ -862,10 +862,18 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             if "patrol_depart" not in cmd:
                 cmd["patrol_depart"] = (float(cmd["px"]),float(cmd["py"]))
                 cmd["patrol_direction"] = 1
-            depart = cmd["patrol_depart"]; distance = float(cmd.get("x",300))
-            cible["px"] += float(cmd.get("speed",2))*cmd["patrol_direction"]
-            if cible["px"] >= depart[0]+distance or cible["px"] <= depart[0]:
+                cmd["patrol_parcours"] = 0.0
+                cible["px"],cible["py"] = cmd["patrol_depart"]
+            depart = cmd["patrol_depart"]
+            dx,dy=float(cmd.get("x",300)),float(cmd.get("y",0))
+            distance=max(1.0,math.hypot(dx,dy))
+            vitesse=float(cmd.get("speed",2))*cmd["patrol_direction"]
+            cible["px"] += dx/distance*vitesse
+            cible["py"] += dy/distance*vitesse
+            cmd["patrol_parcours"] += vitesse
+            if cmd["patrol_parcours"] >= distance or cmd["patrol_parcours"] <= 0:
                 cmd["patrol_direction"] *= -1
+                cmd["patrol_parcours"] = max(0,min(distance,cmd["patrol_parcours"]))
         elif f == "player" and cible:
             vitesse=float(cmd.get("speed",5)); mode=cmd.get("keys","arrows")
             if mode=="arrows":
@@ -1039,8 +1047,18 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
     grille=next((c for c in commandes if c["fonction"]=="grid"),None)
     if grille and not camera:
         dessiner_grille(surface,grille)
+    sources_lumineuses=[l for l in commandes if l["fonction"]=="light" and l.get("visible",True)]
+    ambiance=next((l for l in commandes if l["fonction"]=="ambient"),None)
     for obj in sorted(objets,key=lambda o:o.get("layer",0)):
         copie=dict(obj)
+        if obj.get("famille")=="solide":
+            niveau=0.55+(float(ambiance.get("power",50))/100*0.35 if ambiance else 0.25)
+            for source in sources_lumineuses:
+                distance=math.hypot(float(obj["px"])-float(source["px"]),float(obj["py"])-float(source["py"]))
+                rayon=max(1.0,100.0+float(source.get("power",100))*4.0)
+                niveau += max(0.0,1.0-distance/rayon)*float(source.get("power",100))/100*0.45
+            niveau=max(0.25,min(1.5,niveau))
+            copie["couleur"]=tuple(max(0,min(255,int(v*niveau))) for v in obj["couleur"])
         if camera:
             copie["px"]=round((float(obj["px"])-decalage_x)*zoom+ tremblement_x)
             copie["py"]=round((float(obj["py"])-decalage_y)*zoom+ tremblement_y)
