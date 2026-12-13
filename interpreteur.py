@@ -7,13 +7,10 @@ import pygame
 # ============================================================
 # Mo2-3D - INTERPRETEUR V1
 #
-# FONCTIONS PLANES (2D) : square, circle, triangle
-# FONCTIONS SOLIDES (3D) : cube, sphere, pyramid
-#
-# Syntaxe : fonction : procede1, procede2;
-# x et y sont des pixels depuis le coin haut gauche.
-# z est la profondeur en pixels : plus z augmente,
-# plus la figure solide parait petite.
+# FONCTIONS PLANES (2D) : px, py = position ; x, y = dimensions.
+# FONCTIONS SOLIDES (3D) : px, py, pz = position ;
+# x, y, z = longueur, hauteur et profondeur.
+# Syntaxe : fonction : procede1, procede2, ...;
 # ============================================================
 
 LARGEUR = 800
