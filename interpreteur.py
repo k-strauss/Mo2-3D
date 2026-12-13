@@ -801,7 +801,13 @@ def dessiner_interface(surface, commandes, variables, horloge_animation):
         if f == "text" and cmd.get("visible", True):
             police = pygame.font.SysFont(None, max(8, int(cmd.get("size", 20))))
             contenu = str(cmd.get("content", "")).replace("_", " ")
+            contenu = re.sub(r"\{([A-Za-z0-9_]+)\}", lambda m: str(variables.get(m.group(1), m.group(0))), contenu)
             image = police.render(contenu, True, cmd.get("couleur", (0,0,0)))
+            if cmd.get("shadow",False):
+                ombre=police.render(contenu,True,(100,100,100))
+                surface.blit(ombre,(int(cmd["px"])+2,int(cmd["py"])+2))
+            if cmd.get("rotation",0):
+                image=pygame.transform.rotate(image,-float(cmd["rotation"]))
             if cmd.get("opacity", 100) < 100:
                 image.set_alpha(int(255 * cmd["opacity"] / 100))
             surface.blit(image, (int(cmd["px"]), int(cmd["py"])))
@@ -994,6 +1000,12 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
         if cmd["fonction"]=="window": fond=cmd.get("couleur",fond)
         if cmd["fonction"]=="background": fond=cmd.get("couleur",fond)
     surface.fill(fond)
+    arriere=next((c for c in commandes if c["fonction"]=="window"),{})
+    decor=next((c for c in commandes if c["fonction"]=="background"),None)
+    if decor and int(decor.get("opacity",100))<100:
+        voile=pygame.Surface(surface.get_size(),pygame.SRCALPHA)
+        voile.fill((*decor.get("couleur",fond),int(255*max(0,min(100,int(decor.get("opacity",100))))/100)))
+        surface.blit(voile,(0,0))
     camera=next((c for c in commandes if c["fonction"]=="camera"),None)
     decalage_x=decalage_y=0.0
     zoom=1.0
