@@ -5,9 +5,14 @@ import pygame
 
 # ============================================================
 # Mo2-3D - INTERPRETEUR V1
-# cuby   : carre 2D sans z, cube 3D avec z
-# rondex : rond 2D sans z, sphere 3D avec z
-# x, y et z sont exprimes en pixels.
+#
+# FONCTIONS PLANES (2D) : square, circle, triangle
+# FONCTIONS SOLIDES (3D) : cube, sphere, pyramid
+#
+# Syntaxe : fonction : procede1, procede2;
+# x et y sont des pixels depuis le coin haut gauche.
+# z est la profondeur en pixels : plus z augmente,
+# plus la figure solide parait petite.
 # ============================================================
 
 LARGEUR = 800
@@ -17,11 +22,17 @@ TAILLE_PAR_DEFAUT = 50
 COULEUR_PAR_DEFAUT = "white"
 FOCALE = 400
 
-EXEMPLE = """# Mo2-3D - exemples des quatre formes
-cuby x=100, y=100;
-rondex x=250, y=100, color=pink;
-cuby x=100, y=250, z=50, color=red;
-rondex x=300, y=250, z=200, taille=60, color=pink;
+FONCTIONS_PLANES = ("square", "circle", "triangle")
+FONCTIONS_SOLIDES = ("cube", "sphere", "pyramid")
+TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
+
+EXEMPLE = """# Mo2-3D V1 : fonctions planes et fonctions solides
+square : x=100, y=100;
+circle : x=250, y=100, color=pink;
+cube : x=100, y=250, z=50, color=red;
+sphere : x=300, y=250, z=200, taille=60, color=pink;
+triangle : x=450, y=100, color=green;
+pyramid : x=500, y=250, z=100, color=orange;
 """
 
 
@@ -43,7 +54,7 @@ def creer_fichier_exemple_si_absent():
 
 
 def convertir_couleur(valeur):
-    """Accepte un nom Pygame, un code HEX ou rgb(r, g, b)."""
+    """Accepte les noms de couleur Pygame, HEX et rgb(r, g, b)."""
     correspondance = re.fullmatch(
         r"rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)",
         valeur,
@@ -60,14 +71,11 @@ def convertir_couleur(valeur):
         couleur = pygame.Color(valeur)
         return (couleur.r, couleur.g, couleur.b)
     except ValueError:
-        raise ValueError(
-            "couleur invalide : {}. Utilise un nom, un code HEX "
-            "ou rgb(rouge, vert, bleu)".format(valeur)
-        )
+        raise ValueError("couleur inconnue : " + valeur)
 
 
-def separer_parametres(texte):
-    """Separe les virgules, sauf celles situees dans des parentheses."""
+def separer_procedes(texte):
+    """Separe les virgules, sauf a l'interieur de rgb(...)."""
     elements = []
     debut = 0
     profondeur = 0
@@ -100,44 +108,53 @@ def analyser_ligne(ligne):
         raise ValueError("la ligne doit se terminer par ';'")
 
     instruction = texte[:-1].strip()
-    morceaux = instruction.split(None, 1)
 
-    if not morceaux or morceaux[0].lower() not in ("cuby", "rondex"):
-        nom = morceaux[0] if morceaux else "(vide)"
-        raise ValueError("commande inconnue : " + nom)
+    if ":" not in instruction:
+        raise ValueError("il manque les deux-points ':' apres le nom de fonction")
 
-    commande = morceaux[0].lower()
+    fonction, texte_procedes = instruction.split(":", 1)
+    fonction = fonction.strip().lower()
+    texte_procedes = texte_procedes.strip()
 
-    if len(morceaux) < 2:
-        raise ValueError("les parametres x et y sont obligatoires")
+    if fonction not in TOUTES_LES_FONCTIONS:
+        raise ValueError("fonction inconnue : " + fonction)
 
-    parametres = {}
+    if not texte_procedes:
+        raise ValueError("les procedes x et y sont obligatoires")
 
-    for element in separer_parametres(morceaux[1]):
+    procedes = {}
+    for element in separer_procedes(texte_procedes):
         if not element or "=" not in element:
-            raise ValueError("parametre invalide : " + element)
+            raise ValueError("procede invalide : " + element)
 
-        cle, valeur = element.split("=", 1)
-        cle = cle.strip().lower()
+        nom, valeur = element.split("=", 1)
+        nom = nom.strip().lower()
         valeur = valeur.strip()
 
-        if cle in parametres:
-            raise ValueError("parametre repete : " + cle)
-        if cle not in ("x", "y", "z", "taille", "color"):
-            raise ValueError("parametre inconnu : " + cle)
+        if nom in procedes:
+            raise ValueError("procede repete : " + nom)
+        if nom not in ("x", "y", "z", "taille", "color"):
+            raise ValueError("procede inconnu : " + nom)
         if not valeur:
-            raise ValueError("valeur manquante pour : " + cle)
+            raise ValueError("valeur manquante pour : " + nom)
 
-        parametres[cle] = valeur
+        procedes[nom] = valeur
 
-    if "x" not in parametres or "y" not in parametres:
-        raise ValueError("les parametres x et y sont obligatoires")
+    if "x" not in procedes or "y" not in procedes:
+        raise ValueError("les procedes x et y sont obligatoires")
+
+    est_solide = fonction in FONCTIONS_SOLIDES
+
+    if est_solide and "z" not in procedes:
+        raise ValueError("la fonction solide '{}' a besoin du procede z".format(fonction))
+    if not est_solide and "z" in procedes:
+        raise ValueError("la fonction plane '{}' ne peut pas utiliser z".format(fonction))
 
     try:
-        x = int(parametres["x"])
-        y = int(parametres["y"])
-        taille = int(parametres.get("taille", TAILLE_PAR_DEFAUT))
-        z = int(parametres["z"]) if "z" in parametres else None
+        x = int(procedes["x"])
+        y = int(procedes["y"])
+        z = int(procedes["z"]) if est_solide else None
+        taille = int(procedes.get("taille", TAILLE_PAR_DEFAUT))
     except ValueError:
         raise ValueError("x, y, z et taille doivent etre des nombres entiers")
 
@@ -146,13 +163,11 @@ def analyser_ligne(ligne):
     if z is not None and z < 0:
         raise ValueError("z doit etre positif ou egal a zero")
 
-    couleur = convertir_couleur(
-        parametres.get("color", COULEUR_PAR_DEFAUT)
-    )
+    couleur = convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))
 
     return {
-        "commande": commande,
-        "type": "3D" if z is not None else "2D",
+        "fonction": fonction,
+        "famille": "solide" if est_solide else "plane",
         "x": x,
         "y": y,
         "z": z,
@@ -174,31 +189,43 @@ def lire_code():
     return objets
 
 
-def dessiner_cuby_2d(surface, objet):
-    # x et y indiquent le coin superieur gauche.
-    rect = pygame.Rect(
-        objet["x"], objet["y"],
-        objet["taille"], objet["taille"]
-    )
+def dessiner_contour_cercle(surface, couleur, centre, rayon):
+    pygame.draw.circle(surface, couleur, centre, rayon)
+    pygame.draw.circle(surface, (0, 0, 0), centre, rayon, width=2)
+
+
+def dessiner_square(surface, objet):
+    rect = pygame.Rect(objet["x"], objet["y"], objet["taille"], objet["taille"])
     pygame.draw.rect(surface, objet["couleur"], rect)
     pygame.draw.rect(surface, (0, 0, 0), rect, width=2)
 
 
-def dessiner_rondex_2d(surface, objet):
-    # taille est le diametre ; x et y indiquent le coin superieur gauche.
+def dessiner_circle(surface, objet):
     rayon = max(1, objet["taille"] // 2)
     centre = (objet["x"] + rayon, objet["y"] + rayon)
-    pygame.draw.circle(surface, objet["couleur"], centre, rayon)
-    pygame.draw.circle(surface, (0, 0, 0), centre, rayon, width=2)
+    dessiner_contour_cercle(surface, objet["couleur"], centre, rayon)
 
 
-def projeter_point(x_centre, y_centre, z_centre, dx, dy, dz):
-    profondeur = max(1.0, FOCALE + z_centre + dz)
+def dessiner_triangle(surface, objet):
+    x, y = objet["x"], objet["y"]
+    taille = objet["taille"]
+    points = [
+        (x + taille // 2, y),
+        (x + taille, y + taille),
+        (x, y + taille),
+    ]
+    pygame.draw.polygon(surface, objet["couleur"], points)
+    pygame.draw.polygon(surface, (0, 0, 0), points, width=2)
+
+
+def facteur_perspective(z):
+    return FOCALE / (FOCALE + float(z))
+
+
+def projeter_cube(x, y, z, dx, dy, dz):
+    profondeur = max(1.0, FOCALE + z + dz)
     facteur = FOCALE / profondeur
-    return (
-        round(x_centre + dx * facteur),
-        round(y_centre + dy * facteur),
-    )
+    return (round(x + dx * facteur), round(y + dy * facteur))
 
 
 def teinter(couleur, facteur):
@@ -208,11 +235,14 @@ def teinter(couleur, facteur):
     )
 
 
-def dessiner_cuby_3d(surface, objet):
-    # x et y donnent le coin superieur gauche de la zone de placement.
-    demi = objet["taille"] / 2.0
-    x = float(objet["x"]) + demi
-    y = float(objet["y"]) + demi
+def dessiner_cube(surface, objet):
+    taille = objet["taille"]
+    demi = taille / 2.0
+    facteur = facteur_perspective(objet["z"])
+
+    # x et y indiquent le coin haut-gauche de l'emplacement de la figure.
+    centre_x = objet["x"] + demi
+    centre_y = objet["y"] + demi
     z = float(objet["z"])
 
     sommets_3d = [
@@ -223,7 +253,7 @@ def dessiner_cuby_3d(surface, objet):
     ]
 
     sommets_2d = [
-        projeter_point(x, y, z, sx, sy, sz)
+        projeter_cube(centre_x, centre_y, z, sx, sy, sz)
         for sx, sy, sz in sommets_3d
     ]
 
@@ -243,9 +273,7 @@ def dessiner_cuby_3d(surface, objet):
 
     for indices, ombrage in faces:
         points = [sommets_2d[i] for i in indices]
-        pygame.draw.polygon(
-            surface, teinter(objet["couleur"], ombrage), points
-        )
+        pygame.draw.polygon(surface, teinter(objet["couleur"], ombrage), points)
 
     aretes = [
         (0, 1), (1, 2), (2, 3), (3, 0),
@@ -254,47 +282,69 @@ def dessiner_cuby_3d(surface, objet):
     ]
 
     for debut, fin in aretes:
-        pygame.draw.line(
-            surface, (0, 0, 0),
-            sommets_2d[debut], sommets_2d[fin], 2
-        )
+        pygame.draw.line(surface, (0, 0, 0), sommets_2d[debut], sommets_2d[fin], 2)
 
 
-def dessiner_rondex_3d(surface, objet):
-    # Sphere en perspective : z plus grand = diametre plus petit.
-    facteur = FOCALE / (FOCALE + float(objet["z"]))
+def dessiner_sphere(surface, objet):
+    facteur = facteur_perspective(objet["z"])
     diametre = max(2, round(objet["taille"] * facteur))
     rayon = max(1, diametre // 2)
-    x = objet["x"]
-    y = objet["y"]
-    centre = (x + rayon, y + rayon)
+    centre = (objet["x"] + rayon, objet["y"] + rayon)
 
-    # Base coloree, puis couches concentriques pour simuler le volume.
     pygame.draw.circle(surface, objet["couleur"], centre, rayon)
 
+    # Ombres progressives pour donner du volume.
     for etape in range(1, 9):
         r = max(1, round(rayon * (1.0 - etape * 0.085)))
-        couleur_ombre = teinter(objet["couleur"], 1.0 - etape * 0.055)
+        nuance = teinter(objet["couleur"], 1.0 - etape * 0.055)
         decalage = round(rayon * etape * 0.035)
         pygame.draw.circle(
-            surface,
-            couleur_ombre,
-            (centre[0] + decalage, centre[1] + decalage),
-            r,
+            surface, nuance,
+            (centre[0] + decalage, centre[1] + decalage), r
         )
 
     # Reflet blanc en haut a gauche.
     reflet_rayon = max(2, round(rayon * 0.23))
-    reflet_centre = (
+    reflet = (
         centre[0] - round(rayon * 0.32),
         centre[1] - round(rayon * 0.32),
     )
+    pygame.draw.circle(surface, (255, 255, 255), reflet, reflet_rayon)
+
     pygame.draw.circle(
-        surface, (255, 255, 255), reflet_centre, reflet_rayon
+        surface, (0, 0, 0), centre, rayon,
+        width=max(1, round(diametre * 0.035))
     )
-    pygame.draw.circle(
-        surface, (0, 0, 0), centre, rayon, width=max(1, round(diametre * 0.035))
-    )
+
+
+def dessiner_pyramid(surface, objet):
+    # Pyramide a base carree, dessinee en perspective simple.
+    taille = objet["taille"]
+    facteur = facteur_perspective(objet["z"])
+    demi = taille * facteur / 2.0
+    x = objet["x"] + taille / 2.0
+    y = objet["y"] + taille / 2.0
+
+    base = [
+        (round(x - demi), round(y - demi * 0.55)),
+        (round(x + demi), round(y - demi * 0.55)),
+        (round(x + demi), round(y + demi * 0.55)),
+        (round(x - demi), round(y + demi * 0.55)),
+    ]
+    sommet = (round(x), round(y - demi * 1.5))
+
+    faces = [
+        ([base[0], base[1], sommet], 1.12),
+        ([base[1], base[2], sommet], 0.72),
+        ([base[2], base[3], sommet], 0.58),
+        ([base[3], base[0], sommet], 0.88),
+    ]
+
+    for points, ombrage in faces:
+        pygame.draw.polygon(surface, teinter(objet["couleur"], ombrage), points)
+        pygame.draw.polygon(surface, (0, 0, 0), points, width=2)
+
+    pygame.draw.polygon(surface, (0, 0, 0), base, width=2)
 
 
 def main():
@@ -307,8 +357,8 @@ def main():
     objets = lire_code()
 
     print("Mo2-3D demarre.")
-    print("Objets 2D :", sum(o["type"] == "2D" for o in objets))
-    print("Objets 3D :", sum(o["type"] == "3D" for o in objets))
+    print("Fonctions planes :", sum(o["famille"] == "plane" for o in objets))
+    print("Fonctions solides :", sum(o["famille"] == "solide" for o in objets))
     print("Fichier :", FICHIER_JEU)
 
     en_cours = True
@@ -320,16 +370,20 @@ def main():
         fenetre.fill((35, 38, 48))
 
         for objet in objets:
-            if objet["commande"] == "cuby":
-                if objet["type"] == "2D":
-                    dessiner_cuby_2d(fenetre, objet)
-                else:
-                    dessiner_cuby_3d(fenetre, objet)
-            else:
-                if objet["type"] == "2D":
-                    dessiner_rondex_2d(fenetre, objet)
-                else:
-                    dessiner_rondex_3d(fenetre, objet)
+            fonction = objet["fonction"]
+
+            if fonction == "square":
+                dessiner_square(fenetre, objet)
+            elif fonction == "circle":
+                dessiner_circle(fenetre, objet)
+            elif fonction == "triangle":
+                dessiner_triangle(fenetre, objet)
+            elif fonction == "cube":
+                dessiner_cube(fenetre, objet)
+            elif fonction == "sphere":
+                dessiner_sphere(fenetre, objet)
+            elif fonction == "pyramid":
+                dessiner_pyramid(fenetre, objet)
 
         pygame.display.flip()
         horloge.tick(FPS)
