@@ -321,7 +321,7 @@ def dessiner_figure_plane(surface, objet):
             return
         depart = (px, py + hauteur // 2)
         arrivee = (px + largeur, py + hauteur // 2)
-        pygame.draw.line(surface, bord, depart, arrivee, epaisseur)
+        pygame.draw.line(surface, couleur, depart, arrivee, epaisseur)
         return
 
     if fonction in ("circle", "oval"):
