@@ -151,6 +151,8 @@ def analyser_ligne(ligne):
         procedes[nom] = valeur
 
     est_solide = fonction in FONCTIONS_SOLIDES
+    if not est_solide and ("z" in procedes or "pz" in procedes):
+        raise ValueError("une fonction plane ne peut pas utiliser z ou pz")
     obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
     for nom in obligatoires:
         if nom not in procedes:
