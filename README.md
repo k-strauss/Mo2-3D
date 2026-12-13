@@ -29,7 +29,6 @@ fonction : procede1=valeur, procede2=valeur;
 - Chaque instruction se termine par un point-virgule `;`.
 - Les lignes vides et les commentaires qui commencent par `#` sont ignorés.
 - Les valeurs booléennes s'écrivent `true` et `false`.
-- Pour écrire plusieurs mots dans `content`, utilisez le caractère souligné : `Game_Over`.
 
 ## Position et dimensions
 
