@@ -488,7 +488,11 @@ def actualiser_procedes_dynamiques(commandes, objets, memoire):
         for nom, brut in bruts.items():
             if not isinstance(brut, str) or "$" not in brut:
                 continue
-            valeur = resoudre_variable_procede(brut, memoire, nom)
+            try:
+                valeur = resoudre_variable_procede(brut, memoire, nom)
+            except (ValueError, TypeError) as erreur:
+                print("Erreur dans la variable du procede " + nom + " :", erreur)
+                continue
             cle = "couleur" if nom == "color" else "bord" if nom == "border" and element.get("famille") == "jeu" else nom
             if nom in ("color", "border"):
                 try:
@@ -1099,12 +1103,15 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             if cible and autre and rectangle_objet(cible).colliderect(rectangle_objet(autre)) and not etat["declenche"].get(cle):
                 etat["declenche"][cle]=True
                 appliquer_action(cmd.get("action","hide"),autre,objets,etat)
-                variables["score"] = float(variables.get("score", 0)) + float(cmd.get("score", 0))
-                variables["life"] = float(variables.get("life", 3)) + float(cmd.get("life", 0))
+                try:
+                    variables["score"] = float(variables.get("score", 0)) + float(cmd.get("score", 0))
+                    variables["life"] = float(variables.get("life", 3)) + float(cmd.get("life", 0))
+                except (TypeError, ValueError):
+                    print("Erreur : score et life doivent etre des nombres pour cet evenement.")
                 jouer_son(cmd.get("sound"),sons,100)
-        elif f=="ifScore" and variables.get("score",0)>=float(cmd.get("value",0)):
+        elif f=="ifScore" and isinstance(variables.get("score",0),(int,float)) and isinstance(cmd.get("value",0),(int,float)) and variables.get("score",0)>=cmd.get("value",0):
             appliquer_action(cmd.get("action"),None,objets,etat)
-        elif f=="ifTimer" and variables.get("timer",0)<=float(cmd.get("value",0)):
+        elif f=="ifTimer" and isinstance(variables.get("timer",0),(int,float)) and isinstance(cmd.get("value",0),(int,float)) and variables.get("timer",0)<=cmd.get("value",0):
             appliquer_action(cmd.get("action"),None,objets,etat)
         elif f=="destroy" and cible and frame>=int(cmd.get("time",0)) and not cmd.get("_fait"):
             cible["visible"]=False
@@ -1118,8 +1125,8 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             cmd["_fait"]=True
 
     if frame % max(1,int(FPS)) == 0:
-        if "timer" in variables:
-            variables["timer"]=max(0,variables["timer"]-1)
+        if "timer" in variables and isinstance(variables["timer"], (int, float)) and not isinstance(variables["timer"], bool):
+            variables["timer"] = max(0, variables["timer"] - 1)
 
 
 
