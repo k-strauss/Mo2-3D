@@ -24,41 +24,110 @@ FONCTIONS_PLANES = ("square", "rectangle", "circle", "oval", "triangle", "diamon
 FONCTIONS_SOLIDES = ("cube", "box", "sphere", "oval3d", "pyramid", "cylinder", "cone", "prism", "diamond3d", "capsule", "torus", "star3d", "heart3d", "cross3d", "arrow3d", "platform")
 TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
 
-EXEMPLE = """# Mo2-3D - EXEMPLES COMPLETS : 16 FIGURES PLANES + 16 FIGURES SOLIDES
-# FIGURES PLANES : px/py = position ; x/y = dimensions.
-square : px=50, py=50, x=50, y=50;
-rectangle : px=120, py=50, x=100, y=50, color=red, border=blue, borderSize=5, round=15;
-circle : px=250, py=50, x=60, y=60, color=pink, opacity=50, shadow=true;
-oval : px=330, py=50, x=80, y=50, color=orange, fill=false;
-triangle : px=430, py=50, x=70, y=60, color=green, rotation=45;
-diamond : px=520, py=50, x=60, y=60, color=blue;
-pentagon : px=600, py=50, x=60, y=60, color=purple;
-hexagon : px=680, py=50, x=60, y=60, color=yellow;
-octagon : px=50, py=150, x=60, y=60, color=orange;
-trapezoid : px=130, py=150, x=80, y=60, color=green;
-parallelogram : px=230, py=150, x=80, y=60, color=blue;
-star : px=330, py=150, x=70, y=70, color=yellow, layer=2, visible=true;
-heart : px=430, py=150, x=70, y=70, fill=false, border=red, borderSize=3;
-cross : px=530, py=150, x=60, y=60, color=pink;
-arrow : px=630, py=150, x=90, y=50, color=black;
-line : px=50, py=250, x=700, y=10, color=black;
-# FIGURES SOLIDES : px/py/pz = position ; x/y/z = dimensions.
-cube : px=50, py=350, pz=50, x=50, y=50, z=50, color=green, rotationY=45, light=true;
-box : px=130, py=350, pz=50, x=70, y=50, z=60, color=blue;
-sphere : px=230, py=350, pz=100, x=60, y=60, z=60, color=pink, opacity=80, shadow=true;
-oval3d : px=320, py=350, pz=50, x=70, y=50, z=40, color=orange;
-pyramid : px=410, py=350, pz=50, x=70, y=60, z=70, wireframe=true, border=black;
-cylinder : px=500, py=350, pz=50, x=50, y=80, z=50, color=purple;
-cone : px=580, py=350, pz=50, x=50, y=80, z=50, color=yellow;
-prism : px=660, py=350, pz=50, x=60, y=60, z=60, color=green;
-diamond3d : px=50, py=450, pz=50, x=60, y=70, z=60, color=blue;
-capsule : px=140, py=450, pz=50, x=40, y=80, z=40;
-torus : px=220, py=450, pz=50, x=70, y=70, z=30, color=orange;
-star3d : px=320, py=450, pz=50, x=70, y=70, z=20, color=yellow;
-heart3d : px=410, py=450, pz=50, x=60, y=60, z=20, color=red;
-cross3d : px=500, py=450, pz=50, x=60, y=60, z=20, color=red;
-arrow3d : px=590, py=450, pz=50, x=80, y=40, z=20, color=black;
-platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=black, layer=0;
+EXEMPLE = """# Mo2-3D V1 - EXEMPLE COMPLET DES 14 FAMILLES
+# Syntaxe : fonction : procede=valeur, procede=valeur;
+# px/py/pz = position ; x/y/z = dimensions. Les figures planes n'utilisent ni z ni pz.
+
+# FAMILLE 1 : FIGURES PLANES 2D
+square : px=30, py=40, x=50, y=50, name=carre1;
+rectangle : px=100, py=40, x=180, y=50, color=red, border=blue, borderSize=3, round=12, name=plateforme2d;
+circle : px=320, py=40, x=60, y=60, color=pink, opacity=90, shadow=true, name=balle1;
+oval : px=410, py=40, x=90, y=50, fill=false, border=purple, name=ovale1;
+triangle : px=520, py=40, x=70, y=60, color=green, rotation=15, name=triangle1;
+diamond : px=610, py=40, x=60, y=60, color=blue, name=diamant1;
+pentagon : px=30, py=130, x=60, y=60, color=orange, name=pentagone1;
+hexagon : px=110, py=130, x=60, y=60, color=yellow, name=hexagone1;
+octagon : px=190, py=130, x=60, y=60, color=purple, name=octogone1;
+trapezoid : px=270, py=130, x=80, y=60, color=green, name=trapeze1;
+parallelogram : px=370, py=130, x=80, y=60, color=blue, name=parallelogramme1;
+star : px=470, py=130, x=70, y=70, color=yellow, layer=2, name=etoile1;
+heart : px=560, py=130, x=70, y=70, fill=false, border=red, name=coeur1;
+cross : px=650, py=130, x=60, y=60, color=pink, name=croix1;
+arrow : px=30, py=230, x=90, y=50, color=black, name=fleche1;
+line : px=150, py=250, x=600, y=4, color=black, name=ligne1;
+
+# FAMILLE 2 : FIGURES SOLIDES 3D
+cube : px=40, py=330, pz=40, x=50, y=50, z=50, color=green, rotationY=35, light=true, name=joueur1;
+box : px=120, py=330, pz=60, x=80, y=50, z=60, color=blue, name=boite1;
+sphere : px=230, py=330, pz=80, x=60, y=60, z=60, color=pink, opacity=90, shadow=true, name=sphere1;
+oval3d : px=310, py=330, pz=60, x=70, y=50, z=40, color=orange, name=ovale3d1;
+pyramid : px=400, py=330, pz=50, x=70, y=60, z=70, wireframe=true, border=black, name=pyramide1;
+cylinder : px=490, py=330, pz=50, x=50, y=80, z=50, color=purple, name=cylindre1;
+cone : px=560, py=330, pz=50, x=50, y=80, z=50, color=yellow, name=cone1;
+prism : px=630, py=330, pz=50, x=60, y=60, z=60, color=green, name=prisme1;
+diamond3d : px=40, py=430, pz=50, x=60, y=70, z=60, color=blue, name=diamant3d1;
+capsule : px=120, py=430, pz=50, x=40, y=80, z=40, name=personnage1;
+torus : px=200, py=430, pz=50, x=70, y=70, z=30, color=orange, name=anneau1;
+star3d : px=290, py=430, pz=50, x=70, y=70, z=20, color=yellow, name=etoile3d1;
+heart3d : px=380, py=430, pz=50, x=60, y=60, z=20, color=red, name=coeur3d1;
+cross3d : px=460, py=430, pz=50, x=60, y=60, z=20, color=red, name=croix3d1;
+arrow3d : px=540, py=430, pz=50, x=80, y=40, z=20, color=black, name=fleche3d1;
+platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=green, name=sol1;
+
+# FAMILLE 3 : FENETRE ET JEU
+window : x=800, y=600, title=Mon_Jeu, color=white;
+game : fps=60, fullscreen=false;
+
+# FAMILLE 4 : FOND ET SCENE
+background : color=white, opacity=100, layer=0;
+grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=false;
+
+# FAMILLE 5 : TEXTE ET INTERFACE
+text : px=20, py=20, content=Score, color=black, size=30, name=scoreTexte;
+button : px=300, py=250, x=200, y=50, content=Jouer, color=green, border=black, round=15, size=24, name=boutonJouer;
+bar : px=20, py=70, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;
+
+# FAMILLE 6 : MOUVEMENT AUTOMATIQUE
+move : target=balle1, vx=2, vy=0, vz=0;
+bounce : target=etoile1, vx=3, vy=3;
+rotate : target=coeur1, speed=2;
+follow : target=ennemi1, with=joueur1, speed=2;
+patrol : target=ennemi1, px=100, py=100, x=300, y=0, speed=2;
+
+# FAMILLE 7 : JOUEUR ET CONTROLES
+player : target=joueur1, speed=5, keys=arrows;
+jump : target=joueur1, power=12, key=space, gravity=true;
+click : target=boutonJouer, action=start;
+mouse : target=etoile1, follow=false;
+
+# FAMILLE 8 : PHYSIQUE ET COLLISIONS
+gravity : target=joueur1, power=0.2, direction=down;
+collision : target=joueur1, with=sol1;
+solid : target=sol1;
+physics : target=balle1, bounce=80, friction=10, mass=1;
+
+# FAMILLE 9 : CAMERA
+camera : follow=joueur1, zoom=100, speed=5;
+shake : power=5, time=20;
+
+# FAMILLE 10 : LUMIERE
+light : px=400, py=100, pz=50, color=yellow, power=100, name=soleil;
+ambient : color=white, power=50;
+
+# FAMILLE 11 : SON
+sound : file=jump, volume=50, loop=false, name=sonSaut;
+music : file=theme, volume=30, loop=true;
+
+# FAMILLE 12 : VARIABLES ET SCORE
+score : value=0, name=points;
+life : value=3, name=vies;
+timer : value=60, name=temps;
+variable : name=pieces, value=0;
+
+# FAMILLE 13 : EVENEMENTS ET CONDITIONS
+ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;
+ifClick : target=boutonJouer, action=start;
+ifKey : key=space, target=joueur1, action=jump;
+ifScore : value=100, action=win;
+ifTimer : value=0, action=gameover;
+spawn : target=etoile1, px=random, py=random, time=60;
+destroy : target=ennemi1, time=120;
+
+# FAMILLE 14 : ANIMATIONS
+blink : target=etoile1, speed=10;
+pulse : target=coeur1, size=20, speed=5;
+fade : target=scoreTexte, opacity=0, time=60;
+animate : target=joueur1, x=100, y=0, time=60, loop=true;
 """
 
 
