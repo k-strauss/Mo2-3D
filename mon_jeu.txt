@@ -8,3 +8,6 @@ cuby x=250, y=100, taille=80, color=blue;
 cuby x=100, y=250, z=50, color=gold;
 cuby x=300, y=250, z=200, taille=60, color=#FF00AA;
 cuby x=500, y=150, taille=70, color=turquoise;
+
+cuby x=600, y=150, taille=70, color=rgb(255, 0, 0);
+cuby x=600, y=250, z=100, taille=70, color=rgb(150, 0, 255);
