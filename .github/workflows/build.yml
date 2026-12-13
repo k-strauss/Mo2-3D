@@ -1,0 +1,47 @@
+name: Compiler Mo2-3D
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer Pygame et PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Compiler Mo2-3D.exe
+        run: |
+          pyinstaller --noconfirm --clean --onefile --collect-all pygame --name Mo2-3D interpreteur.py
+
+      - name: Ajouter le fichier de code utilisateur
+        run: |
+          Copy-Item mon_jeu.txt dist/mon_jeu.txt
+
+      - name: Publier le programme et son fichier de jeu
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mo2-3D-Windows
+          path: |
+            dist/Mo2-3D.exe
+            dist/mon_jeu.txt
+          if-no-files-found: error
+          retention-days: 30
