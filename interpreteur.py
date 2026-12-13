@@ -357,23 +357,28 @@ def polygone_etoile(largeur, hauteur, coeur=False):
 
 def maillage_tube(rx, ry, hauteur, nombre=16, cone=False):
     sommets, faces = [], []
-    for niveau, y in enumerate((-hauteur/2, hauteur/2)):
-        rayon = 0 if cone and niveau == 1 else 1
+    if cone:
         for i in range(nombre):
-            a = 2 * math.pi * i / nombre
-            sommets.append((math.cos(a) * rx * rayon, y, math.sin(a) * ry * rayon))
+            angle = 2 * math.pi * i / nombre
+            sommets.append((math.cos(angle) * rx, hauteur / 2, math.sin(angle) * ry))
+        pointe = len(sommets)
+        sommets.append((0, -hauteur / 2, 0))
+        faces.append((tuple(range(nombre)), 0.68))
+        for i in range(nombre):
+            j = (i + 1) % nombre
+            faces.append(((i, j, pointe), 0.82 + 0.2 * abs(math.cos(2 * math.pi * i / nombre))))
+        return sommets, faces
+
+    for niveau, y in enumerate((-hauteur / 2, hauteur / 2)):
+        for i in range(nombre):
+            angle = 2 * math.pi * i / nombre
+            sommets.append((math.cos(angle) * rx, y, math.sin(angle) * ry))
     for i in range(nombre):
         j = (i + 1) % nombre
-        faces.append(((i, j, nombre+j, nombre+i), 0.72 + 0.25 * abs(math.cos(2*math.pi*i/nombre))))
+        faces.append(((i, j, nombre + j, nombre + i),
+                      0.72 + 0.25 * abs(math.cos(2 * math.pi * i / nombre))))
     faces.append((tuple(range(nombre)), 0.68))
-    if not cone:
-        faces.append((tuple(range(nombre, 2*nombre)), 1.08))
-    else:
-        sommet = len(sommets)
-        sommets.append((0, -hauteur/2, 0))
-        for i in range(nombre):
-            j = (i+1) % nombre
-            faces.append(((i, j, sommet), 1.0))
+    faces.append((tuple(range(nombre, 2 * nombre)), 1.08))
     return sommets, faces
 
 
