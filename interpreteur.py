@@ -176,16 +176,46 @@ def analyser_ligne(ligne):
     }
 
 
-def lire_code():
+def choisir_fichier():
+    """Ouvre une fenetre pour choisir le fichier de jeu .txt."""
+    import tkinter as tk
+    from tkinter import filedialog
+
+    racine = tk.Tk()
+    racine.withdraw()
+    racine.attributes("-topmost", True)
+
+    nom = filedialog.askopenfilename(
+        title="Choisir un fichier Mo2-3D",
+        initialdir=DOSSIER,
+        filetypes=[("Fichiers texte", "*.txt"), ("Tous les fichiers", "*.*")],
+    )
+
+    racine.destroy()
+    return nom or None
+
+
+def lire_fichier(nom_du_fichier):
+    """Lit et analyse le fichier choisi, situe dans le dossier du programme.
+
+    On peut transmettre un nom simple (ex. 'niveau1.txt') ou un chemin complet.
+    Cette fonction est independante de la fenetre de selection.
+    """
+    chemin = nom_du_fichier
+    if not os.path.isabs(chemin):
+        chemin = os.path.join(DOSSIER, chemin)
+
     objets = []
-    with open(FICHIER_JEU, "r", encoding="utf-8") as fichier:
+    with open(chemin, "r", encoding="utf-8") as fichier:
         for numero, ligne in enumerate(fichier, start=1):
             try:
                 objet = analyser_ligne(ligne)
                 if objet is not None:
                     objets.append(objet)
             except ValueError as erreur:
-                print("Erreur ligne {} : {}".format(numero, erreur))
+                print("Erreur dans {} ligne {} : {}".format(
+                    os.path.basename(chemin), numero, erreur
+                ))
     return objets
 
 
@@ -348,18 +378,29 @@ def dessiner_pyramid(surface, objet):
 
 
 def main():
+    # Creer un premier exemple si le dossier ne contient pas encore mon_jeu.txt.
+    creer_fichier_exemple_si_absent()
+
+    fichier_choisi = choisir_fichier()
+    if fichier_choisi is None:
+        print("Aucun fichier choisi. Fermeture de Mo2-3D.")
+        return
+
+    try:
+        objets = lire_fichier(fichier_choisi)
+    except OSError as erreur:
+        print("Impossible de lire le fichier :", erreur)
+        return
+
     pygame.init()
     fenetre = pygame.display.set_mode((LARGEUR, HAUTEUR))
-    pygame.display.set_caption("Mo2-3D - V1")
+    pygame.display.set_caption("Mo2-3D - " + os.path.basename(fichier_choisi))
     horloge = pygame.time.Clock()
-
-    creer_fichier_exemple_si_absent()
-    objets = lire_code()
 
     print("Mo2-3D demarre.")
     print("Fonctions planes :", sum(o["famille"] == "plane" for o in objets))
     print("Fonctions solides :", sum(o["famille"] == "solide" for o in objets))
-    print("Fichier :", FICHIER_JEU)
+    print("Fichier :", fichier_choisi)
 
     en_cours = True
     while en_cours:
