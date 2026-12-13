@@ -47,7 +47,7 @@ background : color=white, opacity=100, layer=0;
 grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=false;
 
 # FAMILLE 5 : TEXTE ET INTERFACE
-text : px=20, py=20, content=Score, color=black, size=30, name=scoreTexte;
+text : px=20, py=20, content=Score_{points}, color=black, size=30, name=scoreTexte;
 button : px=300, py=250, x=200, y=50, content=Jouer, color=green, border=black, round=15, size=24, name=boutonJouer;
 bar : px=20, py=70, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;
 
