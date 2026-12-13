@@ -82,11 +82,23 @@ ambient : color=white, power=50;
 sound : file=jump, volume=50, loop=false, name=sonSaut;
 music : file=theme, volume=30, loop=true;
 
-# FAMILLE 12 : VARIABLES ET SCORE
-score : value=0, name=points;
-life : value=3, name=vies;
-timer : value=60, name=temps;
-variable : name=pieces, value=0;
+# FAMILLE 12 : VARIABLES - MEMOIRE DU JEU
+score << 0;
+life << 3;
+timer << 60;
+vitesse << 5;
+pieces << 0;
+aLaCle << false;
+gameOver << false;
+message << "Ramasse les etoiles";
+nomJoueur << "Kayron";
+couleurJoueur << "red";
+lettre << "a";
+bonus << 10;
+# Calculs numeriques possibles :
+# score << score + 10;
+# vie << vie - 1;
+# score << score + bonus;
 
 # FAMILLE 13 : EVENEMENTS ET CONDITIONS
 ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;
@@ -96,6 +108,17 @@ ifScore : value=100, action=win;
 ifTimer : value=0, action=gameover;
 spawn : target=etoile1, px=random, py=random, time=60;
 destroy : target=ennemi1, time=120;
+
+# EXEMPLE : UTILISER LES VARIABLES DANS LES PROCEDES
+# Les references $ sont actualisees pendant la partie.
+text : px=50, py=30, content=$message, color=white, size=30, layer=10;
+text : px=50, py=70, content=$score, color=white, size=30, layer=10;
+text : px=50, py=110, content=$life, color=white, size=30, layer=10;
+capsule : px=100, py=400, pz=50, x=40, y=100, z=40, color=$couleurJoueur, name=joueurMemoire, layer=2;
+platform : px=0, py=500, pz=0, x=800, y=20, z=100, color=green, name=solMemoire, layer=1;
+player : target=joueurMemoire, speed=$vitesse, keys=arrows;
+gravity : target=joueurMemoire, power=1, direction=down;
+collision : target=joueurMemoire, with=solMemoire;
 
 # FAMILLE 14 : ANIMATIONS
 blink : target=etoile1, speed=10;
