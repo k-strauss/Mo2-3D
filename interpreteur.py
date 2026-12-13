@@ -758,6 +758,8 @@ def dessiner_interface(surface, commandes, variables, horloge_animation):
 
 def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons, frame):
     noms = {o.get("name"): o for o in objets if o.get("name")}
+    murs_solides = [noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
+    murs_solides = [m for m in murs_solides if m]
     for cmd in commandes:
         f = cmd["fonction"]
         cible = noms.get(cmd.get("target"))
@@ -810,6 +812,12 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             if cible.get("vitesse_saut") is not None:
                 cible["py"] += cible["vitesse_saut"]
                 if cmd.get("gravity",True): cible["vitesse_saut"] += 0.5
+                if cible["vitesse_saut"] >= 0:
+                    for mur in murs_solides:
+                        if mur and rectangle_objet(cible).colliderect(rectangle_objet(mur)):
+                            cible["py"]=mur["py"]-cible["y"]
+                            cible["vitesse_saut"]=None
+                            break
                 if cible["py"] >= cible.get("sol_y",HAUTEUR-cible["y"]):
                     cible["py"]=cible.get("sol_y",HAUTEUR-cible["y"]); cible["vitesse_saut"]=None
         elif f == "blink" and cible:
@@ -837,10 +845,17 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
             friction=max(0,min(100,float(cmd.get("friction",0))))/100
             cible["vx"]=float(cible.get("vx",0))*(1-friction)
             cible["vy"]=float(cible.get("vy",0))*(1-friction)
+            for mur in murs_solides:
+                if mur and rectangle_objet(cible).colliderect(rectangle_objet(mur)):
+                    if float(cible.get("vy",0)) > 0:
+                        cible["py"]=mur["py"]-cible["y"]
+                    elif float(cible.get("vy",0)) < 0:
+                        cible["py"]=mur["py"]+mur["y"]
+                    cible["vy"]=-float(cible.get("vy",0))*max(0,min(100,float(cmd.get("bounce",0))))/100
+                    if abs(cible["vy"]) < 0.5: cible["vy"]=0
 
-    # Solides : collisions simples basees sur les rectangles englobants.
-    murs=[noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
-    murs=[m for m in murs if m]
+    # Les objets declares solid servent de sols/murs pour les collisions simples.
+    murs=murs_solides
     for cmd in commandes:
         if cmd["fonction"]=="collision":
             cible=noms.get(cmd.get("target")); autre=noms.get(cmd.get("with"))
