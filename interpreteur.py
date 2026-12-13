@@ -1133,14 +1133,6 @@ def main():
                         if zone and zone.collidepoint(evenement.pos):
                             appliquer_action(cmd.get("action","start"),cible,objets,etat)
                             jouer_son(cmd.get("sound"),sons)
-                for bouton in commandes:
-                    if bouton["fonction"]=="button":
-                        rect=pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"]))
-                        if bouton.get("visible",True) and rect.collidepoint(evenement.pos):
-                            for action in commandes:
-                                if action["fonction"]=="ifClick" and action.get("target")==bouton.get("name"):
-                                    appliquer_action(action.get("action"),None,objets,etat)
-                                    jouer_son(action.get("sound"),sons)
         souris=pygame.mouse.get_pos()
         mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
         if etat["restart"]:
