@@ -1,72 +1,206 @@
 # Mo2-3D
 
-**Mo2-3D** est un petit langage de programmation experimental, specialise dans la creation de jeux video. La V1 utilise Python et Pygame.
+Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-## Version 1
+## Démarrer avec le jeu Windows
 
-La V1 reconnait une seule instruction : `cuby`, qui dessine un carre dans la fenetre du jeu.
+1. Téléchargez et extrayez l'archive `Mo2-3D-Windows` depuis GitHub Actions.
+2. Gardez `Mo2-3D.exe` et `mon_jeu.txt` dans le même dossier.
+3. Ouvrez `mon_jeu.txt` avec le Bloc-notes.
+4. Écrivez ou modifiez les instructions Mo2-3D.
+5. Enregistrez le fichier, puis lancez `Mo2-3D.exe`.
 
-### Exemple de code
+Python et Pygame sont intégrés dans l'exécutable par PyInstaller. Il n'est pas nécessaire de les installer sur le PC qui exécute le jeu. Si `mon_jeu.txt` est absent, l'interpréteur le crée avec un exemple complet.
+
+La V1 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
+
+## Grammaire du langage
+
+Chaque instruction occupe une ligne et suit cette forme :
 
 ```text
-cuby x=100 y=100 taille=50 couleur=rouge
-cuby x=200 y=200 taille=30 couleur=bleu
-cuby x=300 y=100 taille=70 couleur=vert
+fonction : procede1=valeur, procede2=valeur;
 ```
 
-### Parametres de cuby
+- Le nom de la fonction est avant les deux-points `: `.
+- Les procédés sont séparés par des virgules.
+- Chaque procédé utilise `nom=valeur`.
+- Chaque instruction se termine par un point-virgule `;`.
+- Les lignes vides et les commentaires qui commencent par `#` sont ignorés.
+- Les valeurs booléennes s'écrivent `true` et `false`.
+- Pour écrire plusieurs mots dans `content`, utilisez le caractère souligné : `Game_Over`.
 
-- `x` : position horizontale du carre, en pixels.
-- `y` : position verticale du carre, en pixels.
-- `taille` : largeur et hauteur du carre, en pixels.
-- `couleur` : couleur du carre.
+## Position et dimensions
 
-Couleurs disponibles : `rouge`, `bleu`, `vert`, `jaune`, `blanc`, `noir`, `orange`, `violet`, `rose`, `cyan`, `gris`.
+### Figures planes (2D)
+- `px` : position depuis la gauche de la fenêtre.
+- `py` : position depuis le haut.
+- `x` : largeur/longueur.
+- `y` : hauteur.
+- Les figures planes n'utilisent jamais `pz` ni `z`.
 
-Les lignes vides et les lignes commencant par `#` sont ignorees.
+### Figures solides (3D)
+- `px`, `py`, `pz` : position horizontale, verticale et profondeur.
+- `x`, `y`, `z` : largeur/longueur, hauteur et profondeur/épaisseur.
+- Plus `pz` est grand, plus la figure paraît petite et se rapproche du centre de l'écran.
 
-## Lancer depuis Python
+La 3D de la V1 est une projection dessinée avec Pygame, qui reste une bibliothèque 2D. Ce n'est pas un moteur 3D matériel.
 
-Sur un ordinateur avec Python installe :
+## Famille 1 — Figures planes
 
-1. Installer les dependances avec `pip install -r requirements.txt`.
-2. Lancer `python interpreteur.py`.
-3. La fenetre Mo2-3D s'ouvre et lit `mon_jeu.txt`.
+Fonctions : `square`, `rectangle`, `circle`, `oval`, `triangle`, `diamond`, `pentagon`, `hexagon`, `octagon`, `trapezoid`, `parallelogram`, `star`, `heart`, `cross`, `arrow`, `line`.
 
-## Utiliser la version Windows
+Procédés obligatoires : `px`, `py`, `x`, `y`.
 
-Le workflow GitHub Actions compile automatiquement une version Windows apres chaque envoi sur la branche `main`. Il peut aussi etre lance manuellement depuis l'onglet **Actions** avec **Run workflow**.
+Procédés facultatifs :
+- `name` : identifiant unique pour viser la figure depuis les commandes de jeu.
+- `color=white` : couleur intérieure.
+- `border=black` : couleur du contour.
+- `borderSize=2` : épaisseur du contour ; 0 le masque.
+- `opacity=100` : opacité de 0 à 100.
+- `rotation=0` : rotation en degrés.
+- `visible=true` : afficher ou cacher.
+- `layer=0` : ordre d'affichage, du plus petit au plus grand.
+- `shadow=false` : ombre grise décalée.
+- `round=0` : coins arrondis des rectangles et carrés.
+- `fill=true` : rempli ; false laisse seulement le contour.
 
-Quand la compilation reussit :
+Exemple :
+```text
+rectangle : px=100, py=100, x=200, y=50, color=red, round=15, name=plateforme;
+```
 
-1. Ouvrir l'execution terminee dans **Actions**.
-2. Telecharger l'artefact `Mo2-3D-Windows`.
-3. Extraire le fichier ZIP.
-4. Garder `Mo2-3D.exe` et `mon_jeu.txt` dans le meme dossier.
-5. Modifier `mon_jeu.txt` avec le Bloc-notes, enregistrer, puis lancer `Mo2-3D.exe`.
+## Famille 2 — Figures solides
 
-L'executable embarque l'interpreteur Python et ses dependances, dont Pygame. Il n'est donc pas necessaire d'installer Python ou Pygame sur le PC Windows qui l'utilise.
+Fonctions : `cube`, `box`, `sphere`, `oval3d`, `pyramid`, `cylinder`, `cone`, `prism`, `diamond3d`, `capsule`, `torus`, `star3d`, `heart3d`, `cross3d`, `arrow3d`, `platform`.
 
-Si `mon_jeu.txt` est absent, le programme le cree automatiquement avec un exemple.
+Procédés obligatoires : `px`, `py`, `pz`, `x`, `y`, `z`.
 
-## Fichiers du projet
+Procédés facultatifs : `name`, `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `rotationX=0`, `rotationY=0`, `rotationZ=0`, `visible=true`, `layer=0`, `shadow=false`, `light=true`, `wireframe=false`.
+- `rotationX` : rotation avant/arrière.
+- `rotationY` : rotation gauche/droite.
+- `rotationZ` et `rotation` : rotation sur le côté.
+- `light=true` : faces ombrées différemment et reflet sur sphere.
+- `wireframe=true` : arêtes seules, sans faces.
 
-- `interpreteur.py` : interpreteur du langage Mo2-3D.
-- `mon_jeu.txt` : exemple de programme ecrit en Mo2-3D.
-- `requirements.txt` : dependance Pygame.
-- `.github/workflows/build.yml` : compilation Windows automatique avec PyInstaller et publication de l'artefact.
+Exemple :
+```text
+cube : px=100, py=100, pz=50, x=60, y=60, z=60, color=blue, rotationY=45, wireframe=false, name=joueur;
+```
 
-## Limites de la V1
+## Famille 3 — Fenêtre et jeu
 
-- Une seule instruction : `cuby`.
-- Les objets sont des carres 2D dessines avec Pygame.
-- La fenetre mesure 800 x 600 pixels.
-- L'executable produit par le workflow est destine a Windows. Il doit etre teste sur un PC Windows.
+```text
+window : x=800, y=600, title=Mon_Jeu, color=white;
+game : fps=60, fullscreen=false;
+```
 
-## Feuille de route
+`window` règle la taille, le titre et la couleur de fond initiale. `game` règle le nombre d'images par seconde et le plein écran.
 
-Les futures versions pourront ajouter des instructions comme `sphery`, `joueur`, `sol`, `camera` et `lumiere`.
+## Famille 4 — Fond et scène
 
----
+```text
+background : color=blue, opacity=100, layer=0;
+grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=true;
+```
 
-Projet personnel : **Mo2-3D**.
+`background` définit le fond. `grid` dessine une grille pour aider à placer les figures ; `size` vaut 50 par défaut.
+
+## Famille 5 — Texte et interface
+
+- `text : px=100, py=50, content=Score, color=black, size=30, name=scoreTexte;` affiche du texte.
+- `button : px=300, py=300, x=200, y=50, content=Jouer, color=green, border=black, round=15, name=boutonJouer;` dessine un bouton.
+- `bar : px=50, py=50, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;` dessine une barre de progression.
+
+Le texte et les boutons peuvent avoir `color`, `size`, `name`, `visible`, `layer` et `opacity`. La barre utilise `value` sur `max`.
+
+## Famille 6 — Mouvement automatique
+
+- `move : target=joueur1, vx=2, vy=0, vz=0;` déplace une figure selon ses vitesses.
+- `bounce : target=balle1, vx=3, vy=3;` fait rebondir la figure sur les bords de la fenêtre.
+- `rotate : target=etoile1, speed=2;` fait tourner la figure.
+- `follow : target=ennemi1, with=joueur1, speed=2;` fait suivre une autre figure.
+- `patrol : target=ennemi1, px=100, py=100, x=300, y=0, speed=2;` fait patrouiller la cible.
+
+Les cibles doivent avoir un `name`.
+
+## Famille 7 — Joueur et contrôles
+
+- `player : target=joueur1, speed=5, keys=arrows;` contrôle la cible avec les flèches ; `keys=wasd` utilise W/A/S/D.
+- `jump : target=joueur1, power=12, key=space, gravity=true;` prépare le saut.
+- `click : target=boutonJouer, action=start;` associe un clic à une action.
+- `mouse : target=joueur1, follow=true;` fait suivre la souris.
+
+Actions connues : `start`, `hide`, `show`, `restart`, `quit`, `win`, `gameover`, `destroy`, `jump`.
+
+## Famille 8 — Physique et collisions
+
+- `gravity : target=joueur1, power=1, direction=down;` applique une force dans une direction.
+- `collision : target=joueur1, with=sol1;` détecte un contact et évite un chevauchement simple.
+- `solid : target=sol1;` déclare une cible comme surface solide.
+- `physics : target=balle1, bounce=80, friction=10, mass=1;` configure les paramètres physiques.
+
+La physique de cette V1 est simplifiée et ne remplace pas un moteur physique complet.
+
+## Famille 9 — Caméra
+
+- `camera : px=0, py=0, pz=0, rotationX=0, rotationY=0, zoom=100;`
+- `camera : follow=joueur1, zoom=100, speed=5;`
+- `shake : power=5, time=20;`
+
+Ces instructions décrivent la position/suivi de caméra, le zoom et le tremblement. Les effets de caméra avancés sont encore limités dans cette première implémentation.
+
+## Famille 10 — Lumière
+
+- `light : px=400, py=100, pz=50, color=yellow, power=100, name=soleil;` décrit une source lumineuse.
+- `ambient : color=white, power=50;` règle l'ambiance lumineuse globale.
+
+Les solides ont également leur procédé `light=true` pour l'ombrage de leurs faces.
+
+## Famille 11 — Son
+
+- `sound : file=jump, volume=50, loop=false, name=sonSaut;` déclare un effet sonore.
+- `music : file=theme, volume=30, loop=true;` lance une musique de fond.
+
+Placez les fichiers audio WAV, OGG ou MP3 à côté du programme et utilisez leur nom sans extension. Un fichier manquant est ignoré avec un message.
+
+## Famille 12 — Variables et score
+
+- `score : value=0, name=points;` initialise le score.
+- `life : value=3, name=vies;` initialise les vies.
+- `timer : value=60, name=temps;` initialise un compte à rebours en secondes.
+- `variable : name=pieces, value=0;` crée une variable.
+
+## Famille 13 — Événements et conditions
+
+- `ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;` déclenche une action lors d'un contact.
+- `ifClick : target=boutonJouer, action=start;` réagit à un clic.
+- `ifKey : key=space, target=joueur1, action=jump;` réagit à une touche.
+- `ifScore : value=100, action=win;` teste le score.
+- `ifTimer : value=0, action=gameover;` teste le temps.
+- `spawn : target=etoile1, px=random, py=random, time=60;` fait apparaître une cible.
+- `destroy : target=ennemi1, time=120;` masque une cible après un délai.
+
+## Famille 14 — Animations
+
+- `blink : target=etoile1, speed=10;` fait clignoter.
+- `pulse : target=heart1, size=20, speed=5;` fait grossir et rétrécir.
+- `fade : target=texte1, opacity=0, time=60;` anime la transparence.
+- `animate : target=joueur1, x=100, y=0, time=60, loop=true;` anime le déplacement.
+
+## Valeurs par défaut et erreurs
+
+Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). Les procédés propres à l'autre famille sont ignorés pour les figures. Une ligne invalide affiche une erreur dans la console et les autres lignes continuent à être lues.
+
+## Fichiers du dépôt
+
+- `interpreteur.py` : analyseur et moteur Mo2-3D.
+- `mon_jeu.txt` : exemple complet.
+- `requirements.txt` : dépendance Pygame.
+- `.github/workflows/build.yml` : compilation Windows via PyInstaller.
+
+## Compilation Windows
+
+Le workflow GitHub Actions s'exécute automatiquement lors d'un push sur `main`, ou manuellement depuis l'onglet Actions. Il installe Python, Pygame et PyInstaller, construit `Mo2-3D.exe`, puis publie l'exécutable et `mon_jeu.txt` dans l'artefact `Mo2-3D-Windows`.
+
+**Important :** les fonctionnalités de cette version sont expérimentales. Les fonctions de dessin 2D/3D sont présentes ; certaines mécaniques avancées de caméra, lumière, collisions, physique et événements sont simplifiées et doivent être testées avant de considérer le langage comme final.
