@@ -1,6 +1,7 @@
 import os
 import sys
 import re
+import math
 import pygame
 
 # ============================================================
@@ -22,16 +23,21 @@ TAILLE_PAR_DEFAUT = 50
 COULEUR_PAR_DEFAUT = "white"
 FOCALE = 400
 
-FONCTIONS_PLANES = ("square", "circle", "triangle")
+FONCTIONS_PLANES = ("square", "rectangle", "circle", "oval", "triangle", "diamond", "pentagon", "hexagon", "octagon", "trapezoid", "parallelogram", "star", "heart", "cross", "arrow", "line")
 FONCTIONS_SOLIDES = ("cube", "sphere", "pyramid")
 TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
 
-EXEMPLE = """# Mo2-3D V1 : fonctions planes et fonctions solides
-square : x=100, y=100;
-circle : x=250, y=100, color=pink;
+EXEMPLE = """# Mo2-3D : fonctions planes et solides
+square : px=50, py=50, x=50, y=50, color=red;
+rectangle : px=150, py=50, x=200, y=50, color=blue;
+circle : px=450, py=50, x=60, y=60, color=pink;
+triangle : px=550, py=50, x=80, y=60, color=green;
+star : px=100, py=200, x=80, y=80, color=yellow;
+heart : px=250, py=200, x=60, y=60;
+line : px=0, py=500, x=800, y=20, color=black;
+# Les solides conservent leurs procedes x, y et z.
 cube : x=100, y=250, z=50, color=red;
 sphere : x=300, y=250, z=200, taille=60, color=pink;
-triangle : x=450, y=100, color=green;
 pyramid : x=500, y=250, z=100, color=orange;
 """
 
@@ -100,80 +106,65 @@ def separer_procedes(texte):
 
 def analyser_ligne(ligne):
     texte = ligne.strip()
-
     if not texte or texte.startswith("#"):
         return None
-
     if not texte.endswith(";"):
         raise ValueError("la ligne doit se terminer par ';'")
-
     instruction = texte[:-1].strip()
-
     if ":" not in instruction:
-        raise ValueError("il manque les deux-points ':' apres le nom de fonction")
+        raise ValueError("il manque ':' apres le nom de fonction")
 
     fonction, texte_procedes = instruction.split(":", 1)
     fonction = fonction.strip().lower()
-    texte_procedes = texte_procedes.strip()
-
     if fonction not in TOUTES_LES_FONCTIONS:
         raise ValueError("fonction inconnue : " + fonction)
-
-    if not texte_procedes:
-        raise ValueError("les procedes x et y sont obligatoires")
+    if not texte_procedes.strip():
+        raise ValueError("les procedes sont obligatoires")
 
     procedes = {}
-    for element in separer_procedes(texte_procedes):
+    for element in separer_procedes(texte_procedes.strip()):
         if not element or "=" not in element:
             raise ValueError("procede invalide : " + element)
-
         nom, valeur = element.split("=", 1)
-        nom = nom.strip().lower()
-        valeur = valeur.strip()
-
+        nom, valeur = nom.strip().lower(), valeur.strip()
         if nom in procedes:
             raise ValueError("procede repete : " + nom)
-        if nom not in ("x", "y", "z", "taille", "color"):
+        if nom not in ("px", "py", "x", "y", "z", "taille", "color"):
             raise ValueError("procede inconnu : " + nom)
         if not valeur:
             raise ValueError("valeur manquante pour : " + nom)
-
         procedes[nom] = valeur
 
-    if "x" not in procedes or "y" not in procedes:
-        raise ValueError("les procedes x et y sont obligatoires")
-
     est_solide = fonction in FONCTIONS_SOLIDES
+    if est_solide:
+        if not all(n in procedes for n in ("x", "y", "z")):
+            raise ValueError("une fonction solide exige x, y et z")
+        if "px" in procedes or "py" in procedes:
+            raise ValueError("px et py sont reserves aux fonctions planes")
+        try:
+            x, y, z = int(procedes["x"]), int(procedes["y"]), int(procedes["z"])
+            taille = int(procedes.get("taille", TAILLE_PAR_DEFAUT))
+        except ValueError:
+            raise ValueError("x, y, z et taille doivent etre des entiers")
+        if taille <= 0 or z < 0:
+            raise ValueError("taille doit etre positive et z positif ou nul")
+        return {"fonction": fonction, "famille": "solide", "x": x, "y": y,
+                "z": z, "taille": taille,
+                "couleur": convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))}
 
-    if est_solide and "z" not in procedes:
-        raise ValueError("la fonction solide '{}' a besoin du procede z".format(fonction))
-    if not est_solide and "z" in procedes:
-        raise ValueError("la fonction plane '{}' ne peut pas utiliser z".format(fonction))
-
+    if "z" in procedes:
+        raise ValueError("une fonction plane ne peut pas utiliser z")
+    if not all(n in procedes for n in ("px", "py", "x", "y")):
+        raise ValueError("une fonction plane exige px, py, x et y")
     try:
-        x = int(procedes["x"])
-        y = int(procedes["y"])
-        z = int(procedes["z"]) if est_solide else None
-        taille = int(procedes.get("taille", TAILLE_PAR_DEFAUT))
+        px, py, largeur, hauteur = (int(procedes[n]) for n in ("px", "py", "x", "y"))
     except ValueError:
-        raise ValueError("x, y, z et taille doivent etre des nombres entiers")
-
-    if taille <= 0:
-        raise ValueError("taille doit etre superieure a zero")
-    if z is not None and z < 0:
-        raise ValueError("z doit etre positif ou egal a zero")
-
-    couleur = convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))
-
-    return {
-        "fonction": fonction,
-        "famille": "solide" if est_solide else "plane",
-        "x": x,
-        "y": y,
-        "z": z,
-        "taille": taille,
-        "couleur": couleur,
-    }
+        raise ValueError("px, py, x et y doivent etre des entiers")
+    if largeur <= 0 or hauteur <= 0:
+        raise ValueError("x (largeur) et y (hauteur) doivent etre superieurs a zero")
+    return {"fonction": fonction, "famille": "plane", "px": px, "py": py,
+            "x": largeur, "y": hauteur,
+            "couleur": convertir_couleur(procedes.get("color", COULEUR_PAR_DEFAUT))}
 
 
 def choisir_fichier():
@@ -219,33 +210,85 @@ def lire_fichier(nom_du_fichier):
     return objets
 
 
-def dessiner_contour_cercle(surface, couleur, centre, rayon):
-    pygame.draw.circle(surface, couleur, centre, rayon)
-    pygame.draw.circle(surface, (0, 0, 0), centre, rayon, width=2)
-
-
-def dessiner_square(surface, objet):
-    rect = pygame.Rect(objet["x"], objet["y"], objet["taille"], objet["taille"])
-    pygame.draw.rect(surface, objet["couleur"], rect)
-    pygame.draw.rect(surface, (0, 0, 0), rect, width=2)
-
-
-def dessiner_circle(surface, objet):
-    rayon = max(1, objet["taille"] // 2)
-    centre = (objet["x"] + rayon, objet["y"] + rayon)
-    dessiner_contour_cercle(surface, objet["couleur"], centre, rayon)
-
-
-def dessiner_triangle(surface, objet):
-    x, y = objet["x"], objet["y"]
-    taille = objet["taille"]
-    points = [
-        (x + taille // 2, y),
-        (x + taille, y + taille),
-        (x, y + taille),
+def points_polygone_regulier(px, py, largeur, hauteur, nombre, angle=-math.pi / 2):
+    return [
+        (round(px + largeur / 2 + math.cos(angle + i * 2 * math.pi / nombre) * largeur / 2),
+         round(py + hauteur / 2 + math.sin(angle + i * 2 * math.pi / nombre) * hauteur / 2))
+        for i in range(nombre)
     ]
-    pygame.draw.polygon(surface, objet["couleur"], points)
-    pygame.draw.polygon(surface, (0, 0, 0), points, width=2)
+
+
+def dessiner_figure_plane(surface, objet):
+    fonction = objet["fonction"]
+    px, py = objet["px"], objet["py"]
+    largeur, hauteur = objet["x"], objet["y"]
+    couleur, noir = objet["couleur"], (0, 0, 0)
+    rect = pygame.Rect(px, py, largeur, hauteur)
+
+    if fonction in ("square", "rectangle", "line"):
+        pygame.draw.rect(surface, couleur, rect)
+        pygame.draw.rect(surface, noir, rect, 2)
+        return
+    if fonction in ("circle", "oval"):
+        pygame.draw.ellipse(surface, couleur, rect)
+        pygame.draw.ellipse(surface, noir, rect, 2)
+        return
+
+    if fonction == "triangle":
+        points = [(px + largeur // 2, py), (px + largeur, py + hauteur), (px, py + hauteur)]
+    elif fonction == "diamond":
+        points = [(px + largeur // 2, py), (px + largeur, py + hauteur // 2),
+                  (px + largeur // 2, py + hauteur), (px, py + hauteur // 2)]
+    elif fonction == "pentagon":
+        points = points_polygone_regulier(px, py, largeur, hauteur, 5)
+    elif fonction == "hexagon":
+        points = points_polygone_regulier(px, py, largeur, hauteur, 6, -math.pi / 6)
+    elif fonction == "octagon":
+        points = points_polygone_regulier(px, py, largeur, hauteur, 8, -math.pi / 8)
+    elif fonction == "trapezoid":
+        retrait = largeur * 0.22
+        points = [(round(px + retrait), py), (round(px + largeur - retrait), py),
+                  (px + largeur, py + hauteur), (px, py + hauteur)]
+    elif fonction == "parallelogram":
+        decalage = largeur * 0.22
+        points = [(round(px + decalage), py), (px + largeur, py),
+                  (round(px + largeur - decalage), py + hauteur), (px, py + hauteur)]
+    elif fonction == "star":
+        points = []
+        for i in range(10):
+            angle = -math.pi / 2 + i * math.pi / 5
+            rayon = 0.5 if i % 2 == 0 else 0.22
+            points.append((round(px + largeur / 2 + math.cos(angle) * largeur * rayon),
+                           round(py + hauteur / 2 + math.sin(angle) * hauteur * rayon)))
+    elif fonction == "heart":
+        points = []
+        for i in range(80):
+            t = 2 * math.pi * i / 80
+            hx = 16 * math.sin(t) ** 3
+            hy = 13 * math.cos(t) - 5 * math.cos(2*t) - 2 * math.cos(3*t) - math.cos(4*t)
+            points.append((round(px + largeur / 2 + hx * largeur / 34),
+                           round(py + hauteur * 0.48 - hy * hauteur / 34)))
+    elif fonction == "cross":
+        a, b = largeur * 0.33, hauteur * 0.33
+        points = [(round(px+a), py), (round(px+largeur-a), py),
+                  (round(px+largeur-a), round(py+b)), (px+largeur, round(py+b)),
+                  (px+largeur, round(py+hauteur-b)), (round(px+largeur-a), round(py+hauteur-b)),
+                  (round(px+largeur-a), py+hauteur), (round(px+a), py+hauteur),
+                  (round(px+a), round(py+hauteur-b)), (px, round(py+hauteur-b)),
+                  (px, round(py+b)), (round(px+a), round(py+b))]
+    elif fonction == "arrow":
+        t, pointe = hauteur * 0.35, largeur * 0.35
+        points = [(px, round(py + hauteur/2 - t/2)),
+                  (round(px + largeur - pointe), round(py + hauteur/2 - t/2)),
+                  (round(px + largeur - pointe), py), (px + largeur, round(py + hauteur/2)),
+                  (round(px + largeur - pointe), py + hauteur),
+                  (round(px + largeur - pointe), round(py + hauteur/2 + t/2)),
+                  (px, round(py + hauteur/2 + t/2))]
+    else:
+        return
+
+    pygame.draw.polygon(surface, couleur, points)
+    pygame.draw.polygon(surface, noir, points, 2)
 
 
 def facteur_perspective(z):
@@ -413,12 +456,8 @@ def main():
         for objet in objets:
             fonction = objet["fonction"]
 
-            if fonction == "square":
-                dessiner_square(fenetre, objet)
-            elif fonction == "circle":
-                dessiner_circle(fenetre, objet)
-            elif fonction == "triangle":
-                dessiner_triangle(fenetre, objet)
+            if fonction in FONCTIONS_PLANES:
+                dessiner_figure_plane(fenetre, objet)
             elif fonction == "cube":
                 dessiner_cube(fenetre, objet)
             elif fonction == "sphere":
