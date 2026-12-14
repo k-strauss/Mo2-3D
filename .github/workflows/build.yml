@@ -1,4 +1,5 @@
 name: Compiler Mo2-3D
+# Déclenchement de compilation demandé sur la dernière version de main.
 
 on:
   push:
