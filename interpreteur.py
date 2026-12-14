@@ -1283,6 +1283,7 @@ def lire_fichier(nom_du_fichier):
                     raise ErreurMo2D(element["ligne"], "une fonction d'appel doit être définie au niveau principal",
                                      "place !nom : { ... } en dehors des autres blocs")
                 resultat.append(element)
+                resultat.extend(trouver_definitions(element["corps"], niveau + 1))
             elif "corps" in element:
                 resultat.extend(trouver_definitions(element["corps"], niveau + 1))
             elif element["type"] == "if":
