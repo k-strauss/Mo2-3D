@@ -102,6 +102,6 @@ if : condition=touch(joueur1,etoile1) {
     destroy : target=etoile1;
 }
 
-if : condition=$timer==0 || $life==0 {
+if : $timer==0 || $life==0 {
     gameOver;
 }
