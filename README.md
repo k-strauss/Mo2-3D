@@ -1,10 +1,10 @@
 # Mo2-3D
 
-**Version V1.0.1**
+**Version V1.0.2**
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.1 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
 ## Démarrer avec le jeu Windows
 
@@ -16,7 +16,7 @@ La V1.0.1 conserve les deux familles de fonctions à figure (figures planes et f
 
 Python et Pygame sont intégrés dans l'exécutable par PyInstaller. Il n'est pas nécessaire de les installer sur le PC qui exécute le jeu. Si `mon_jeu.txt` est absent, le programme affiche une erreur ligne 1 et s'arrête. Ajoute le fichier à côté de l'exécutable.
 
-La V1.0.1 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
+La V1.0.2 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
 
 ## Lancer depuis Python
 
@@ -109,6 +109,102 @@ every : seconds=1 {
 - `break` quitte la boucle en cours ; `continue` passe à l'itération suivante. Ils doivent être placés dans une boucle.
 - `while`, `for` et `repeat` sont limités à 10 000 tours par exécution de boucle.
 
+## Fonctions d'appel personnalisées
+
+Le programmeur peut créer ses propres fonctions d'appel. Le nom est libre : `soigner`, `ajouterScore`, `gameOver`, `creerEtoile` ou un autre identifiant valide sont des exemples.
+
+### Définir et appeler
+
+Une définition commence par `!`, puis le nom choisi, `:` et un bloc entre accolades :
+
+```text
+pointsSoin << 10;
+
+!soigner : {
+    life << life + pointsSoin;
+    show(life)
+}
+
+soigner;
+```
+
+- `!soigner : { ... }` crée la fonction.
+- `soigner;` l'appelle.
+- La définition doit être placée avant le premier appel.
+- Le nom doit être unique et ne peut pas être celui d'une commande/fonction du moteur ou d'une variable.
+- Il n'y a pas de procédé ni d'argument après le nom, ni dans la définition ni dans l'appel.
+- Pour modifier le comportement, le programmeur change les variables globales avant l'appel.
+- Les variables sont partagées : les changements faits dans la fonction restent dans la mémoire du jeu.
+- Une fonction peut appeler une autre fonction déjà définie, et peut être appelée depuis les blocs de contrôle.
+- La récursion est limitée à 10 000 appels imbriqués.
+
+Exemple : la même fonction est appelée avec deux valeurs différentes :
+
+```text
+pointsSoin << 10;
+soigner;
+pointsSoin << 50;
+soigner;
+```
+
+### Valeur de retour
+
+`return expression;` renvoie un résultat et arrête immédiatement la fonction en cours. Les nombres, textes, booléens et listes peuvent être retournés.
+
+```text
+nombre << 50;
+
+!doubler : {
+    return nombre * 2;
+}
+
+scoreDouble << doubler;
+show(scoreDouble)
+```
+
+Une fonction appelée seule peut ne rien retourner. Pour affecter son résultat à une variable, elle doit exécuter un `return`.
+
+### Ce qui peut être écrit dans une fonction
+
+Le corps d'une fonction utilise les instructions déjà disponibles dans le langage : variables, calculs, concaténation de texte, listes, `if/else if/else`, `while`, `for`, `repeat`, `every`, `break`, `continue`, commandes du moteur, `show`, commentaires et appels d'autres fonctions personnalisées.
+
+Les fonctions n'ont pas de paramètres écrits après leur nom : les variables globales servent à transmettre les valeurs.
+
+### Listes et hasard
+
+Une liste peut être créée avec des crochets et lue avec un indice commençant à zéro :
+
+```text
+pointsEtoiles << [10, 20, 50];
+points << pointsEtoiles[0];
+add : target=pointsEtoiles, value=100;
+remove : target=pointsEtoiles, value=20;
+tirage << random(1, 6);
+```
+
+- `add` ajoute une valeur à la fin de la liste.
+- `remove` retire la première occurrence de la valeur.
+- `random(minimum, maximum)` renvoie un entier aléatoire compris entre les deux bornes.
+
+### Erreurs des fonctions d'appel
+
+Les erreurs arrêtent le programme et indiquent la ligne concernée :
+
+- Fonction inconnue ou appelée avant sa définition : crée-la avec `!nom : { ... }` avant l'appel.
+- Nom de fonction déjà défini : le message indique la ligne de la première définition.
+- `!nom;` est interdit pour appeler : écris `nom;`.
+- Une définition sans `!` est refusée : écris `!nom : { ... }`.
+- Des procédés après le nom sont interdits : règle une variable, puis écris `nom;`.
+- Une accolade fermante manquante, un `return` hors d'une fonction ou une récursion dépassant 10 000 appels provoque une erreur.
+
+Exemples incorrects :
+
+```text
+!soigner;
+soigner : points=50;
+!soigner : points=50;
+```
+
 ## Noms des objets
 
 Chaque procédé `name=` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par `for` sont vérifiés après remplacement du suffixe, par exemple `etoile0`, `etoile1`, etc.
@@ -117,7 +213,7 @@ Chaque procédé `name=` doit être unique. Un doublon arrête le programme et i
 
 ## Erreurs et arrêt immédiat
 
-La V1.0.1 s'arrête dès la première erreur : le reste du fichier n'est pas exécuté et le jeu ne démarre pas si l'erreur est détectée pendant l'analyse.
+La V1.0.2 s'arrête dès la première erreur : le reste du fichier n'est pas exécuté et le jeu ne démarre pas si l'erreur est détectée pendant l'analyse.
 
 Format affiché dans la console :
 
