@@ -913,6 +913,11 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if objet is None:
             return
         objet["_ligne"] = ligne
+        # Une figure créée depuis une fonction d'appel capture les valeurs
+        # des variables au moment de l'appel (comme une nouvelle création).
+        if APPELS_FONCTIONS_EN_COURS and objet.get("famille") in ("plane", "solide"):
+            actualiser_procedes_dynamiques([], [objet], memoire)
+            objet["_procedes_bruts"] = {}
         nom = objet.get("name")
         if nom and isinstance(nom, str) and "$" in nom:
             nom = str(resoudre_variable_procede(nom, memoire, "name"))
