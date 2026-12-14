@@ -1225,7 +1225,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
 
     def valider_condition(condition, numero):
         if not condition:
-            raise ErreurMo2D(numero, "condition manquante", "ajoute condition=...")
+            raise ErreurMo2D(numero, "condition manquante", "écris directement une expression après les deux-points")
         expression = str(condition).replace("||", " or ").replace("&&", " and ")
         expression = remplacer_variables_dollar(expression)
         try:
