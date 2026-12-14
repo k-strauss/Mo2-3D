@@ -1035,7 +1035,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                 raise ErreurMo2D(numero, "expression interdite dans la condition", "utilise des comparaisons, &&, || ou touch()")
         visiter(arbre)
 
-    def parcourir(liste, boucle=False):
+    def parcourir(liste, boucle=False, bloc_runtime=False):
         for n in liste:
             typ, numero = n["type"], n["ligne"]
             if typ == "show":
@@ -1088,13 +1088,14 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
             elif typ == "if":
                 for condition, corps, no in n["branches"]:
                     if condition is not None: valider_condition(condition, no)
-                    parcourir(corps, boucle)
+                    parcourir(corps, boucle, True)
             elif typ == "every":
-                parcourir(n["corps"], False)
+                parcourir(n["corps"], False, True)
             elif typ in ("while", "for", "repeat"):
-                parcourir(n["corps"], True)
+                if bloc_runtime:
+                    parcourir(n["corps"], True, True)
 
-    parcourir(noeuds, dans_boucle)
+    parcourir(noeuds, dans_boucle, False)
 
 
 
