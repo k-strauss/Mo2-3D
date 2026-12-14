@@ -197,6 +197,17 @@ Les erreurs arrêtent le programme et indiquent la ligne concernée :
 - Des procédés après le nom sont interdits : règle une variable, puis écris `nom;`.
 - Une accolade fermante manquante, un `return` hors d'une fonction ou une récursion dépassant 10 000 appels provoque une erreur.
 
+Messages de référence :
+
+```text
+Erreur ligne X : la fonction d'appel soigner n'existe pas. Crée-la avec !soigner : { ... } avant de l'appeler.
+Erreur ligne X : la fonction d'appel soigner existe déjà, créée ligne Y.
+Erreur ligne X : le ! sert à créer une fonction d'appel. Pour appeler, écris soigner; sans !.
+Erreur ligne X : pas de procédés après le nom d'une fonction d'appel. Écris pointsSoin << 50; puis soigner;.
+Erreur ligne X : return utilisé en dehors d'une fonction d'appel.
+Programme arrêté. Corrige l'erreur ligne X dans mon_jeu.txt, puis relance le programme.
+```
+
 Exemples incorrects :
 
 ```text
