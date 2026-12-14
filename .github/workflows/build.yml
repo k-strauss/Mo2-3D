@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/procedes-facultatifs-v1
   workflow_dispatch:
 
 permissions:
@@ -27,6 +28,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
+
+      - name: Verifier la syntaxe Python
+        run: |
+          python -m py_compile interpreteur.py
 
       - name: Compiler Mo2-3D.exe
         run: |
