@@ -357,6 +357,17 @@ FONCTIONS_JEU = (FONCTIONS_FENETRE | FONCTIONS_SCENE | FONCTIONS_UI |
     FONCTIONS_EVENEMENT | FONCTIONS_ANIMATION)
 FONCTIONS_FORMES = set(FONCTIONS_PLANES) | set(FONCTIONS_SOLIDES)
 
+# Procédés reconnus par Mo2-3D. Une faute de frappe est une erreur bloquante.
+PROCEDES_CONNUS = {
+    "px","py","pz","x","y","z","taille","color","border","borderSize","opacity",
+    "rotation","rotationX","rotationY","rotationZ","visible","layer","shadow","round",
+    "fill","light","wireframe","name","title","fps","fullscreen","size","content",
+    "value","max","target","vx","vy","vz","speed","with","keys","power","key","gravity",
+    "action","follow","direction","bounce","friction","mass","zoom","time","file",
+    "volume","loop","score","life","sound","seconds","condition","times","count",
+    "from","to","step","start","end","variable"
+}
+
 
 def valeur_procede(texte):
     t = texte.strip()
@@ -392,6 +403,8 @@ def analyser_ligne(ligne):
         nom = nom.strip()
         if nom in procedes:
             raise ValueError("procede repete : " + nom)
+        if nom not in PROCEDES_CONNUS:
+            raise ValueError("procédé inconnu : " + nom)
         procedes[nom] = valeur_procede(valeur)
 
     # Figures planes et solides : garder les regles et le dessin existants.
@@ -755,7 +768,7 @@ def evaluer_condition_mo2d(expression, memoire, objets):
         arbre = ast.parse(expression, mode="eval")
     except SyntaxError:
         raise ValueError("condition invalide")
-    noms_objets = {o.get("name"): o for o in objets if o.get("name") and not o.get("detruit")}
+    noms_objets = {o.get("name"): o for o in objets if o.get("name")}
 
     def ev(n):
         if isinstance(n, ast.Constant) and isinstance(n.value, (str, int, float, bool)):
@@ -790,6 +803,7 @@ def evaluer_condition_mo2d(expression, memoire, objets):
             if a is None or b is None:
                 manquant = noms[0] if a is None else noms[1]
                 raise ValueError("le nom " + str(manquant) + " n'existe pas")
+            if a.get("detruit") or b.get("detruit"): return False
             return rectangle_objet(a).colliderect(rectangle_objet(b))
         raise ValueError("expression de condition interdite")
     return bool(ev(arbre.body))
@@ -836,12 +850,11 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
             noms[nom] = ligne
         if objet.get("fonction") == "destroy":
             cible_nom = str(objet.get("target"))
-            cible = next((o for o in objets if o.get("name") == cible_nom), None)
+            cible = next((o for o in objets if o.get("name") == cible_nom and not o.get("detruit")), None)
             if cible is None:
                 raise ValueError("le nom " + cible_nom + " n'existe pas")
             cible["visible"] = False
             cible["detruit"] = True
-            objets.remove(cible)
             noms.pop(cible_nom, None)
             return
         if objet.get("famille") == "plane" or objet.get("famille") == "solide":
