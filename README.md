@@ -166,8 +166,10 @@ Procédés facultatifs communs aux deux familles :
 - `visible=true` : afficher ou cacher.
 - `layer=0` : ordre d'affichage, du plus petit au plus grand.
 - `shadow=false` : ombre grise décalée.
-- `round=0` : coins arrondis des rectangles et carrés (procédé réservé aux figures planes).
-- `fill=true` : rempli ; false laisse seulement le contour (procédé réservé aux figures planes).
+
+Procédés facultatifs réservés aux figures planes :
+- `round=0` : coins arrondis des rectangles et carrés.
+- `fill=true` : rempli ; false laisse seulement le contour.
 
 Exemple :
 ```text
