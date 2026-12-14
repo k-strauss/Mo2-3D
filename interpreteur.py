@@ -892,7 +892,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                 else:
                     for condition, corps, n in noeud["branches"]:
                         if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
-                            _executer_noeuds(corps, objets, commandes, memoire, noms, False, profondeur+1)
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, False, profondeur+1, dans_boucle)
                             break
             elif typ == "every":
                 if not runtime:
@@ -1337,7 +1337,7 @@ def dessiner_objet(surface, objet):
 
 def trouver_objet(objets, nom):
     for obj in objets:
-        if obj.get("name") == nom:
+        if obj.get("name") == nom and not obj.get("detruit"):
             return obj
     return None
 
@@ -1701,6 +1701,11 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
 
 def main():
     global LARGEUR, HAUTEUR, FPS
+    try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     print("Mo2-3D V1.0.1")
     try:
         objets_et_commandes = lire_fichier("mon_jeu.txt")
