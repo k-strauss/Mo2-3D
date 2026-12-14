@@ -70,6 +70,32 @@ jobs:
           assert m.evaluer_expression_variable('2 + 3', mem) == 5
           assert m.evaluer_expression_variable('"Score : " + (score + 10)', mem) == "Score : 33"
 
+          # repeat, while, for, continue et noms générés.
+          loops = 'count << 0;\nrepeat : times=3 {\n count << count + 1;\n}\nwhile : condition=count<5 {\n count << count + 1;\n if : condition=count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(loops)
+              path = tmp.name
+          try:
+              objets_boucle = m.lire_fichier(path)
+              assert m.MEMOIRE_INITIALE["count"] == 5
+              assert {o.get("name") for o in objets_boucle} == {"etoile0", "etoile1", "etoile2"}
+          finally:
+              os.unlink(path)
+
+          # break hors boucle et while sans fin doivent arrêter l'analyse.
+          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : condition=true {\n count << count;\n}", 2)]:
+              with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+                  tmp.write(invalid_loop)
+                  path = tmp.name
+              try:
+                  try:
+                      m.lire_fichier(path)
+                      raise AssertionError("une boucle invalide aurait dû arrêter le programme")
+                  except m.ErreurMo2D as err:
+                      assert err.ligne == expected_line
+              finally:
+                  os.unlink(path)
+
           # Doublon : l'erreur doit indiquer la deuxième ligne et la première création.
           duplicate = 'square : px=0, py=0, x=10, y=10, name=objet;\n\nsquare : px=20, py=0, x=10, y=10, name=objet;'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
