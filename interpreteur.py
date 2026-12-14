@@ -291,8 +291,8 @@ def analyser_affectation_variable(instruction, memoire):
         raise ValueError("valeur manquante apres <<")
     if "'" in expression:
         raise ValueError("guillemets simples interdits. Utilise des guillemets doubles.")
-    if "," in expression and not (expression.strip().startswith("[") and expression.strip().endswith("]")):
-        raise ValueError("une valeur decimale s'ecrit avec un point, par exemple 2.5")
+    # Les virgules sont permises dans les listes et les appels comme random(1, 6).
+    # Une virgule décimale reste invalide et sera rejetée par l'analyse de l'expression.
     valeur = evaluer_expression_variable(expression, memoire)
     if not isinstance(valeur, (str, bool, int, float, list)):
         raise ValueError("seuls les nombres, textes, booleens et listes sont autorises")
