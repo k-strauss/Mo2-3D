@@ -15,7 +15,10 @@ message << "Bonjour " + nomJoueur;
 messageScore << "Score : " + score;
 couleurJoueur << "red";
 pointsEtoiles << [10];
+add : target=pointsEtoiles, value=20;
+remove : target=pointsEtoiles, value=20;
 points << 10;
+positionAleatoire << random(100, 700);
 
 // Variables utilisées par les fonctions
 pointsSoin << 10;
