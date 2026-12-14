@@ -1,9 +1,11 @@
 ///
-Mo2-3D V1.0.1, ramasse l'étoile, timer chaque seconde.
+Mo2-3D V1.0.2 — exemple : fonctions d'appel, retour et score.
 ///
+
 window : x=800, y=600, title=Mon_Jeu, color=white;
 background : color=blue;
-// Variables
+
+// Variables globales du jeu
 score << 0;
 life << 3;
 timer << 60;
@@ -12,29 +14,78 @@ nomJoueur << "Kayron";
 message << "Bonjour " + nomJoueur;
 messageScore << "Score : " + score;
 couleurJoueur << "red";
-show(score)
-show(message)
+pointsEtoiles << [10];
+points << 10;
+
+// Variables utilisées par les fonctions
+pointsSoin << 10;
+nombre << 50;
+positionX << 300;
+positionY << 280;
+nomEtoile << "etoileBonus1";
+
+// Fonctions d'appel : le programmeur choisit librement chaque nom.
+!ajouterScore : {
+    score << score + points;
+    messageScore << "Score : " + score;
+    show(score)
+}
+
+!gameOver : {
+    message << "Game Over " + nomJoueur;
+    show(score)
+}
+
+!soigner : {
+    life << life + pointsSoin;
+    show(life)
+}
+
+!creerEtoile : {
+    star : px=$positionX, py=$positionY, x=30, y=30, color=yellow, name=$nomEtoile;
+}
+
+!doubler : {
+    return nombre * 2;
+}
+
+// Tests d'appel : une variable globale change avant chaque appel.
+soigner;
+pointsSoin << 50;
+soigner;
+
+resultatDouble << doubler;
+show(resultatDouble)
+
+// Deux créations différentes avec la même fonction.
+creerEtoile;
+positionX << 420;
+positionY << 220;
+nomEtoile << "etoileBonus2";
+creerEtoile;
+
+// Interface et objets du jeu
 text : px=50, py=30, content=$message, color=white, size=30, layer=10;
 text : px=50, py=70, content=$messageScore, color=white, size=30, layer=10;
 capsule : px=100, py=400, pz=50, x=40, y=100, z=40, color=$couleurJoueur, name=joueur1, layer=2;
 platform : px=0, py=500, pz=0, x=800, y=20, z=100, color=green, name=sol1, layer=1;
-star : px=400, py=350, x=50, y=50, color=yellow, name=etoile1, layer=2; // étoile à ramasser
+star : px=400, py=350, x=50, y=50, color=yellow, name=etoile1, layer=2;
 player : target=joueur1, speed=$vitesse, keys=arrows;
 gravity : target=joueur1, power=1, direction=down;
 collision : target=joueur1, with=sol1;
+
 every : seconds=1 {
     timer << timer - 1;
     show(timer)
 }
+
 if : condition=touch(joueur1,etoile1) {
-    score << score + 10;
-    messageScore << "Score : " + score;
+    points << pointsEtoiles[0];
+    ajouterScore;
     message << "Bravo " + nomJoueur + " !";
-    show(score)
     destroy : target=etoile1;
 }
-if : condition=score>=100 {
-    message << nomJoueur + " a gagné avec " + score + " points";
-} else if : condition=timer==0 || life==0 {
-    message << "Game Over " + nomJoueur;
+
+if : condition=timer==0 || life==0 {
+    gameOver;
 }
