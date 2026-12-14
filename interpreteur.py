@@ -1024,7 +1024,8 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
             elif typ == "every":
                 commandes.append({"fonction": "_every", "famille": "controle",
                                   "secondes": float(noeud["procedes"].get("seconds", 1)),
-                                  "corps": noeud["corps"], "ligne": ligne, "_dernier": 0})
+                                  "corps": noeud["corps"], "ligne": ligne, "_dernier": 0,
+                                  "dans_fonction": dans_fonction})
             elif typ in ("while", "repeat", "for"):
                 p = noeud["procedes"]
                 if typ == "repeat":
@@ -1056,7 +1057,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     base = dict(memoire)
                     for valeur in range(depart, fin, pas):
                         memoire[variable] = valeur
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True, dans_fonction)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                     memoire.clear(); memoire.update(base)
@@ -1104,7 +1105,7 @@ def executer_controles(controles, objets, commandes, memoire, noms, frame):
                     raise ValueError("every seconds doit être supérieur à zéro")
                 if maintenant - controle.get("_dernier", 0) >= intervalle:
                     controle["_dernier"] = maintenant
-                    _executer_noeuds(controle.get("corps", []), objets, commandes, memoire, noms, True)
+                    _executer_noeuds(controle.get("corps", []), objets, commandes, memoire, noms, True, 0, False, controle.get("dans_fonction", False))
         except ErreurMo2D:
             raise
         except Exception as exc:
