@@ -34,6 +34,7 @@ jobs:
         run: |
           python -m py_compile interpreteur.py
       - name: Tester les fonctions du langage V1.0.1
+        shell: bash
         run: |
           python - <<'PY'
           import contextlib
