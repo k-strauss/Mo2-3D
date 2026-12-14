@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/procedes-facultatifs-v1
+      - V1.0.1
   workflow_dispatch:
 
 permissions:
