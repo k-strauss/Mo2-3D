@@ -8,10 +8,12 @@ import pygame
 # ============================================================
 # Mo2-3D - INTERPRETEUR V1.0.1
 #
-# FONCTIONS PLANES (2D) : px, py = position ; x, y = dimensions.
-# FONCTIONS SOLIDES (3D) : px, py, pz = position ;
-# x, y, z = longueur, hauteur et profondeur.
-# Syntaxe : fonction : procede1, procede2, ...;
+# DEUX FAMILLES DE FONCTIONS A FIGURE :
+# PLANES (2D) : px, py, x, y obligatoires.
+# SOLIDES (3D) : px, py, pz, x, y, z obligatoires.
+# Les procedes obligatoires peuvent etre dans n’importe quel ordre.
+# Les autres procedes autorises sont facultatifs.
+# Syntaxe : fonction : procede1=valeur, procede2=valeur, ...;
 # ============================================================
 
 LARGEUR = 800
@@ -25,7 +27,7 @@ FONCTIONS_PLANES = ("square", "rectangle", "circle", "oval", "triangle", "diamon
 FONCTIONS_SOLIDES = ("cube", "box", "sphere", "oval3d", "pyramid", "cylinder", "cone", "prism", "diamond3d", "capsule", "torus", "star3d", "heart3d", "cross3d", "arrow3d", "platform")
 TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
 
-EXEMPLE = """# Mo2-3D V1 - EXEMPLE COMPLET DES 14 FAMILLES
+EXEMPLE = """# Mo2-3D V1 - DEUX FAMILLES DE FIGURES ET COMMANDES DU JEU
 # Syntaxe : fonction : procede=valeur, procede=valeur;
 # px/py/pz = position ; x/y/z = dimensions. Les figures planes n'utilisent ni z ni pz.
 
@@ -65,51 +67,51 @@ cross3d : px=460, py=430, pz=50, x=60, y=60, z=20, color=red, name=croix3d1;
 arrow3d : px=540, py=430, pz=50, x=80, y=40, z=20, color=black, name=fleche3d1;
 platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=green, name=sol1;
 
-# FAMILLE 3 : FENETRE ET JEU
+# COMMANDES : FENETRE ET JEU
 window : x=800, y=600, title=Mon_Jeu, color=white;
 game : fps=60, fullscreen=false;
 
-# FAMILLE 4 : FOND ET SCENE
+# COMMANDES : FOND ET SCENE
 background : color=blue, opacity=100, layer=0;
 grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=false;
 
-# FAMILLE 5 : TEXTE ET INTERFACE
+# COMMANDES : TEXTE ET INTERFACE
 text : px=20, py=20, content=$score, color=black, size=30, name=scoreTexte;
 button : px=300, py=250, x=200, y=50, content=Jouer, color=green, border=black, round=15, size=24, name=boutonJouer;
 bar : px=20, py=70, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;
 
-# FAMILLE 6 : MOUVEMENT AUTOMATIQUE
+# COMMANDES : MOUVEMENT AUTOMATIQUE
 move : target=balle1, vx=2, vy=0, vz=0;
 bounce : target=etoile1, vx=3, vy=3;
 rotate : target=coeur1, speed=2;
 follow : target=ennemi1, with=joueur1, speed=2;
 patrol : target=ennemi1, px=100, py=100, x=300, y=0, speed=2;
 
-# FAMILLE 7 : JOUEUR ET CONTROLES
+# COMMANDES : JOUEUR ET CONTROLES
 player : target=joueur1, speed=5, keys=arrows;
 jump : target=joueur1, power=12, key=space, gravity=true;
 click : target=boutonJouer, action=start;
 mouse : target=etoile1, follow=false;
 
-# FAMILLE 8 : PHYSIQUE ET COLLISIONS
+# COMMANDES : PHYSIQUE ET COLLISIONS
 gravity : target=joueur1, power=0.2, direction=down;
 collision : target=joueur1, with=sol1;
 solid : target=sol1;
 physics : target=balle1, bounce=80, friction=10, mass=1;
 
-# FAMILLE 9 : CAMERA
+# COMMANDES : CAMERA
 camera : follow=joueur1, zoom=100, speed=5;
 shake : power=5, time=20;
 
-# FAMILLE 10 : LUMIERE
+# COMMANDES : LUMIERE
 light : px=400, py=100, pz=50, color=yellow, power=100, name=soleil;
 ambient : color=white, power=50;
 
-# FAMILLE 11 : SON
+# COMMANDES : SON
 sound : file=jump, volume=50, loop=false, name=sonSaut;
 music : file=theme, volume=30, loop=true;
 
-# FAMILLE 12 : VARIABLES - MEMOIRE DU JEU
+# VARIABLES - MEMOIRE DU JEU
 score << 0;
 life << 3;
 timer << 60;
@@ -138,7 +140,7 @@ messageParentheses << "Score apres bonus : " + (score + 10);
 # vie << vie - 1;
 # score << score + bonus;
 
-# FAMILLE 13 : EVENEMENTS ET CONDITIONS
+# COMMANDES : EVENEMENTS ET CONDITIONS
 ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;
 ifClick : target=boutonJouer, action=start;
 ifKey : key=space, target=joueur1, action=jump;
@@ -147,7 +149,7 @@ ifTimer : value=0, action=gameover;
 spawn : target=etoile1, px=random, py=random, time=60;
 destroy : target=ennemi1, time=120;
 
-# FAMILLE 14 : ANIMATIONS
+# COMMANDES : ANIMATIONS
 blink : target=etoile1, speed=10;
 pulse : target=coeur1, size=20, speed=5;
 fade : target=scoreTexte, opacity=0, time=60;
@@ -413,13 +415,6 @@ def analyser_ligne(ligne):
         obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
         if not est_solide and ("z" in procedes or "pz" in procedes):
             raise ValueError("une figure plane ne peut pas utiliser z ou pz")
-        facultatif_commence = False
-        for nom in procedes:
-            if nom in obligatoires:
-                if facultatif_commence:
-                    raise ValueError("les procedes obligatoires doivent preceder les facultatifs")
-            else:
-                facultatif_commence = True
         valeurs = {}
         for nom in obligatoires:
             if nom not in procedes:
@@ -442,10 +437,18 @@ def analyser_ligne(ligne):
                "light": True, "wireframe": False}
         communs = {"name", "color", "border", "borderSize", "opacity", "rotation",
                    "visible", "layer", "shadow"}
-        autorises = communs | ({"round", "fill"} if not est_solide else
-                    {"rotationX", "rotationY", "rotationZ", "light", "wireframe"})
+        procedes_plan = {"round", "fill"}
+        procedes_solides = {"rotationX", "rotationY", "rotationZ", "light", "wireframe"}
+        autorises = communs | (procedes_plan if not est_solide else procedes_solides)
+        for nom in procedes:
+            if nom not in obligatoires and nom not in autorises:
+                if nom in procedes_plan and est_solide:
+                    raise ValueError("le procede " + nom + " est reserve aux figures planes")
+                if nom in procedes_solides and not est_solide:
+                    raise ValueError("le procede " + nom + " est reserve aux figures solides")
+                raise ValueError("procede non autorise pour une figure " + ("solide" if est_solide else "plane") + " : " + nom)
         for nom, val in procedes.items():
-            if nom in obligatoires or nom not in autorises:
+            if nom in obligatoires:
                 continue
             if nom == "color":
                 if "$" not in str(val): obj["couleur"] = convertir_couleur(str(val))
@@ -602,8 +605,8 @@ class ErreurMo2D(Exception):
 
 
 def afficher_erreur_mo2d(erreur):
-    print("Erreur ligne {} : {}. Conseil : {}.".format(
-        erreur.ligne, erreur.explication, erreur.conseil
+    print("Erreur ligne {} : {}.".format(
+        erreur.ligne, erreur.explication
     ))
     print("Programme arrêté. Corrige l'erreur ligne {} dans mon_jeu.txt, puis relance le programme.".format(erreur.ligne))
 
