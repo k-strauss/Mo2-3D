@@ -27,6 +27,9 @@ positionX << 300;
 positionY << 280;
 nomEtoile << "etoileBonus1";
 
+compteurGlobal << 0;
+incrementGlobal << 5;
+
 // Fonctions d'appel : le programmeur choisit librement chaque nom.
 !ajouterScore : {
     score << score + points;
@@ -51,6 +54,16 @@ nomEtoile << "etoileBonus1";
 !doubler : {
     return nombre * 2;
 }
+
+// Exemple de nom libre et de variable partagee avec le programme normal.
+!maFonctionLibre : {
+    compteurGlobal << compteurGlobal + incrementGlobal;
+}
+
+maFonctionLibre;
+incrementGlobal << 10;
+maFonctionLibre;
+show(compteurGlobal)
 
 // Tests d'appel : une variable globale change avant chaque appel.
 soigner;
