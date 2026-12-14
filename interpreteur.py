@@ -759,15 +759,27 @@ def retirer_commentaires(source):
 
 
 def _separer_instruction_controle(texte, numero):
-    """Lit les procédés d'un en-tête de contrôle."""
+    """Lit les conditions directement et les procédés des autres contrôles."""
     if ":" not in texte:
-        raise ErreurMo2D(numero, "il manque ':' dans le contrôle", "ecris par exemple if : condition=$score>=10 {")
-    _, reste = texte.split(":", 1)
+        raise ErreurMo2D(numero, "il manque ':' dans le contrôle", "écris par exemple if : $score>=10 {")
+    type_controle, reste = texte.split(":", 1)
+    type_controle = type_controle.strip()
+    reste = reste.strip()
+
+    # if, else if et while reçoivent directement une expression, sans condition=.
+    if type_controle in ("if", "while"):
+        if not reste:
+            raise ErreurMo2D(numero, "condition manquante", "écris directement une condition après ':'")
+        if reste.startswith("condition="):
+            raise ErreurMo2D(numero, "ne mets plus condition= dans un contrôle",
+                             "écris directement l'expression, par exemple if : $score>=10 {")
+        return {"condition": reste}
+
     proc = {}
     try:
-        morceaux = separer_procedes(reste.strip())
+        morceaux = separer_procedes(reste)
     except ValueError as exc:
-        raise ErreurMo2D(numero, str(exc), "verifie les parentheses et les virgules")
+        raise ErreurMo2D(numero, str(exc), "vérifie les parenthèses et les virgules")
     for morceau in morceaux:
         if "=" not in morceau:
             raise ErreurMo2D(numero, "procédé invalide : " + morceau, "utilise nom=valeur")
