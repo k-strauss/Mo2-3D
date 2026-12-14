@@ -1042,6 +1042,8 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
     def parcourir(liste, boucle=False, bloc_runtime=False):
         for n in liste:
             typ, numero = n["type"], n["ligne"]
+            if not bloc_runtime and typ in ("instruction", "show", "break", "continue"):
+                continue
             if typ == "show":
                 m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", n["texte"])
                 if not m:
