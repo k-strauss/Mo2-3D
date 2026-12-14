@@ -277,10 +277,7 @@ def resoudre_variable_procede(valeur, memoire, procede):
     expression = valeur
     for nom in re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)", expression):
         if nom not in memoire:
-            if nom not in ERREURS_VARIABLES_AFFICHEES:
-                print("Erreur : la variable " + nom + " n'existe pas. Cree-la avec " + nom + " << 5;")
-                ERREURS_VARIABLES_AFFICHEES.add(nom)
-            memoire[nom] = 0
+            raise ValueError("la variable " + nom + " n'existe pas")
         variable = memoire[nom]
         if expression.strip() == "$" + nom:
             return variable
@@ -555,19 +552,18 @@ def actualiser_procedes_dynamiques(commandes, objets, memoire):
             try:
                 valeur = resoudre_variable_procede(brut, memoire, nom)
             except (ValueError, TypeError) as erreur:
-                print("Erreur dans la variable du procede " + nom + " :", erreur)
-                continue
+                raise ErreurMo2D(element.get("_ligne", 1), str(erreur), "corrige la variable utilisée dans le procédé")
             cle = "couleur" if nom == "color" else "bord" if nom == "border" and element.get("famille") == "jeu" else nom
             if nom in ("color", "border"):
                 try:
                     element[cle] = convertir_couleur(str(valeur))
                 except ValueError as erreur:
-                    print("Erreur de variable dans " + nom + " :", erreur)
+                    raise ErreurMo2D(element.get("_ligne", 1), str(erreur), "corrige la couleur ou sa variable")
             elif nom in numeriques:
                 try:
                     element[cle] = float(valeur) if isinstance(valeur, str) and "." in valeur else int(valeur) if isinstance(valeur, str) else valeur
                 except (TypeError, ValueError):
-                    print("Erreur : le procede " + nom + " attend un nombre.")
+                    raise ErreurMo2D(element.get("_ligne", 1), "le procédé " + nom + " attend un nombre", "corrige la valeur de la variable")
             else:
                 element[cle] = valeur
 
@@ -789,7 +785,7 @@ def evaluer_condition_mo2d(expression, memoire, objets):
                 gauche = droite
             return True
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "touch" and len(n.args) == 2:
-            noms = [ev(a) for a in n.args]
+            noms = [a.id if isinstance(a, ast.Name) else ev(a) for a in n.args]
             a, b = (noms_objets.get(str(nom)) for nom in noms)
             if a is None or b is None:
                 manquant = noms[0] if a is None else noms[1]
@@ -818,6 +814,9 @@ def _show_mo2d(texte, memoire):
 
 def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime=False):
     texte, ligne = noeud["texte"], noeud["ligne"]
+    # Dans un for, name=etoile$i devient etoile0, etoile1, etc.
+    texte = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\$([A-Za-z_][A-Za-z0-9_]*)",
+                   lambda m: m.group(1) + str(memoire.get(m.group(2), "$" + m.group(2))), texte)
     try:
         if "<<" in texte and ":" not in texte:
             nom, valeur = analyser_affectation_variable(texte[:-1].strip(), memoire)
@@ -829,6 +828,7 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         objet = analyser_ligne(texte)
         if objet is None:
             return
+        objet["_ligne"] = ligne
         nom = objet.get("name")
         if nom:
             if nom in noms:
@@ -854,7 +854,7 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         raise ErreurMo2D(ligne, str(exc), "corrige cette instruction avant de relancer")
 
 
-def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, profondeur=0):
+def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, profondeur=0, dans_boucle=False):
     if profondeur > 100:
         raise ErreurMo2D(1, "imbrication de blocs trop profonde", "simplifie les blocs imbriqués")
     for noeud in noeuds:
@@ -863,8 +863,10 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
             if typ == "instruction" or typ == "show":
                 _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime)
             elif typ == "break":
+                if not dans_boucle: raise ErreurMo2D(ligne, "break utilisé hors d'une boucle", "place break dans while, for ou repeat")
                 raise _BreakMo2D()
             elif typ == "continue":
+                if not dans_boucle: raise ErreurMo2D(ligne, "continue utilisé hors d'une boucle", "place continue dans while, for ou repeat")
                 raise _ContinueMo2D()
             elif typ == "if":
                 if runtime:
@@ -872,7 +874,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     branches = noeud["branches"]
                     for condition, corps, n in branches:
                         if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
-                            _executer_noeuds(corps, objets, commandes, memoire, noms, True, profondeur+1)
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, True, profondeur+1, dans_boucle)
                             break
                 else:
                     for condition, corps, n in noeud["branches"]:
@@ -893,7 +895,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     if fois < 0: raise ValueError("repeat exige un nombre positif")
                     if fois > 10000: raise ValueError("repeat dépasse 10000 tours")
                     for _ in range(fois):
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 elif typ == "while":
@@ -901,11 +903,13 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     while evaluer_condition_mo2d(p.get("condition"), memoire, objets):
                         tours += 1
                         if tours > 10000: raise ValueError("while dépasse 10000 tours")
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 else:
-                    variable = p.get("name", p.get("variable", "i"))
+                    motif = str(p.get("name", ""))
+                    trouve = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*)$", motif)
+                    variable = p.get("variable", trouve.group(1) if trouve else "i")
                     depart = int(p.get("from", p.get("start", 0)))
                     fin = int(p.get("to", p.get("end", 0)))
                     pas = int(p.get("step", 1))
@@ -915,7 +919,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     base = dict(memoire)
                     for valeur in range(depart, fin, pas):
                         memoire[variable] = valeur
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                     memoire.clear(); memoire.update(base)
@@ -933,7 +937,10 @@ def executer_controles(controles, objets, commandes, memoire, noms, frame):
         ligne = controle.get("ligne", 1)
         try:
             if controle["fonction"] == "_if":
-                _executer_noeuds(controle["branches"], objets, commandes, memoire, noms, True)
+                for condition, corps, no in controle["branches"]:
+                    if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
+                        _executer_noeuds(corps, objets, commandes, memoire, noms, True)
+                        break
             elif controle["fonction"] == "_every":
                 intervalle = float(controle.get("secondes", 1))
                 if intervalle <= 0:
@@ -967,23 +974,19 @@ def lire_fichier(nom_du_fichier):
     def preparer(noeuds):
         resultat = []
         for n in noeuds:
+            copie = dict(n)
             if n["type"] == "if":
-                branches = []
-                for condition, corps, no in n["branches"]:
-                    branches.append((condition, preparer(corps), no))
-                resultat.append({"type":"instruction","texte":"__CONTROLE_IF__","ligne":n["ligne"],
-                                 "_controle":{"fonction":"_if","branches":branches,"ligne":n["ligne"]}})
-            else:
-                copie = dict(n)
-                if "corps" in copie: copie["corps"] = preparer(copie["corps"])
-                resultat.append(copie)
+                copie["branches"] = [(condition, preparer(corps), no) for condition, corps, no in n["branches"]]
+            elif "corps" in copie:
+                copie["corps"] = preparer(copie["corps"])
+            resultat.append(copie)
         return resultat
     arbre = preparer(arbre)
     # Exécuter les instructions de préparation et collecter les blocs every.
     def executer_prepare(noeuds):
         for n in noeuds:
-            if n.get("_controle"):
-                commandes.append(n["_controle"])
+            if n["type"] == "if":
+                commandes.append({"fonction":"_if","famille":"controle","branches":n["branches"],"ligne":n["ligne"]})
             elif n["type"] == "every":
                 p=n["procedes"]
                 try: intervalle=float(p.get("seconds",1))
@@ -1002,13 +1005,13 @@ def lire_fichier(nom_du_fichier):
     except Exception as exc:
         raise ErreurMo2D(1,str(exc),"corrige le programme")
     # Vérifier les références statiques aux objets après lecture complète.
-    noms_objets={o.get("name") for o in objets if o.get("name")}
+    noms_objets=set(noms)
     for cmd in commandes:
         if cmd.get("famille") != "jeu": continue
         for cle in ("target","with","follow"):
             cible=cmd.get(cle)
             if cible and str(cible) not in noms_objets:
-                raise ErreurMo2D(1,"le nom "+str(cible)+" n'existe pas","vérifie target/with/follow et crée d'abord l'objet")
+                raise ErreurMo2D(cmd.get("_ligne",1),"le nom "+str(cible)+" n'existe pas","vérifie target/with/follow et crée d'abord l'objet")
     return objets + commandes
 
 def points_polygone_regulier(px, py, largeur, hauteur, nombre, angle=-math.pi / 2):
