@@ -1023,6 +1023,8 @@ def lire_fichier(nom_du_fichier):
         if cmd.get("famille") != "jeu": continue
         for cle in ("target","with","follow"):
             cible=cmd.get(cle)
+            if cle == "follow" and isinstance(cible, bool):
+                continue
             if cible and str(cible) not in noms_objets:
                 raise ErreurMo2D(cmd.get("_ligne",1),"le nom "+str(cible)+" n'existe pas","vérifie target/with/follow et crée d'abord l'objet")
     return objets + commandes
