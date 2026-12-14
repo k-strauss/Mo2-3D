@@ -1207,7 +1207,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                     try: arbre_expr = ast.parse(expression, mode="eval")
                     except SyntaxError: raise ErreurMo2D(numero, "expression invalide", "vérifie les calculs et les parenthèses")
                     for elem in ast.walk(arbre_expr):
-                        if isinstance(elem, ast.Name) and elem.id not in variables and elem.id not in ("true", "false"):
+                        if isinstance(elem, ast.Name) and elem.id not in variables and elem.id not in ("true", "false", "random"):
                             raise ErreurMo2D(numero, "la variable " + elem.id + " n'existe pas", "crée-la avant de l'utiliser")
                         if isinstance(elem, ast.BinOp) and not isinstance(elem.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
                             raise ErreurMo2D(numero, "opérateur de calcul interdit", "utilise +, -, * ou /")
