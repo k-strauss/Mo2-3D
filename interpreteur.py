@@ -578,31 +578,438 @@ def choisir_fichier():
     return None
 
 
+
+
+# ============================================================
+# V1.0.1 : analyse stricte, commentaires, controles et show
+# ============================================================
+
+class ErreurMo2D(Exception):
+    def __init__(self, ligne, explication, conseil="verifie cette instruction"):
+        super().__init__(explication)
+        self.ligne = int(ligne)
+        self.explication = str(explication)
+        self.conseil = str(conseil)
+
+
+def afficher_erreur_mo2d(erreur):
+    print("Erreur ligne {} : {}. Conseil : {}.".format(
+        erreur.ligne, erreur.explication, erreur.conseil
+    ))
+    print("Programme arrêté. Corrige l'erreur ligne {} dans mon_jeu.txt, puis relance le programme.".format(erreur.ligne))
+
+
+def retirer_commentaires(source):
+    """Retire // et /// hors des textes, sans modifier les numeros de ligne."""
+    lignes = source.splitlines()
+    resultat = []
+    bloc = False
+    ligne_ouverture = None
+    for numero, ligne in enumerate(lignes, 1):
+        sortie = []
+        i = 0
+        dans_texte = False
+        echappe = False
+        while i < len(ligne):
+            if bloc:
+                fin = ligne.find("///", i)
+                if fin < 0:
+                    i = len(ligne)
+                    break
+                bloc = False
+                i = fin + 3
+                continue
+            c = ligne[i]
+            if dans_texte:
+                sortie.append(c)
+                if echappe:
+                    echappe = False
+                elif c == "\\":
+                    echappe = True
+                elif c == '"':
+                    dans_texte = False
+                i += 1
+                continue
+            if c == '"':
+                dans_texte = True
+                sortie.append(c)
+                i += 1
+                continue
+            if ligne.startswith("///", i):
+                bloc = True
+                ligne_ouverture = numero
+                i += 3
+                continue
+            if ligne.startswith("//", i):
+                break
+            sortie.append(c)
+            i += 1
+        resultat.append("".join(sortie))
+    if bloc:
+        raise ErreurMo2D(ligne_ouverture or 1, "commentaire /// jamais fermé",
+                         "ajoute /// pour fermer le commentaire multilignes")
+    return resultat
+
+
+def _separer_instruction_controle(texte, numero):
+    """Lit les procédés d'un en-tête de contrôle."""
+    if ":" not in texte:
+        raise ErreurMo2D(numero, "il manque ':' dans le contrôle", "ecris par exemple if : condition=score>=10 {")
+    _, reste = texte.split(":", 1)
+    proc = {}
+    try:
+        morceaux = separer_procedes(reste.strip())
+    except ValueError as exc:
+        raise ErreurMo2D(numero, str(exc), "verifie les parentheses et les virgules")
+    for morceau in morceaux:
+        if "=" not in morceau:
+            raise ErreurMo2D(numero, "procédé invalide : " + morceau, "utilise nom=valeur")
+        nom, valeur = morceau.split("=", 1)
+        nom = nom.strip()
+        if nom in proc:
+            raise ErreurMo2D(numero, "procédé répété : " + nom, "supprime le doublon")
+        proc[nom] = valeur.strip()
+    return proc
+
+
+def analyser_structure(source):
+    """Construit un arbre de blocs en gardant les vrais numeros de ligne."""
+    nettoye = retirer_commentaires(source)
+    lignes = []
+    for numero, contenu in enumerate(nettoye, 1):
+        # Une fermeture et son else peuvent partager la meme ligne.
+        texte = contenu.strip()
+        if texte.startswith("}") and texte != "}":
+            reste = texte[1:].strip()
+            lignes.append((numero, "}"))
+            if reste:
+                lignes.append((numero, reste))
+        else:
+            lignes.append((numero, texte))
+
+    def bloc(index, attendre_fermeture=False):
+        noeuds = []
+        while index < len(lignes):
+            numero, texte = lignes[index]
+            if not texte or texte.startswith("#"):
+                index += 1
+                continue
+            if texte == "}":
+                if not attendre_fermeture:
+                    raise ErreurMo2D(numero, "accolade } sans bloc ouvert", "supprime cette accolade ou ouvre un bloc")
+                return noeuds, index + 1
+            if texte.startswith("else"):
+                raise ErreurMo2D(numero, "else sans if correspondant", "place else ou else if juste après le bloc if")
+            entete = re.match(r"^(if|while|for|repeat|every)\s*:\s*(.*?)\s*\{\s*$", texte)
+            if entete:
+                type_bloc, reste = entete.groups()
+                procedes = _separer_instruction_controle(type_bloc + " : " + reste, numero)
+                corps, suivant = bloc(index + 1, True)
+                branches = []
+                if type_bloc == "if":
+                    branches.append((procedes.get("condition"), corps, numero))
+                    index = suivant
+                    while index < len(lignes) and lignes[index][1].startswith("else"):
+                        n_else, t_else = lignes[index]
+                        m_else = re.match(r"^else\s+if\s*:\s*(.*?)\s*\{\s*$", t_else)
+                        m_final = re.match(r"^else\s*\{\s*$", t_else)
+                        if m_else:
+                            p_else = _separer_instruction_controle("if : " + m_else.group(1), n_else)
+                            c_else, index = bloc(index + 1, True)
+                            branches.append((p_else.get("condition"), c_else, n_else))
+                        elif m_final:
+                            c_else, index = bloc(index + 1, True)
+                            branches.append((None, c_else, n_else))
+                            break
+                        else:
+                            raise ErreurMo2D(n_else, "syntaxe else incorrecte", "utilise } else if : condition { ou } else {")
+                    noeuds.append({"type": "if", "branches": branches, "ligne": numero})
+                    continue
+                noeuds.append({"type": type_bloc, "procedes": procedes, "corps": corps, "ligne": numero})
+                index = suivant
+                continue
+            if "{" in texte or "}" in texte:
+                raise ErreurMo2D(numero, "accolade incorrecte", "ouvre un bloc avec { et ferme-le avec }")
+            if re.fullmatch(r"show\s*\(.*\)\s*;?", texte):
+                noeuds.append({"type": "show", "texte": texte, "ligne": numero})
+                index += 1
+                continue
+            if texte in ("break;", "continue;", "break", "continue"):
+                noeuds.append({"type": texte.rstrip(";"), "ligne": numero})
+                index += 1
+                continue
+            if not texte.endswith(";"):
+                raise ErreurMo2D(numero, "point-virgule manquant", "termine l'instruction par ;")
+            noeuds.append({"type": "instruction", "texte": texte, "ligne": numero})
+            index += 1
+        if attendre_fermeture:
+            numero = lignes[-1][0] if lignes else 1
+            raise ErreurMo2D(numero, "accolade } manquante", "ferme le bloc avec }")
+        return noeuds, index
+
+    arbre, fin = bloc(0, False)
+    return arbre
+
+
+def evaluer_condition_mo2d(expression, memoire, objets):
+    if expression is None or not str(expression).strip():
+        raise ValueError("condition manquante")
+    expression = str(expression).replace("||", " or ").replace("&&", " and ")
+    try:
+        arbre = ast.parse(expression, mode="eval")
+    except SyntaxError:
+        raise ValueError("condition invalide")
+    noms_objets = {o.get("name"): o for o in objets if o.get("name") and not o.get("detruit")}
+
+    def ev(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, (str, int, float, bool)):
+            return n.value
+        if isinstance(n, ast.Name):
+            if n.id in ("true", "True"): return True
+            if n.id in ("false", "False"): return False
+            if n.id not in memoire: raise ValueError("la variable " + n.id + " n'existe pas")
+            return memoire[n.id]
+        if isinstance(n, ast.BoolOp):
+            vals = [bool(ev(v)) for v in n.values]
+            return all(vals) if isinstance(n.op, ast.And) else any(vals)
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+            return not bool(ev(n.operand))
+        if isinstance(n, ast.Compare):
+            gauche = ev(n.left)
+            for op, droit_node in zip(n.ops, n.comparators):
+                droite = ev(droit_node)
+                if isinstance(op, ast.Eq): ok = gauche == droite
+                elif isinstance(op, ast.NotEq): ok = gauche != droite
+                elif isinstance(op, ast.Gt): ok = gauche > droite
+                elif isinstance(op, ast.GtE): ok = gauche >= droite
+                elif isinstance(op, ast.Lt): ok = gauche < droite
+                elif isinstance(op, ast.LtE): ok = gauche <= droite
+                else: raise ValueError("comparateur interdit")
+                if not ok: return False
+                gauche = droite
+            return True
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "touch" and len(n.args) == 2:
+            noms = [ev(a) for a in n.args]
+            a, b = (noms_objets.get(str(nom)) for nom in noms)
+            if a is None or b is None:
+                manquant = noms[0] if a is None else noms[1]
+                raise ValueError("le nom " + str(manquant) + " n'existe pas")
+            return rectangle_objet(a).colliderect(rectangle_objet(b))
+        raise ValueError("expression de condition interdite")
+    return bool(ev(arbre.body))
+
+
+class _BreakMo2D(Exception): pass
+class _ContinueMo2D(Exception): pass
+
+
+def _show_mo2d(texte, memoire):
+    m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", texte)
+    if not m:
+        raise ValueError("show attend un seul nom de variable sans guillemets ni $")
+    nom = m.group(1)
+    if nom not in memoire:
+        raise ValueError("la variable " + nom + " n'existe pas")
+    valeur = memoire[nom]
+    if isinstance(valeur, bool):
+        valeur = "true" if valeur else "false"
+    print("{} = {}".format(nom, valeur))
+
+
+def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime=False):
+    texte, ligne = noeud["texte"], noeud["ligne"]
+    try:
+        if "<<" in texte and ":" not in texte:
+            nom, valeur = analyser_affectation_variable(texte[:-1].strip(), memoire)
+            memoire[nom] = valeur
+            return
+        if texte.startswith("show"):
+            _show_mo2d(texte, memoire)
+            return
+        objet = analyser_ligne(texte)
+        if objet is None:
+            return
+        nom = objet.get("name")
+        if nom:
+            if nom in noms:
+                raise ValueError("nom déjà créé : {} (créé ligne {})".format(nom, noms[nom]))
+            noms[nom] = ligne
+        if objet.get("fonction") == "destroy":
+            cible_nom = str(objet.get("target"))
+            cible = next((o for o in objets if o.get("name") == cible_nom), None)
+            if cible is None:
+                raise ValueError("le nom " + cible_nom + " n'existe pas")
+            cible["visible"] = False
+            cible["detruit"] = True
+            objets.remove(cible)
+            noms.pop(cible_nom, None)
+            return
+        if objet.get("famille") == "plane" or objet.get("famille") == "solide":
+            objets.append(objet)
+        else:
+            commandes.append(objet)
+    except ErreurMo2D:
+        raise
+    except Exception as exc:
+        raise ErreurMo2D(ligne, str(exc), "corrige cette instruction avant de relancer")
+
+
+def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, profondeur=0):
+    if profondeur > 100:
+        raise ErreurMo2D(1, "imbrication de blocs trop profonde", "simplifie les blocs imbriqués")
+    for noeud in noeuds:
+        typ, ligne = noeud["type"], noeud["ligne"]
+        try:
+            if typ == "instruction" or typ == "show":
+                _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime)
+            elif typ == "break":
+                raise _BreakMo2D()
+            elif typ == "continue":
+                raise _ContinueMo2D()
+            elif typ == "if":
+                if runtime:
+                    noeud.setdefault("_derniere_execution", -1)
+                    branches = noeud["branches"]
+                    for condition, corps, n in branches:
+                        if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, True, profondeur+1)
+                            break
+                else:
+                    for condition, corps, n in noeud["branches"]:
+                        if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, False, profondeur+1)
+                            break
+            elif typ == "every":
+                if not runtime:
+                    commandes.append({"fonction": "_every", "famille": "controle",
+                                      "secondes": float(noeud["procedes"].get("seconds", 1)),
+                                      "corps": noeud["corps"], "ligne": ligne, "_dernier": 0})
+            elif typ in ("while", "repeat", "for"):
+                if runtime:
+                    continue
+                p = noeud["procedes"]
+                if typ == "repeat":
+                    fois = int(p.get("times", p.get("count", 0)))
+                    if fois < 0: raise ValueError("repeat exige un nombre positif")
+                    if fois > 10000: raise ValueError("repeat dépasse 10000 tours")
+                    for _ in range(fois):
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        except _ContinueMo2D: continue
+                        except _BreakMo2D: break
+                elif typ == "while":
+                    tours = 0
+                    while evaluer_condition_mo2d(p.get("condition"), memoire, objets):
+                        tours += 1
+                        if tours > 10000: raise ValueError("while dépasse 10000 tours")
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        except _ContinueMo2D: continue
+                        except _BreakMo2D: break
+                else:
+                    variable = p.get("name", p.get("variable", "i"))
+                    depart = int(p.get("from", p.get("start", 0)))
+                    fin = int(p.get("to", p.get("end", 0)))
+                    pas = int(p.get("step", 1))
+                    if pas == 0: raise ValueError("for step ne peut pas être zéro")
+                    total = len(range(depart, fin, pas))
+                    if total > 10000: raise ValueError("for dépasse 10000 tours")
+                    base = dict(memoire)
+                    for valeur in range(depart, fin, pas):
+                        memoire[variable] = valeur
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1)
+                        except _ContinueMo2D: continue
+                        except _BreakMo2D: break
+                    memoire.clear(); memoire.update(base)
+        except (_BreakMo2D, _ContinueMo2D):
+            raise
+        except ErreurMo2D:
+            raise
+        except Exception as exc:
+            raise ErreurMo2D(ligne, str(exc), "corrige le contrôle ou sa condition")
+
+
+def executer_controles(controles, objets, commandes, memoire, noms, frame):
+    maintenant = pygame.time.get_ticks() / 1000.0
+    for controle in controles:
+        ligne = controle.get("ligne", 1)
+        try:
+            if controle["fonction"] == "_if":
+                _executer_noeuds(controle["branches"], objets, commandes, memoire, noms, True)
+            elif controle["fonction"] == "_every":
+                intervalle = float(controle.get("secondes", 1))
+                if intervalle <= 0:
+                    raise ValueError("every seconds doit être supérieur à zéro")
+                if maintenant - controle.get("_dernier", 0) >= intervalle:
+                    controle["_dernier"] = maintenant
+                    _executer_noeuds(controle.get("corps", []), objets, commandes, memoire, noms, True)
+        except ErreurMo2D:
+            raise
+        except Exception as exc:
+            raise ErreurMo2D(ligne, str(exc), "corrige le bloc de contrôle")
+
+
+
+
 def lire_fichier(nom_du_fichier):
-    """Lit et analyse le fichier choisi, situe dans le dossier du programme.
-
-    On peut transmettre un nom simple (ex. 'niveau1.txt') ou un chemin complet.
-    Cette fonction est independante de la fenetre de selection.
-    """
-    chemin = nom_du_fichier
-    if not os.path.isabs(chemin):
-        chemin = os.path.join(DOSSIER, chemin)
-
     global MEMOIRE_INITIALE
+    chemin = nom_du_fichier if os.path.isabs(nom_du_fichier) else os.path.join(DOSSIER, nom_du_fichier)
+    if not os.path.isfile(chemin):
+        raise ErreurMo2D(1, "mon_jeu.txt introuvable", "place mon_jeu.txt à côté de Mo2-3D.exe")
+    try:
+        with open(chemin, "r", encoding="utf-8-sig") as fichier:
+            source = fichier.read()
+    except OSError as exc:
+        raise ErreurMo2D(1, "impossible de lire mon_jeu.txt : " + str(exc), "vérifie le fichier et ses permissions")
     MEMOIRE_INITIALE = {"score": 0, "life": 3, "timer": 60}
-    objets = []
-    with open(chemin, "r", encoding="utf-8") as fichier:
-        for numero, ligne in enumerate(fichier, start=1):
-            try:
-                objet = analyser_ligne(ligne)
-                if objet is not None:
-                    objets.append(objet)
-            except ValueError as erreur:
-                print("Erreur dans {} ligne {} : {}".format(
-                    os.path.basename(chemin), numero, erreur
-                ))
-    return objets
-
+    objets, commandes = [], []
+    noms = {}
+    arbre = analyser_structure(source)
+    # Les if sont conservés pour être évalués pendant la partie.
+    def preparer(noeuds):
+        resultat = []
+        for n in noeuds:
+            if n["type"] == "if":
+                branches = []
+                for condition, corps, no in n["branches"]:
+                    branches.append((condition, preparer(corps), no))
+                resultat.append({"type":"instruction","texte":"__CONTROLE_IF__","ligne":n["ligne"],
+                                 "_controle":{"fonction":"_if","branches":branches,"ligne":n["ligne"]}})
+            else:
+                copie = dict(n)
+                if "corps" in copie: copie["corps"] = preparer(copie["corps"])
+                resultat.append(copie)
+        return resultat
+    arbre = preparer(arbre)
+    # Exécuter les instructions de préparation et collecter les blocs every.
+    def executer_prepare(noeuds):
+        for n in noeuds:
+            if n.get("_controle"):
+                commandes.append(n["_controle"])
+            elif n["type"] == "every":
+                p=n["procedes"]
+                try: intervalle=float(p.get("seconds",1))
+                except Exception: intervalle=0
+                if intervalle <= 0:
+                    raise ErreurMo2D(n["ligne"],"every seconds doit être supérieur à zéro","utilise un nombre positif")
+                commandes.append({"fonction":"_every","famille":"controle","secondes":intervalle,
+                                  "corps":n["corps"],"ligne":n["ligne"],"_dernier":0})
+            else:
+                # while/for/repeat sont exécutés pendant la préparation.
+                _executer_noeuds([n], objets, commandes, MEMOIRE_INITIALE, noms, False)
+    try:
+        executer_prepare(arbre)
+    except ErreurMo2D:
+        raise
+    except Exception as exc:
+        raise ErreurMo2D(1,str(exc),"corrige le programme")
+    # Vérifier les références statiques aux objets après lecture complète.
+    noms_objets={o.get("name") for o in objets if o.get("name")}
+    for cmd in commandes:
+        if cmd.get("famille") != "jeu": continue
+        for cle in ("target","with","follow"):
+            cible=cmd.get(cle)
+            if cible and str(cible) not in noms_objets:
+                raise ErreurMo2D(1,"le nom "+str(cible)+" n'existe pas","vérifie target/with/follow et crée d'abord l'objet")
+    return objets + commandes
 
 def points_polygone_regulier(px, py, largeur, hauteur, nombre, angle=-math.pi / 2):
     return [
@@ -1278,29 +1685,24 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
 
 def main():
     global LARGEUR, HAUTEUR, FPS
-    creer_fichier_exemple_si_absent()
+    print("Mo2-3D V1.0.1")
     try:
         objets_et_commandes = lire_fichier("mon_jeu.txt")
-    except OSError as erreur:
-        print("Impossible de lire mon_jeu.txt :", erreur)
+    except ErreurMo2D as erreur:
+        afficher_erreur_mo2d(erreur)
+        return
+    except Exception as erreur:
+        afficher_erreur_mo2d(ErreurMo2D(1, str(erreur), "vérifie mon_jeu.txt"))
         return
     objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide")]
     commandes=[o for o in objets_et_commandes if o.get("famille")=="jeu"]
+    controles=[o for o in objets_et_commandes if o.get("famille")=="controle"]
     variables = dict(MEMOIRE_INITIALE)
     variables.setdefault("score", 0)
     variables.setdefault("life", 3)
     variables.setdefault("timer", 60)
+    noms={o.get("name"):0 for o in objets if o.get("name")}
     actualiser_procedes_dynamiques(commandes, objets, variables)
-    noms_vus=set()
-    objets_valides=[]
-    for objet in objets:
-        nom=objet.get("name")
-        if nom and nom in noms_vus:
-            print("Erreur : name deja utilise :", nom, "- figure ignoree.")
-            continue
-        if nom: noms_vus.add(nom)
-        objets_valides.append(objet)
-    objets=objets_valides
     fenetre_cfg=next((c for c in commandes if c["fonction"]=="window"),{})
     jeu_cfg=next((c for c in commandes if c["fonction"]=="game"),{})
     LARGEUR=max(160,int(fenetre_cfg.get("x",800)))
@@ -1311,7 +1713,7 @@ def main():
     except pygame.error: pass
     flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
-    pygame.display.set_caption(str(fenetre_cfg.get("title","Mon_Jeu")))
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.1")))
     horloge=pygame.time.Clock()
     sons={}
     for declaration in commandes:
@@ -1326,64 +1728,76 @@ def main():
                         except pygame.error: pass
                         break
     etat={"demarre":True,"restart":False,"quitter":False,"fin":None,"declenche":{}}
-    touches=set(); frame=0; temps_timer=0
+    touches=set(); frame=0
     for cmd in commandes:
         if cmd["fonction"]=="music": jouer_son(cmd.get("file"),sons,cmd.get("volume",50),cmd.get("loop",True))
     en_cours=True
-    while en_cours:
-        dt=horloge.tick(FPS)
-        frame+=1
-        for evenement in pygame.event.get():
-            if evenement.type==pygame.QUIT: en_cours=False
-            elif evenement.type==pygame.KEYDOWN:
-                touches.add(evenement.key)
-                correspondance_touches={"space":pygame.K_SPACE,"enter":pygame.K_RETURN,
-                    "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
-                    "a":pygame.K_a,"w":pygame.K_w,"s":pygame.K_s,"d":pygame.K_d}
-                for saut in commandes:
-                    if saut["fonction"]=="jump" and evenement.key==correspondance_touches.get(saut.get("key","space")):
-                        cible_saut=trouver_objet(objets,saut.get("target"))
-                        if cible_saut and cible_saut.get("vitesse_saut") is None:
-                            cible_saut["vitesse_saut"]=-float(saut.get("power",10))
-                for cmd in commandes:
-                    touche=cmd.get("key")
-                    groupes={"arrows":{pygame.K_LEFT,pygame.K_RIGHT,pygame.K_UP,pygame.K_DOWN},
-                             "wasd":{pygame.K_w,pygame.K_a,pygame.K_s,pygame.K_d}}
-                    correspond=correspondance_touches.get(touche)
-                    correspondance=evenement.key in correspond if isinstance(correspond,set) else evenement.key==correspond
-                    if cmd["fonction"]=="ifKey" and (correspondance or evenement.key in groupes.get(touche,set())):
-                        cible=trouver_objet(objets,cmd.get("target"))
-                        appliquer_action(cmd.get("action"),cible,objets,etat)
-                        jouer_son(cmd.get("sound"),sons)
-            elif evenement.type==pygame.KEYUP:
-                touches.discard(evenement.key)
-            elif evenement.type==pygame.MOUSEBUTTONDOWN:
-                for cmd in commandes:
-                    if cmd["fonction"] in ("click","ifClick"):
-                        cible=trouver_objet(objets,cmd.get("target"))
-                        bouton=next((b for b in commandes if b["fonction"]=="button" and b.get("name")==cmd.get("target")),None)
-                        zone=rectangle_objet(cible) if cible else (pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"])) if bouton else None)
-                        if zone and zone.collidepoint(evenement.pos):
-                            appliquer_action(cmd.get("action","start"),cible,objets,etat)
+    try:
+        while en_cours:
+            dt=horloge.tick(FPS)
+            frame+=1
+            for evenement in pygame.event.get():
+                if evenement.type==pygame.QUIT: en_cours=False
+                elif evenement.type==pygame.KEYDOWN:
+                    touches.add(evenement.key)
+                    correspondance_touches={"space":pygame.K_SPACE,"enter":pygame.K_RETURN,
+                        "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
+                        "a":pygame.K_a,"w":pygame.K_w,"s":pygame.K_s,"d":pygame.K_d}
+                    for saut in commandes:
+                        if saut["fonction"]=="jump" and evenement.key==correspondance_touches.get(saut.get("key","space")):
+                            cible_saut=trouver_objet(objets,saut.get("target"))
+                            if cible_saut and cible_saut.get("vitesse_saut") is None:
+                                cible_saut["vitesse_saut"]=-float(saut.get("power",10))
+                    for cmd in commandes:
+                        touche=cmd.get("key")
+                        groupes={"arrows":{pygame.K_LEFT,pygame.K_RIGHT,pygame.K_UP,pygame.K_DOWN},
+                                 "wasd":{pygame.K_w,pygame.K_a,pygame.K_s,pygame.K_d}}
+                        correspond=correspondance_touches.get(touche)
+                        correspondance=evenement.key in correspond if isinstance(correspond,set) else evenement.key==correspond
+                        if cmd["fonction"]=="ifKey" and (correspondance or evenement.key in groupes.get(touche,set())):
+                            cible=trouver_objet(objets,cmd.get("target"))
+                            appliquer_action(cmd.get("action"),cible,objets,etat)
                             jouer_son(cmd.get("sound"),sons)
-        souris=pygame.mouse.get_pos()
-        actualiser_procedes_dynamiques(commandes, objets, variables)
-        mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
-        if etat["restart"]:
-            for obj in objets:
-                obj["visible"]=True
-            etat["restart"]=False; etat["fin"]=None
-            variables["score"] = 0
-        if etat["quitter"]: en_cours=False
-        dessiner_scene(fenetre,objets,commandes,variables,frame)
-        if etat["fin"]:
-            police=pygame.font.SysFont(None,48)
-            message="VICTOIRE" if etat["fin"]=="win" else "GAME OVER"
-            image=police.render(message,True,(255,255,255))
-            fenetre.blit(image,image.get_rect(center=(LARGEUR//2,HAUTEUR//2)))
-        pygame.display.flip()
-    pygame.quit()
+                elif evenement.type==pygame.KEYUP:
+                    touches.discard(evenement.key)
+                elif evenement.type==pygame.MOUSEBUTTONDOWN:
+                    for cmd in commandes:
+                        if cmd["fonction"] in ("click","ifClick"):
+                            cible=trouver_objet(objets,cmd.get("target"))
+                            bouton=next((b for b in commandes if b["fonction"]=="button" and b.get("name")==cmd.get("target")),None)
+                            zone=rectangle_objet(cible) if cible else (pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"])) if bouton else None)
+                            if zone and zone.collidepoint(evenement.pos):
+                                appliquer_action(cmd.get("action","start"),cible,objets,etat)
+                                jouer_son(cmd.get("sound"),sons)
+            souris=pygame.mouse.get_pos()
+            actualiser_procedes_dynamiques(commandes, objets, variables)
+            mettre_a_jour(objets,commandes,variables,etat,touches,souris,dt,sons,frame)
+            try:
+                executer_controles(controles, objets, commandes, variables, noms, frame)
+            except ErreurMo2D as erreur:
+                afficher_erreur_mo2d(erreur)
+                break
+            if etat["restart"]:
+                for obj in objets:
+                    obj["visible"]=True
+                etat["restart"]=False; etat["fin"]=None
+                variables["score"] = 0
+            if etat["quitter"]: en_cours=False
+            dessiner_scene(fenetre,objets,commandes,variables,frame)
+            if etat["fin"]:
+                police=pygame.font.SysFont(None,48)
+                message="VICTOIRE" if etat["fin"]=="win" else "GAME OVER"
+                image=police.render(message,True,(255,255,255))
+                fenetre.blit(image,image.get_rect(center=(LARGEUR//2,HAUTEUR//2)))
+            pygame.display.flip()
+    except Exception as erreur:
+        afficher_erreur_mo2d(ErreurMo2D(1, str(erreur), "vérifie les procédés et les objets de mon_jeu.txt"))
+    finally:
+        pygame.quit()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as erreur:
+        afficher_erreur_mo2d(ErreurMo2D(1, str(erreur), "corrige mon_jeu.txt"))
