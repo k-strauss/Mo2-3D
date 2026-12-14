@@ -1,6 +1,7 @@
 import os
 import sys
 import re
+import ast
 import math
 import pygame
 
@@ -164,47 +165,99 @@ def creer_fichier_exemple_si_absent():
 MEMOIRE_INITIALE = {}
 ERREURS_VARIABLES_AFFICHEES = set()
 
+def convertir_en_texte_langage(valeur):
+    """Convertit une valeur en texte uniquement pendant une concatenation."""
+    if isinstance(valeur, bool):
+        return "true" if valeur else "false"
+    if isinstance(valeur, (int, float)):
+        return str(valeur)
+    if isinstance(valeur, str):
+        return valeur
+    raise ValueError("type de valeur interdit dans une addition de texte")
+
+
+def evaluer_expression_variable(expression, memoire):
+    """Evalue une expression avec nombres, textes, booleens et parentheses."""
+    try:
+        arbre = ast.parse(expression, mode="eval")
+    except SyntaxError:
+        raise ValueError("expression invalide")
+
+    def evaluer(noeud):
+        if isinstance(noeud, ast.Constant):
+            valeur = noeud.value
+            if isinstance(valeur, (str, bool, int, float)):
+                return valeur
+            raise ValueError("seuls les nombres, textes et booleens sont autorises")
+
+        if isinstance(noeud, ast.Name):
+            if noeud.id == "true":
+                return True
+            if noeud.id == "false":
+                return False
+            if noeud.id not in memoire:
+                raise ValueError("la variable " + noeud.id + " n'existe pas")
+            valeur = memoire[noeud.id]
+            if isinstance(valeur, (str, bool, int, float)):
+                return valeur
+            raise ValueError("type de variable interdit")
+
+        if isinstance(noeud, ast.UnaryOp) and isinstance(noeud.op, (ast.UAdd, ast.USub)):
+            valeur = evaluer(noeud.operand)
+            if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
+                raise ValueError("un signe + ou - devant une valeur exige un nombre")
+            return +valeur if isinstance(noeud.op, ast.UAdd) else -valeur
+
+        if isinstance(noeud, ast.BinOp):
+            gauche = evaluer(noeud.left)
+            droite = evaluer(noeud.right)
+
+            if isinstance(noeud.op, ast.Add):
+                if isinstance(gauche, str) or isinstance(droite, str):
+                    return convertir_en_texte_langage(gauche) + convertir_en_texte_langage(droite)
+                if (isinstance(gauche, bool) or isinstance(droite, bool)
+                        or not isinstance(gauche, (int, float))
+                        or not isinstance(droite, (int, float))):
+                    raise ValueError("l'addition numerique exige deux nombres")
+                return gauche + droite
+
+            if isinstance(gauche, str) or isinstance(droite, str):
+                raise ValueError("on peut seulement additionner du texte avec +, pas -, *, /.")
+            if (isinstance(gauche, bool) or isinstance(droite, bool)
+                    or not isinstance(gauche, (int, float))
+                    or not isinstance(droite, (int, float))):
+                raise ValueError("les operations -, * et / exigent deux nombres")
+
+            if isinstance(noeud.op, ast.Sub):
+                return gauche - droite
+            if isinstance(noeud.op, ast.Mult):
+                return gauche * droite
+            if isinstance(noeud.op, ast.Div):
+                if droite == 0:
+                    raise ValueError("division par zero interdite")
+                return gauche / droite
+            raise ValueError("operateur de calcul interdit")
+
+        raise ValueError("expression invalide : seuls les nombres, textes, variables et operateurs + - * / sont autorises")
+
+    return evaluer(arbre.body)
+
+
 def analyser_affectation_variable(instruction, memoire):
     if instruction.count("<<") != 1:
         raise ValueError("une affectation doit contenir un seul <<")
     nom, expression = [p.strip() for p in instruction.split("<<", 1)]
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom):
         raise ValueError("nom de variable invalide : utilise des lettres sans espace ni accent")
+    if not expression:
+        raise ValueError("valeur manquante apres <<")
     if "'" in expression:
         raise ValueError("guillemets simples interdits. Utilise des guillemets doubles.")
-    if expression.startswith('"'):
-        if len(expression) < 2 or not expression.endswith('"'):
-            raise ValueError("texte invalide : ferme les guillemets doubles")
-        return nom, expression[1:-1]
-    if expression in ("true", "false"):
-        return nom, expression == "true"
     if "," in expression:
-        raise ValueError("un nombre decimal s'ecrit avec un point, par exemple 2.5")
-    if re.fullmatch(r"-?(?:\d+(?:\.\d*)?|\.\d+)", expression):
-        return nom, float(expression) if "." in expression else int(expression)
-    if not re.fullmatch(r"[A-Za-z0-9_+*/().\s-]+", expression):
-        raise ValueError("valeur interdite : nombre, texte entre guillemets doubles, ou true/false attendu")
-    noms = set(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\b", expression))
-    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", expression):
-        raise ValueError(expression + " sans guillemets n'est ni un nombre, ni true/false. Pour un texte, utilise des guillemets doubles.")
-    if not noms and not re.search(r"[+*/]", expression):
-        raise ValueError(expression + " n'est pas une valeur autorisee")
-    resultat = expression
-    for variable in sorted(noms, key=len, reverse=True):
-        if variable not in memoire:
-            raise ValueError("la variable " + variable + " n'existe pas")
-        valeur = memoire[variable]
-        if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
-            raise ValueError("les calculs acceptent uniquement des nombres")
-        resultat = re.sub(r"\b" + re.escape(variable) + r"\b", str(valeur), resultat)
-    try:
-        valeur = eval(resultat, {"__builtins__": {}}, {})
-    except ZeroDivisionError:
-        raise ValueError("division par zero interdite")
-    except Exception:
-        raise ValueError("calcul numerique invalide")
-    if isinstance(valeur, bool) or not isinstance(valeur, (int, float)):
-        raise ValueError("le resultat doit etre un nombre")
+        raise ValueError("une valeur decimale s'ecrit avec un point, par exemple 2.5")
+    valeur = evaluer_expression_variable(expression, memoire)
+    if not isinstance(valeur, (str, bool, int, float)):
+        raise ValueError("seuls les nombres, textes et booleens sont autorises")
     return nom, valeur
 
 def resoudre_variable_procede(valeur, memoire, procede):
