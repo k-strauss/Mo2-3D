@@ -4,7 +4,7 @@
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation. Elle ajoute les fonctions d'appel personnalisées avec `return`, les listes avec ajout/suppression, `random(min, max)`, les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
 ## Démarrer avec le jeu Windows
 
