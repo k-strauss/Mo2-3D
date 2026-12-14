@@ -985,6 +985,10 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
             if n["type"] == "instruction":
                 m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*<<", n["texte"])
                 if m: variables.add(m.group(1))
+            if n["type"] == "for":
+                motif = str(n["procedes"].get("name", ""))
+                trouve = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*)$", motif)
+                variables.add(n["procedes"].get("variable", trouve.group(1) if trouve else "i"))
             if n["type"] == "if":
                 for condition, corps, numero in n["branches"]:
                     collecter_variables(corps)
