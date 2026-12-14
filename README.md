@@ -1,6 +1,64 @@
 # Mo2-3D
 
+**Version V1.0.1**
+
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
+
+La V1.0.1 conserve les 14 familles, les figures 2D/3D, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+
+## Démarrer avec le jeu Windows
+
+1. Téléchargez et extrayez l'archive `Mo2-3D-Windows` depuis GitHub Actions.
+2. Gardez `Mo2-3D.exe` et `mon_jeu.txt` dans le même dossier.
+3. Ouvrez `mon_jeu.txt` avec le Bloc-notes.
+4. Écrivez ou modifiez les instructions Mo2-3D.
+5. Enregistrez le fichier, puis lancez `Mo2-3D.exe`.
+
+Python et Pygame sont intégrés dans l'exécutable par PyInstaller. Il n'est pas nécessaire de les installer sur le PC qui exécute le jeu. Si `mon_jeu.txt` est absent, l'interpréteur le crée avec un exemple complet.
+
+La V1.0.1 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
+
+## Grammaire du langage
+
+Chaque instruction occupe une ligne et suit cette forme :
+
+```text
+fonction : procede1=valeur, procede2=valeur;
+```
+
+- Le nom de la fonction est avant les deux-points `: `.
+- Les procédés sont séparés par des virgules.
+- Chaque procédé utilise `nom=valeur`.
+- Les variables utilisent leur syntaxe séparée `nom << valeur;`.
+- Chaque instruction se termine par un point-virgule `;`.
+- Les lignes vides et les espaces inutiles sont ignorés.
+- `// commentaire` ignore le reste de la ligne, même après un `;`.
+- `/// ... ///` ignore un bloc de plusieurs lignes. Les accolades à l'intérieur sont ignorées.
+- Les marqueurs de commentaire dans un texte entre guillemets doubles restent du texte : `message << "https://exemple.com";`.
+- Les lignes commençant par `#` restent acceptées comme commentaires historiques.
+- Les valeurs booléennes s'écrivent `true` et `false`.
+
+## Commentaires et console
+
+```text
+score << 0; // score de départ
+///
+Tout ce bloc est ignoré.
+Même les accolades { }.
+///
+message << "https://exemple.com"; // l'URL reste du texte
+show(score)
+show(message);
+```
+
+- `show(score)` et `show(score);` affichent `score = 0` dans la console.
+- `show` accepte un seul nom de variable, sans guillemets et sans `# Mo2-3D
+
+**Version V1.0.1**
+
+Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
+
+La V1.0.1 conserve les 14 familles, les figures 2D/3D, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
 ## Démarrer avec le jeu Windows
 
@@ -27,8 +85,78 @@ fonction : procede1=valeur, procede2=valeur;
 - Chaque procédé utilise `nom=valeur`.
 - Les variables utilisent leur syntaxe séparée `nom << valeur;`.
 - Chaque instruction se termine par un point-virgule `;`.
-- Les lignes vides et les commentaires qui commencent par `#` sont ignorés.
+- Les lignes vides et les espaces inutiles sont ignorés.
+- `// commentaire` ignore le reste de la ligne, même après un `;`.
+- `/// ... ///` ignore un bloc de plusieurs lignes. Les accolades à l'intérieur sont ignorées.
+- Les marqueurs de commentaire dans un texte entre guillemets doubles restent du texte : `message << "https://exemple.com";`.
+- Les lignes commençant par `#` restent acceptées comme commentaires historiques.
 - Les valeurs booléennes s'écrivent `true` et `false`.
+
+.
+- `show("score")` et `show($score)` sont des erreurs.
+- Pour afficher du texte dans le jeu, utilise la fonction `text` avec `content=$message`.
+
+## Structures de contrôle
+
+Les blocs utilisent des accolades. Les instructions à l'intérieur gardent leur point-virgule.
+
+```text
+if : condition=score>=100 {
+    message << "Bravo";
+} else if : condition=life==0 || timer==0 {
+    message << "Game Over";
+} else {
+    message << "Continue";
+}
+
+while : condition=score<10 {
+    score << score + 1;
+}
+
+repeat : times=3 {
+    score << score + 1;
+}
+
+for : name=etoile$i, from=0, to=5, step=1 {
+    star : px=100, py=100, x=30, y=30, name=etoile$i;
+}
+
+every : seconds=1 {
+    timer << timer - 1;
+}
+
+break;
+continue;
+```
+
+- `if`, `else if` et `else` choisissent un bloc selon une condition.
+- Les conditions acceptent les comparaisons `==`, `!=`, `>`, `>=`, `<`, `<=`, ainsi que `&&` et `||`.
+- `touch(nom1,nom2)` teste le contact entre deux objets nommés.
+- `while` répète tant que la condition est vraie.
+- `repeat : times=3` répète un nombre fixe de fois.
+- `for : name=etoile$i, from=0, to=5, step=1` utilise une borne finale exclusive : les valeurs sont 0 à 4. Le suffixe `$i` dans un nom est remplacé par la valeur de l'itération.
+- `every : seconds=1` exécute son bloc à l'intervalle indiqué pendant le jeu.
+- `break` quitte la boucle en cours ; `continue` passe à l'itération suivante. Ils doivent être placés dans une boucle.
+- `while`, `for` et `repeat` sont limités à 10 000 tours par exécution de boucle.
+
+## Noms des objets
+
+Chaque procédé `name=` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par `for` sont vérifiés après remplacement du suffixe, par exemple `etoile0`, `etoile1`, etc.
+
+`destroy : target=etoile1;` détruit l'objet et libère son nom. Une action `hide` masque l'objet sans libérer son nom. Toute référence à un nom qui n'existe pas est une erreur bloquante.
+
+## Erreurs et arrêt immédiat
+
+La V1.0.1 s'arrête dès la première erreur : le reste du fichier n'est pas exécuté et le jeu ne démarre pas si l'erreur est détectée pendant l'analyse.
+
+Format affiché dans la console :
+
+```text
+Erreur ligne X : explication claire. Conseil pour corriger.
+Programme arrêté. Corrige l'erreur ligne X dans mon_jeu.txt, puis relance le programme.
+```
+
+Le numéro de ligne correspond à la vraie ligne de `mon_jeu.txt`, y compris les lignes vides et les commentaires. Cela concerne notamment les variables inexistantes, les divisions par zéro, les opérations interdites sur le texte, les noms en double ou inconnus, les fonctions/procédés inconnus, les points-virgules manquants, les accolades incorrectes, les commentaires `///` non fermés et les boucles qui dépassent 10 000 tours. Une erreur Python interne ne doit pas être présentée comme un traceback à l'utilisateur.
 
 ## Position et dimensions
 
@@ -246,7 +374,7 @@ square : px=100+$score, py=100, x=50, y=50, color=red;
 
 Les références `$variable` sont relues pendant la partie afin que les procédés et les textes suivent les changements de mémoire. Les nombres peuvent alimenter les procédés numériques ; un texte peut notamment être utilisé dans `color` ou `content`.
 
-`score`, `life` et `timer` sont des variables normales. Si elles ne sont pas déclarées, elles sont créées par défaut à 0, 3 et 60. `timer` diminue automatiquement d'une unité par seconde. Les événements `ifTouch` peuvent modifier le score et les vies avec `score=...` et `life=...`.
+`score`, `life` et `timer` sont des variables normales. Si elles ne sont pas déclarées, elles sont créées par défaut à 0, 3 et 60. Le timer est modifié par ton code, par exemple avec `every : seconds=1 { timer << timer - 1; }`. Les événements `ifTouch` peuvent modifier le score et les vies avec `score=...` et `life=...`.
 
 L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 
@@ -269,7 +397,7 @@ L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 
 ## Valeurs par défaut et erreurs
 
-Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). Les procédés propres à l'autre famille sont ignorés pour les figures. Une ligne invalide affiche une erreur dans la console et les autres lignes continuent à être lues.
+Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). La V1.0.1 vérifie les noms et les procédés inconnus. À la première erreur, l'exécution s'arrête : aucune instruction suivante n'est exécutée et le jeu ne démarre pas si l'erreur est détectée avant son lancement. Le message indique le vrai numéro de ligne dans `mon_jeu.txt`.
 
 ## Fichiers du dépôt
 
