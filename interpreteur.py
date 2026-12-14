@@ -438,8 +438,10 @@ def analyser_ligne(ligne):
     if fonction in FONCTIONS_FORMES:
         est_solide = fonction in FONCTIONS_SOLIDES
         obligatoires = ("px", "py", "pz", "x", "y", "z") if est_solide else ("px", "py", "x", "y")
-        if not est_solide and ("z" in procedes or "pz" in procedes):
-            raise ValueError("une figure plane ne peut pas utiliser z ou pz")
+        if not est_solide and "z" in procedes:
+            raise ValueError("le procédé z n'est pas possible dans cette famille")
+        if not est_solide and "pz" in procedes:
+            raise ValueError("le procédé pz n'est pas possible dans cette famille")
         valeurs = {}
         for nom in obligatoires:
             if nom not in procedes:
@@ -467,11 +469,7 @@ def analyser_ligne(ligne):
         autorises = communs | (procedes_plan if not est_solide else procedes_solides)
         for nom in procedes:
             if nom not in obligatoires and nom not in autorises:
-                if nom in procedes_plan and est_solide:
-                    raise ValueError("le procede " + nom + " est reserve aux figures planes")
-                if nom in procedes_solides and not est_solide:
-                    raise ValueError("le procede " + nom + " est reserve aux figures solides")
-                raise ValueError("procede non autorise pour une figure " + ("solide" if est_solide else "plane") + " : " + nom)
+                raise ValueError("le procédé " + nom + " n'est pas possible dans cette famille")
         for nom, val in procedes.items():
             if nom in obligatoires:
                 continue
