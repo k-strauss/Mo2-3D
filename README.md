@@ -18,6 +18,16 @@ Python et Pygame sont intégrés dans l'exécutable par PyInstaller. Il n'est pa
 
 La V1.0.1 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
 
+## Lancer depuis Python
+
+Sur un ordinateur avec Python 3.12 installé :
+
+1. Ouvre un terminal dans le dossier contenant `interpreteur.py`, `mon_jeu.txt` et `requirements.txt`.
+2. Installe Pygame avec `python -m pip install -r requirements.txt` (ou `python3 -m pip install -r requirements.txt`).
+3. Lance `python interpreteur.py`.
+
+L'interpréteur lit automatiquement le fichier `mon_jeu.txt` placé dans le même dossier. Si ce fichier manque, il affiche une erreur et s'arrête.
+
 ## Grammaire du langage
 
 Chaque instruction occupe une ligne et suit cette forme :
