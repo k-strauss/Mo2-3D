@@ -6,7 +6,7 @@ import math
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR V1
+# Mo2-3D - INTERPRETEUR V1.0.1
 #
 # FONCTIONS PLANES (2D) : px, py = position ; x, y = dimensions.
 # FONCTIONS SOLIDES (3D) : px, py, pz = position ;
