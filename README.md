@@ -4,7 +4,7 @@
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.1 conserve les 14 familles, les figures 2D/3D, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+La V1.0.1 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
 ## Démarrer avec le jeu Windows
 
@@ -122,7 +122,7 @@ La V1.0.1 s'arrête dès la première erreur : le reste du fichier n'est pas ex�
 Format affiché dans la console :
 
 ```text
-Erreur ligne X : explication claire. Conseil pour corriger.
+Erreur ligne X : explication.
 Programme arrêté. Corrige l'erreur ligne X dans mon_jeu.txt, puis relance le programme.
 ```
 
@@ -144,13 +144,19 @@ Le numéro de ligne correspond à la vraie ligne de `mon_jeu.txt`, y compris les
 
 La 3D de la V1 est une projection dessinée avec Pygame, qui reste une bibliothèque 2D. Ce n'est pas un moteur 3D matériel.
 
+## Les deux familles de fonctions à figure
+
+Une famille est définie par les procédés que ses fonctions acceptent et par leurs règles communes, pas par le thème ou le rôle des fonctions. Toutes les fonctions d'une même famille acceptent le même ensemble de procédés, avec les mêmes règles. Il existe exactement deux familles de fonctions à figure : les figures planes et les figures solides. Les autres instructions (fenêtre, interface, mouvement, physique, événements, animations, etc.) sont des **commandes du langage** ; elles ne constituent pas des familles de fonctions à figure.
+
+Les procédés obligatoires peuvent être écrits dans n'importe quel ordre. Les procédés facultatifs peuvent aussi être placés dans n'importe quel ordre parmi les procédés obligatoires.
+
 ## Famille 1 — Figures planes
 
 Fonctions : `square`, `rectangle`, `circle`, `oval`, `triangle`, `diamond`, `pentagon`, `hexagon`, `octagon`, `trapezoid`, `parallelogram`, `star`, `heart`, `cross`, `arrow`, `line`.
 
-Procédés obligatoires : `px`, `py`, `x`, `y`.
+Procédés obligatoires : `px`, `py`, `x`, `y` (les quatre doivent être présents, dans n'importe quel ordre).
 
-Procédés facultatifs :
+Procédés facultatifs communs aux deux familles :
 - `name` : identifiant unique pour viser la figure depuis les commandes de jeu.
 - `color=white` : couleur intérieure.
 - `border=black` : couleur du contour.
@@ -160,8 +166,8 @@ Procédés facultatifs :
 - `visible=true` : afficher ou cacher.
 - `layer=0` : ordre d'affichage, du plus petit au plus grand.
 - `shadow=false` : ombre grise décalée.
-- `round=0` : coins arrondis des rectangles et carrés.
-- `fill=true` : rempli ; false laisse seulement le contour.
+- `round=0` : coins arrondis des rectangles et carrés (procédé réservé aux figures planes).
+- `fill=true` : rempli ; false laisse seulement le contour (procédé réservé aux figures planes).
 
 Exemple :
 ```text
@@ -172,9 +178,11 @@ rectangle : px=100, py=100, x=200, y=50, color=red, round=15, name=plateforme;
 
 Fonctions : `cube`, `box`, `sphere`, `oval3d`, `pyramid`, `cylinder`, `cone`, `prism`, `diamond3d`, `capsule`, `torus`, `star3d`, `heart3d`, `cross3d`, `arrow3d`, `platform`.
 
-Procédés obligatoires : `px`, `py`, `pz`, `x`, `y`, `z`.
+Procédés obligatoires : `px`, `py`, `pz`, `x`, `y`, `z` (les six doivent être présents, dans n'importe quel ordre).
 
-Procédés facultatifs : `name`, `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `rotationX=0`, `rotationY=0`, `rotationZ=0`, `visible=true`, `layer=0`, `shadow=false`, `light=true`, `wireframe=false`.
+Procédés facultatifs communs aux deux familles : `name`, `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `visible=true`, `layer=0`, `shadow=false`.
+
+Procédés facultatifs réservés aux figures solides : `rotationX=0`, `rotationY=0`, `rotationZ=0`, `light=true`, `wireframe=false`.
 - `rotationX` : rotation avant/arrière.
 - `rotationY` : rotation gauche/droite.
 - `rotationZ` et `rotation` : rotation sur le côté.
@@ -186,7 +194,7 @@ Exemple :
 cube : px=100, py=100, pz=50, x=60, y=60, z=60, color=blue, rotationY=45, wireframe=false, name=joueur;
 ```
 
-## Famille 3 — Fenêtre et jeu
+## Commandes — Fenêtre et jeu
 
 ```text
 window : x=800, y=600, title=Mon_Jeu, color=white;
@@ -195,7 +203,7 @@ game : fps=60, fullscreen=false;
 
 `window` règle la taille, le titre et la couleur de fond initiale. `game` règle le nombre d'images par seconde et le plein écran.
 
-## Famille 4 — Fond et scène
+## Commandes — Fond et scène
 
 ```text
 background : color=blue, opacity=100, layer=0;
@@ -204,7 +212,7 @@ grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=true
 
 `background` définit le fond. `grid` dessine une grille pour aider à placer les figures ; `size` vaut 50 par défaut.
 
-## Famille 5 — Texte et interface
+## Commandes — Texte et interface
 
 - `text : px=100, py=50, content=Score, color=black, size=30, name=scoreTexte;` affiche du texte.
 - `button : px=300, py=300, x=200, y=50, content=Jouer, color=green, border=black, round=15, name=boutonJouer;` dessine un bouton.
@@ -212,7 +220,7 @@ grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=true
 
 Le texte et les boutons peuvent avoir `color`, `size`, `name`, `visible`, `layer` et `opacity`. La barre utilise `value` sur `max`.
 
-## Famille 6 — Mouvement automatique
+## Commandes — Mouvement automatique
 
 - `move : target=joueur1, vx=2, vy=0, vz=0;` déplace une figure selon ses vitesses.
 - `bounce : target=balle1, vx=3, vy=3;` fait rebondir la figure sur les bords de la fenêtre.
@@ -222,7 +230,7 @@ Le texte et les boutons peuvent avoir `color`, `size`, `name`, `visible`, `layer
 
 Les cibles doivent avoir un `name`.
 
-## Famille 7 — Joueur et contrôles
+## Commandes — Joueur et contrôles
 
 - `player : target=joueur1, speed=5, keys=arrows;` contrôle la cible avec les flèches ; `keys=wasd` utilise W/A/S/D.
 - `jump : target=joueur1, power=12, key=space, gravity=true;` prépare le saut.
@@ -231,7 +239,7 @@ Les cibles doivent avoir un `name`.
 
 Actions connues : `start`, `hide`, `show`, `restart`, `quit`, `win`, `gameover`, `destroy`, `jump`.
 
-## Famille 8 — Physique et collisions
+## Commandes — Physique et collisions
 
 - `gravity : target=joueur1, power=1, direction=down;` applique une force dans une direction.
 - `collision : target=joueur1, with=sol1;` détecte un contact et évite un chevauchement simple.
@@ -240,7 +248,7 @@ Actions connues : `start`, `hide`, `show`, `restart`, `quit`, `win`, `gameover`,
 
 La physique de cette V1 est simplifiée et ne remplace pas un moteur physique complet.
 
-## Famille 9 — Caméra
+## Commandes — Caméra
 
 - `camera : px=0, py=0, pz=0, rotationX=0, rotationY=0, zoom=100;`
 - `camera : follow=joueur1, zoom=100, speed=5;`
@@ -248,14 +256,14 @@ La physique de cette V1 est simplifiée et ne remplace pas un moteur physique co
 
 Ces instructions décrivent la position/suivi de caméra, le zoom et le tremblement. Les effets de caméra avancés sont encore limités dans cette première implémentation.
 
-## Famille 10 — Lumière
+## Commandes — Lumière
 
 - `light : px=400, py=100, pz=50, color=yellow, power=100, name=soleil;` décrit une source lumineuse.
 - `ambient : color=white, power=50;` règle l'ambiance lumineuse globale.
 
 Les solides ont également leur procédé `light=true` pour l'ombrage de leurs faces.
 
-## Famille 11 — Son
+## Commandes — Son
 
 - `sound : file=jump, volume=50, loop=false, name=sonSaut;` déclare un effet sonore.
 - `music : file=theme, volume=30, loop=true;` lance une musique de fond.
@@ -348,7 +356,7 @@ Les références `$variable` sont relues pendant la partie afin que les procéd�
 
 L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 
-## Famille 13 — Événements et conditions
+## Commandes — Événements et conditions
 
 - `ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;` déclenche une action lors d'un contact.
 - `ifClick : target=boutonJouer, action=start;` réagit à un clic.
@@ -358,7 +366,7 @@ L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 - `spawn : target=etoile1, px=random, py=random, time=60;` fait apparaître une cible.
 - `destroy : target=ennemi1, time=120;` masque une cible après un délai.
 
-## Famille 14 — Animations
+## Commandes — Animations
 
 - `blink : target=etoile1, speed=10;` fait clignoter.
 - `pulse : target=heart1, size=20, speed=5;` fait grossir et rétrécir.
@@ -367,7 +375,7 @@ L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 
 ## Valeurs par défaut et erreurs
 
-Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). Les procédés propres à l'autre famille sont ignorés pour les figures. À la première erreur, l'exécution s'arrête : aucune instruction suivante n'est exécutée et le jeu ne démarre pas si l'erreur est détectée avant son lancement. Le message indique le vrai numéro de ligne dans `mon_jeu.txt`.
+Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). Un procédé réservé à l'autre famille est une erreur : il n'est jamais ignoré. Un procédé inconnu ou interdit pour la famille choisie, ou un procédé obligatoire manquant, arrête immédiatement le programme. L'ordre des procédés obligatoires et facultatifs est libre. À la première erreur, aucune instruction suivante n'est exécutée et le jeu ne démarre pas si l'erreur est détectée avant son lancement. Le message indique le vrai numéro de ligne dans `mon_jeu.txt`.
 
 ## Fichiers du dépôt
 
