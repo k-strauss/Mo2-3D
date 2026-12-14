@@ -1815,6 +1815,8 @@ def main():
                 image=police.render(message,True,(255,255,255))
                 fenetre.blit(image,image.get_rect(center=(LARGEUR//2,HAUTEUR//2)))
             pygame.display.flip()
+    except ErreurMo2D as erreur:
+        afficher_erreur_mo2d(erreur)
     except Exception as erreur:
         afficher_erreur_mo2d(ErreurMo2D(1, str(erreur), "vérifie les procédés et les objets de mon_jeu.txt"))
     finally:
