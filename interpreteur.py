@@ -1611,9 +1611,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
                 elif axe in cmd: cible[axe]=cmd[axe]
             cmd["_fait"]=True
 
-    if frame % max(1,int(FPS)) == 0:
-        if "timer" in variables and isinstance(variables["timer"], (int, float)) and not isinstance(variables["timer"], bool):
-            variables["timer"] = max(0, variables["timer"] - 1)
+    # Le timer est maintenant piloté explicitement par every : seconds=...;
 
 
 
@@ -1718,7 +1716,11 @@ def main():
     variables.setdefault("life", 3)
     variables.setdefault("timer", 60)
     noms={o.get("name"):0 for o in objets if o.get("name")}
-    actualiser_procedes_dynamiques(commandes, objets, variables)
+    try:
+        actualiser_procedes_dynamiques(commandes, objets, variables)
+    except ErreurMo2D as erreur:
+        afficher_erreur_mo2d(erreur)
+        return
     fenetre_cfg=next((c for c in commandes if c["fonction"]=="window"),{})
     jeu_cfg=next((c for c in commandes if c["fonction"]=="game"),{})
     LARGEUR=max(160,int(fenetre_cfg.get("x",800)))
