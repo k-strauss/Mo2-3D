@@ -6,7 +6,7 @@ import math
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR V1.0.1
+# Mo2-3D - INTERPRETEUR V1.0.2
 #
 # DEUX FAMILLES DE FONCTIONS A FIGURE :
 # PLANES (2D) : px, py, x, y obligatoires.
@@ -177,6 +177,9 @@ def creer_fichier_exemple_si_absent():
 
 MEMOIRE_INITIALE = {}
 ERREURS_VARIABLES_AFFICHEES = set()
+FONCTIONS_APPEL = {}
+APPELS_FONCTIONS_EN_COURS = 0
+MAX_APPELS_FONCTIONS = 10000
 
 def convertir_en_texte_langage(valeur):
     """Convertit une valeur en texte uniquement pendant une concatenation."""
@@ -203,6 +206,19 @@ def evaluer_expression_variable(expression, memoire):
                 return valeur
             raise ValueError("seuls les nombres, textes et booleens sont autorises")
 
+        if isinstance(noeud, (ast.List, ast.Tuple)):
+            return [evaluer(element) for element in noeud.elts]
+
+        if isinstance(noeud, ast.Subscript):
+            conteneur = evaluer(noeud.value)
+            indice = evaluer(noeud.slice)
+            if not isinstance(conteneur, list) or isinstance(indice, bool) or not isinstance(indice, int):
+                raise ValueError("un indice de liste doit etre un nombre entier")
+            try:
+                return conteneur[indice]
+            except IndexError:
+                raise ValueError("indice de liste hors limites")
+
         if isinstance(noeud, ast.Name):
             if noeud.id == "true":
                 return True
@@ -211,7 +227,7 @@ def evaluer_expression_variable(expression, memoire):
             if noeud.id not in memoire:
                 raise ValueError("la variable " + noeud.id + " n'existe pas")
             valeur = memoire[noeud.id]
-            if isinstance(valeur, (str, bool, int, float)):
+            if isinstance(valeur, (str, bool, int, float, list)):
                 return valeur
             raise ValueError("type de variable interdit")
 
@@ -226,6 +242,8 @@ def evaluer_expression_variable(expression, memoire):
             droite = evaluer(noeud.right)
 
             if isinstance(noeud.op, ast.Add):
+                if isinstance(gauche, list) and isinstance(droite, list):
+                    return gauche + droite
                 if isinstance(gauche, str) or isinstance(droite, str):
                     return convertir_en_texte_langage(gauche) + convertir_en_texte_langage(droite)
                 if (isinstance(gauche, bool) or isinstance(droite, bool)
@@ -269,8 +287,8 @@ def analyser_affectation_variable(instruction, memoire):
     if "," in expression:
         raise ValueError("une valeur decimale s'ecrit avec un point, par exemple 2.5")
     valeur = evaluer_expression_variable(expression, memoire)
-    if not isinstance(valeur, (str, bool, int, float)):
-        raise ValueError("seuls les nombres, textes et booleens sont autorises")
+    if not isinstance(valeur, (str, bool, int, float, list)):
+        raise ValueError("seuls les nombres, textes, booleens et listes sont autorises")
     return nom, valeur
 
 def resoudre_variable_procede(valeur, memoire, procede):
@@ -713,6 +731,33 @@ def analyser_structure(source):
             if texte.startswith("else"):
                 raise ErreurMo2D(numero, "else sans if correspondant", "place else ou else if juste après le bloc if")
             entete = re.match(r"^(if|while|for|repeat|every)\s*:\s*(.*?)\s*\{\s*$", texte)
+            definition = re.match(r"^!([A-Za-z_][A-Za-z0-9_]*)\s*:\s*\{\s*$", texte)
+            if definition:
+                nom_fonction = definition.group(1)
+                corps_fonction, suivant = bloc(index + 1, True)
+                noeuds.append({"type": "function_def", "nom": nom_fonction,
+                               "corps": corps_fonction, "ligne": numero})
+                index = suivant
+                continue
+            if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*:\s*\{\s*$", texte):
+                raise ErreurMo2D(numero, "pour créer une fonction d'appel, ajoute ! devant le nom : !nom : { ... }",
+                                 "utilise !nom : { ... } pour créer une fonction d'appel")
+            if re.fullmatch(r"![A-Za-z_][A-Za-z0-9_]*\s*;", texte):
+                raise ErreurMo2D(numero, "le ! sert à créer une fonction d'appel. Pour appeler, écris nom; sans !",
+                                 "écris nom; pour appeler une fonction déjà créée")
+            if re.match(r"^![A-Za-z_][A-Za-z0-9_]*\s*:", texte):
+                raise ErreurMo2D(numero, "pas de procédés après le nom d'une fonction d'appel. Écris !nom : { ... }",
+                                 "utilise des variables pour régler la fonction avant l'appel")
+            retour = re.fullmatch(r"return(?:\s+(.+?))?\s*;", texte)
+            if retour:
+                noeuds.append({"type": "return", "expression": retour.group(1), "ligne": numero})
+                index += 1
+                continue
+            appel = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*;", texte)
+            if appel:
+                noeuds.append({"type": "call", "nom": appel.group(1), "ligne": numero})
+                index += 1
+                continue
             if entete:
                 type_bloc, reste = entete.groups()
                 procedes = _separer_instruction_controle(type_bloc + " : " + reste, numero)
@@ -815,6 +860,10 @@ def evaluer_condition_mo2d(expression, memoire, objets):
 class _BreakMo2D(Exception): pass
 class _ContinueMo2D(Exception): pass
 
+class _ReturnMo2D(Exception):
+    def __init__(self, valeur=None):
+        self.valeur = valeur
+
 
 def _show_mo2d(texte, memoire):
     m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", texte)
@@ -835,6 +884,16 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
     texte = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\$([A-Za-z_][A-Za-z0-9_]*)",
                    lambda m: m.group(1) + str(memoire.get(m.group(2), "$" + m.group(2))), texte)
     try:
+        appel_affectation = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*<<\s*([A-Za-z_][A-Za-z0-9_]*)\s*;", texte)
+        if appel_affectation and appel_affectation.group(2) in FONCTIONS_APPEL:
+            nom_variable, nom_fonction = appel_affectation.groups()
+            valeur = _appeler_fonction(nom_fonction, ligne, objets, commandes, memoire, noms, runtime)
+            if valeur is None:
+                raise ValueError("la fonction d'appel " + nom_fonction + " ne retourne aucune valeur")
+            if not isinstance(valeur, (str, bool, int, float, list)):
+                raise ValueError("la fonction d'appel " + nom_fonction + " retourne un type interdit")
+            memoire[nom_variable] = valeur
+            return
         if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*<<", texte):
             nom, valeur = analyser_affectation_variable(texte[:-1].strip(), memoire)
             memoire[nom] = valeur
@@ -842,6 +901,14 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if texte.startswith("show"):
             _show_mo2d(texte, memoire)
             return
+        appel_avec_procedes = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte)
+        if appel_avec_procedes and appel_avec_procedes.group(1) in FONCTIONS_APPEL:
+            nom_fonction = appel_avec_procedes.group(1)
+            raise ErreurMo2D(ligne, "pas de procédés après le nom d'une fonction d'appel. Écris pointsSoin << 50; puis " + nom_fonction + ";",
+                             "règle la fonction avec une variable, puis appelle-la sans procédé")
+        if texte.startswith("!"):
+            raise ErreurMo2D(ligne, "pas de procédés après le nom d'une fonction d'appel. Écris !nom : { ... }",
+                             "utilise !nom : { ... } pour définir la fonction")
         objet = analyser_ligne(texte)
         if objet is None:
             return
@@ -878,7 +945,7 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         raise ErreurMo2D(ligne, str(exc), "corrige cette instruction avant de relancer")
 
 
-def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, profondeur=0, dans_boucle=False):
+def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, profondeur=0, dans_boucle=False, dans_fonction=False):
     if profondeur > 100:
         raise ErreurMo2D(1, "imbrication de blocs trop profonde", "simplifie les blocs imbriqués")
     for noeud in noeuds:
@@ -886,6 +953,15 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
         try:
             if typ == "instruction" or typ == "show":
                 _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime)
+            elif typ == "call":
+                _appeler_fonction(noeud["nom"], ligne, objets, commandes, memoire, noms, runtime)
+            elif typ == "return":
+                if not dans_fonction:
+                    raise ErreurMo2D(ligne, "return utilisé en dehors d'une fonction d'appel",
+                                     "place return dans un bloc !nom : { ... }")
+                expression = noeud.get("expression")
+                valeur = evaluer_expression_variable(expression, memoire) if expression else None
+                raise _ReturnMo2D(valeur)
             elif typ == "break":
                 if not dans_boucle: raise ErreurMo2D(ligne, "break utilisé hors d'une boucle", "place break dans while, for ou repeat")
                 raise _BreakMo2D()
@@ -898,18 +974,17 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     branches = noeud["branches"]
                     for condition, corps, n in branches:
                         if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
-                            _executer_noeuds(corps, objets, commandes, memoire, noms, True, profondeur+1, dans_boucle)
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, True, profondeur+1, dans_boucle, dans_fonction)
                             break
                 else:
                     for condition, corps, n in noeud["branches"]:
                         if condition is None or evaluer_condition_mo2d(condition, memoire, objets):
-                            _executer_noeuds(corps, objets, commandes, memoire, noms, False, profondeur+1, dans_boucle)
+                            _executer_noeuds(corps, objets, commandes, memoire, noms, False, profondeur+1, dans_boucle, dans_fonction)
                             break
             elif typ == "every":
-                if not runtime:
-                    commandes.append({"fonction": "_every", "famille": "controle",
-                                      "secondes": float(noeud["procedes"].get("seconds", 1)),
-                                      "corps": noeud["corps"], "ligne": ligne, "_dernier": 0})
+                commandes.append({"fonction": "_every", "famille": "controle",
+                                  "secondes": float(noeud["procedes"].get("seconds", 1)),
+                                  "corps": noeud["corps"], "ligne": ligne, "_dernier": 0})
             elif typ in ("while", "repeat", "for"):
                 p = noeud["procedes"]
                 if typ == "repeat":
@@ -917,7 +992,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     if fois < 0: raise ValueError("repeat exige un nombre positif")
                     if fois > 10000: raise ValueError("repeat dépasse 10000 tours")
                     for _ in range(fois):
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True, dans_fonction)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 elif typ == "while":
@@ -925,7 +1000,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     while evaluer_condition_mo2d(p.get("condition"), memoire, objets):
                         tours += 1
                         if tours > 10000: raise ValueError("while dépasse 10000 tours")
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True, dans_fonction)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 else:
@@ -945,12 +1020,32 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                     memoire.clear(); memoire.update(base)
-        except (_BreakMo2D, _ContinueMo2D):
+        except (_BreakMo2D, _ContinueMo2D, _ReturnMo2D):
             raise
         except ErreurMo2D:
             raise
         except Exception as exc:
             raise ErreurMo2D(ligne, str(exc), "corrige le contrôle ou sa condition")
+
+
+def _appeler_fonction(nom, ligne, objets, commandes, memoire, noms, runtime=False):
+    global APPELS_FONCTIONS_EN_COURS
+    if nom not in FONCTIONS_APPEL:
+        raise ErreurMo2D(ligne, "la fonction d'appel " + nom + " n'existe pas. Crée-la avec !" + nom + " : { ... } avant de l'appeler",
+                         "définis la fonction avec !" + nom + " : { ... } avant son premier appel")
+    if APPELS_FONCTIONS_EN_COURS >= MAX_APPELS_FONCTIONS:
+        raise ErreurMo2D(ligne, "la limite de 10000 appels récursifs est dépassée",
+                         "arrête la récursion ou ajoute une condition d'arrêt")
+    APPELS_FONCTIONS_EN_COURS += 1
+    try:
+        try:
+            _executer_noeuds(FONCTIONS_APPEL[nom]["corps"], objets, commandes, memoire, noms,
+                             runtime, 0, False, True)
+        except _ReturnMo2D as retour:
+            return retour.valeur
+        return None
+    finally:
+        APPELS_FONCTIONS_EN_COURS -= 1
 
 
 def executer_controles(controles, objets, commandes, memoire, noms, frame):
@@ -1109,7 +1204,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
 
 
 def lire_fichier(nom_du_fichier):
-    global MEMOIRE_INITIALE
+    global MEMOIRE_INITIALE, FONCTIONS_APPEL, APPELS_FONCTIONS_EN_COURS
     chemin = nom_du_fichier if os.path.isabs(nom_du_fichier) else os.path.join(DOSSIER, nom_du_fichier)
     if not os.path.isfile(chemin):
         raise ErreurMo2D(1, "mon_jeu.txt introuvable", "place mon_jeu.txt à côté de Mo2-3D.exe")
@@ -1119,9 +1214,95 @@ def lire_fichier(nom_du_fichier):
     except OSError as exc:
         raise ErreurMo2D(1, "impossible de lire mon_jeu.txt : " + str(exc), "vérifie le fichier et ses permissions")
     MEMOIRE_INITIALE = {"score": 0, "life": 3, "timer": 60}
+    FONCTIONS_APPEL = {}
+    APPELS_FONCTIONS_EN_COURS = 0
     objets, commandes = [], []
     noms = {}
     arbre = analyser_structure(source)
+
+    # Les définitions sont enregistrées avant l'exécution, mais un appel
+    # placé avant sa définition reste interdit par la vérification des lignes.
+    def trouver_definitions(liste, niveau=0):
+        resultat = []
+        for element in liste:
+            if element["type"] == "function_def":
+                if niveau != 0:
+                    raise ErreurMo2D(element["ligne"], "une fonction d'appel doit être définie au niveau principal",
+                                     "place !nom : { ... } en dehors des autres blocs")
+                resultat.append(element)
+            elif "corps" in element:
+                resultat.extend(trouver_definitions(element["corps"], niveau + 1))
+            elif element["type"] == "if":
+                for _, corps, _ in element["branches"]:
+                    resultat.extend(trouver_definitions(corps, niveau + 1))
+        return resultat
+
+    definitions = trouver_definitions(arbre)
+    noms_variables = set(MEMOIRE_INITIALE)
+    def collecter_noms_variables(liste):
+        for element in liste:
+            if element["type"] == "instruction":
+                affectation = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*<<", element["texte"])
+                if affectation:
+                    noms_variables.add(affectation.group(1))
+            if element["type"] == "if":
+                for _, corps, _ in element["branches"]:
+                    collecter_noms_variables(corps)
+            elif "corps" in element:
+                collecter_noms_variables(element["corps"])
+    collecter_noms_variables(arbre)
+
+    reserves = FONCTIONS_JEU | FONCTIONS_FORMES | {
+        "show", "if", "else", "while", "for", "repeat", "every",
+        "break", "continue", "return"
+    }
+    for definition in definitions:
+        nom = definition["nom"]
+        if nom in FONCTIONS_APPEL:
+            premiere = FONCTIONS_APPEL[nom]["ligne"]
+            raise ErreurMo2D(definition["ligne"],
+                             "la fonction d'appel " + nom + " existe déjà, créée ligne " + str(premiere),
+                             "choisis un autre nom de fonction")
+        if nom in reserves:
+            raise ErreurMo2D(definition["ligne"], "le nom " + nom + " est déjà utilisé par une fonction du moteur",
+                             "choisis un nom qui ne correspond pas à une fonction Mo2-3D")
+        if nom in noms_variables:
+            raise ErreurMo2D(definition["ligne"], "le nom " + nom + " est déjà utilisé par une variable",
+                             "choisis un nom différent de tes variables")
+        FONCTIONS_APPEL[nom] = {"corps": definition["corps"], "ligne": definition["ligne"]}
+
+    programme = [element for element in arbre if element["type"] != "function_def"]
+
+    def valider_appels(liste, dans_fonction=False):
+        for element in liste:
+            ligne_element = element["ligne"]
+            if element["type"] == "return" and not dans_fonction:
+                raise ErreurMo2D(ligne_element, "return utilisé en dehors d'une fonction d'appel",
+                                 "place return dans un bloc !nom : { ... }")
+            if element["type"] == "call":
+                nom_appel = element["nom"]
+                definition = FONCTIONS_APPEL.get(nom_appel)
+                if definition is None or definition["ligne"] > ligne_element:
+                    raise ErreurMo2D(ligne_element,
+                                     "la fonction d'appel " + nom_appel + " n'existe pas. Crée-la avec !" + nom_appel + " : { ... } avant de l'appeler",
+                                     "définis la fonction avant son premier appel")
+            if element["type"] == "instruction":
+                appel_affectation = re.fullmatch(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*<<\s*([A-Za-z_][A-Za-z0-9_]*)\s*;\s*", element["texte"])
+                if appel_affectation and appel_affectation.group(2) in FONCTIONS_APPEL:
+                    nom_appel = appel_affectation.group(2)
+                    if FONCTIONS_APPEL[nom_appel]["ligne"] > ligne_element:
+                        raise ErreurMo2D(ligne_element,
+                                         "la fonction d'appel " + nom_appel + " n'existe pas. Crée-la avec !" + nom_appel + " : { ... } avant de l'appeler",
+                                         "définis la fonction avant son premier appel")
+            if element["type"] == "if":
+                for _, corps, _ in element["branches"]:
+                    valider_appels(corps, dans_fonction)
+            elif "corps" in element and element["type"] != "function_def":
+                valider_appels(element["corps"], dans_fonction)
+
+    valider_appels(programme, False)
+    for definition in definitions:
+        valider_appels(definition["corps"], True)
     # Les if sont conservés pour être évalués pendant la partie.
     def preparer(noeuds):
         resultat = []
@@ -1133,7 +1314,10 @@ def lire_fichier(nom_du_fichier):
                 copie["corps"] = preparer(copie["corps"])
             resultat.append(copie)
         return resultat
-    arbre = preparer(arbre)
+    programme = preparer(programme)
+    for nom, definition in list(FONCTIONS_APPEL.items()):
+        definition["corps"] = preparer(definition["corps"])
+    arbre = programme
     # Exécuter les instructions de préparation et collecter les blocs every.
     def executer_prepare(noeuds):
         for n in noeuds:
@@ -1845,9 +2029,10 @@ def main():
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
+        sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
     except Exception:
         pass
-    print("Mo2-3D V1.0.1")
+    print("Mo2-3D V1.0.2")
     try:
         objets_et_commandes = lire_fichier("mon_jeu.txt")
     except ErreurMo2D as erreur:
@@ -1879,7 +2064,7 @@ def main():
     except pygame.error: pass
     flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
-    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.1")))
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.2")))
     horloge=pygame.time.Clock()
     sons={}
     for declaration in commandes:
