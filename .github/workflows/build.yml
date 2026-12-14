@@ -89,7 +89,7 @@ jobs:
               assert 'il manque $' in str(err)
 
           # repeat, while, for, continue et noms générés.
-          loops = 'count << 0;\nrepeat : times=3 {\n count << $count + 1;\n}\nwhile : condition=$count<5 {\n count << $count + 1;\n if : condition=$count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
+          loops = 'count << 0;\nrepeat : times=3 {\n count << $count + 1;\n}\nwhile : $count<5 {\n count << $count + 1;\n if : $count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(loops)
               path = tmp.name
@@ -100,8 +100,31 @@ jobs:
           finally:
               os.unlink(path)
 
+          # Les conditions utilisent directement leur expression, sans condition=.
+          direct_conditions = 'score << 0;\\nif : $score==0 {\\n score << 10;\\n} else if : $score==10 {\\n score << 20;\\n} else {\\n score << 30;\\n}\\nwhile : $score<30 {\\n score << $score + 5;\\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(direct_conditions)
+              path = tmp.name
+          try:
+              m.lire_fichier(path)
+              assert m.MEMOIRE_INITIALE["score"] == 30
+          finally:
+              os.unlink(path)
+          legacy_condition = 'if : condition=true {\\n score << 1;\\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(legacy_condition)
+              path = tmp.name
+          try:
+              try:
+                  m.lire_fichier(path)
+                  raise AssertionError("l'ancienne syntaxe condition= doit être refusée")
+              except m.ErreurMo2D as err:
+                  assert "ne mets plus condition=" in err.explication
+          finally:
+              os.unlink(path)
+
           # break hors boucle et while sans fin doivent arrêter l'analyse.
-          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : condition=true {\n count << $count;\n}", 2)]:
+          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : true {\n count << $count;\n}", 2)]:
               with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
                   tmp.write(invalid_loop)
                   path = tmp.name
@@ -143,7 +166,7 @@ jobs:
               os.unlink(path)
 
           # Une faute dans un if doit arrêter le programme même si la condition est fausse.
-          invalid_if = 'score << 0;\nif : condition=$score==99 {\n fonctionInconnue : px=1;\n}'
+          invalid_if = 'score << 0;\nif : $score==99 {\n fonctionInconnue : px=1;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(invalid_if)
               path = tmp.name
