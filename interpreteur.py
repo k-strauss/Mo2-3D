@@ -209,6 +209,13 @@ def evaluer_expression_variable(expression, memoire):
         if isinstance(noeud, (ast.List, ast.Tuple)):
             return [evaluer(element) for element in noeud.elts]
 
+        if isinstance(noeud, ast.Call) and isinstance(noeud.func, ast.Name) and noeud.func.id == "random" and len(noeud.args) == 2:
+            minimum, maximum = evaluer(noeud.args[0]), evaluer(noeud.args[1])
+            if any(isinstance(v, bool) or not isinstance(v, int) for v in (minimum, maximum)) or minimum > maximum:
+                raise ValueError("random exige deux nombres entiers dans l'ordre croissant")
+            import random
+            return random.randint(minimum, maximum)
+
         if isinstance(noeud, ast.Subscript):
             conteneur = evaluer(noeud.value)
             indice = evaluer(noeud.slice)
@@ -491,6 +498,13 @@ def analyser_ligne(ligne):
             obj["rotationZ"] = obj["rotation"]
         obj["_procedes_bruts"] = dict(procedes)
         return obj
+
+    if fonction in ("add", "remove"):
+        for nom in ("target", "value"):
+            if nom not in procedes:
+                raise ValueError("procede obligatoire manquant : " + nom)
+        return {"fonction": fonction, "famille": "liste", **procedes,
+                "_procedes_bruts": dict(procedes)}
 
     if fonction not in FONCTIONS_JEU:
         raise ValueError("fonction inconnue : " + fonction)
@@ -913,6 +927,25 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if objet is None:
             return
         objet["_ligne"] = ligne
+        if objet.get("famille") == "liste":
+            nom_liste = str(objet.get("target"))
+            if nom_liste not in memoire or not isinstance(memoire[nom_liste], list):
+                raise ErreurMo2D(ligne, "la variable " + nom_liste + " n'est pas une liste",
+                                 "crée une liste avec nomListe << [valeur1, valeur2];")
+            valeur_liste = objet.get("value")
+            if isinstance(valeur_liste, str) and valeur_liste.startswith("$"):
+                valeur_liste = resoudre_variable_procede(valeur_liste, memoire, "value")
+            elif isinstance(valeur_liste, str) and len(valeur_liste) >= 2 and valeur_liste[0] == '"' and valeur_liste[-1] == '"':
+                valeur_liste = ast.literal_eval(valeur_liste)
+            if objet["fonction"] == "add":
+                memoire[nom_liste].append(valeur_liste)
+            else:
+                try:
+                    memoire[nom_liste].remove(valeur_liste)
+                except ValueError:
+                    raise ErreurMo2D(ligne, "la valeur à supprimer n'existe pas dans " + nom_liste,
+                                     "vérifie la valeur avant remove")
+            return
         # Une figure créée depuis une fonction d'appel capture les valeurs
         # des variables au moment de l'appel (comme une nouvelle création).
         if APPELS_FONCTIONS_EN_COURS and objet.get("famille") in ("plane", "solide"):
@@ -1130,6 +1163,10 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                 for op in n.ops:
                     if not isinstance(op, (ast.Eq, ast.NotEq, ast.Gt, ast.GtE, ast.Lt, ast.LtE)):
                         raise ErreurMo2D(numero, "comparateur interdit", "utilise ==, !=, >, >=, < ou <=")
+            elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "random":
+                if len(n.args) != 2:
+                    raise ErreurMo2D(numero, "random exige deux nombres entiers", "utilise random(minimum, maximum)")
+                for arg in n.args: visiter(arg)
             elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "touch":
                 if len(n.args) != 2:
                     raise ErreurMo2D(numero, "touch exige deux noms d'objets", "utilise touch(objet1,objet2)")
@@ -1193,7 +1230,11 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                                 ligne_creation = precedent[1] if isinstance(precedent, tuple) else precedent
                                 raise ErreurMo2D(numero, "nom déjà créé : {} (créé ligne {})".format(nom, ligne_creation), "choisis un autre nom")
                             noms[nom] = ("reserve", numero)
-                        for cle in ("target", "with", "follow"):
+                        if obj.get("famille") != "liste":
+                            cles_cibles = ("target", "with", "follow")
+                        else:
+                            cles_cibles = ()
+                        for cle in cles_cibles:
                             cible = obj.get(cle)
                             if cle == "follow" and isinstance(cible, bool): continue
                             if cible and str(cible) not in noms:
