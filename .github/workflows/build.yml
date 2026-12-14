@@ -270,6 +270,7 @@ jobs:
           assert any(o.get("name") == "etoileBonus2" for o in exemple)
           assert m.MEMOIRE_INITIALE["life"] == 63
           assert m.MEMOIRE_INITIALE["resultatDouble"] == 100
+          assert m.MEMOIRE_INITIALE["compteurGlobal"] == 15
 
           print("Tests Mo2-3D V1.0.2 : OK")
           PY
