@@ -124,6 +124,20 @@ jobs:
           finally:
               os.unlink(path)
 
+          # Une faute dans un if doit arrêter le programme même si la condition est fausse.
+          invalid_if = 'score << 0;\nif : condition=score==99 {\n fonctionInconnue : px=1;\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(invalid_if)
+              path = tmp.name
+          try:
+              try:
+                  m.lire_fichier(path)
+                  raise AssertionError("une fonction inconnue dans if aurait dû arrêter le programme")
+              except m.ErreurMo2D as err:
+                  assert err.ligne == 3
+          finally:
+              os.unlink(path)
+
           # Commentaire multilignes non fermé : ligne d'ouverture.
           try:
               m.analyser_structure('score << 0;\n/// oublié')
