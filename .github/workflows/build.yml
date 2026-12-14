@@ -185,6 +185,30 @@ jobs:
               return resultatInterne * 2;
           }
           resultat << quadrupler;
+
+          # Le nom d'une fonction est libre ; les variables restent globales
+          # et peuvent être modifiées avant et après les appels.
+          compteurGlobal << 5;
+          incrementGlobal << 2;
+          !maFonctionLibre : {
+              compteurGlobal << compteurGlobal + incrementGlobal;
+          }
+          maFonctionLibre;
+          incrementGlobal << 10;
+          maFonctionLibre;
+
+          !retourTexte : {
+              return "bonjour";
+          }
+          !retourBooleen : {
+              return true;
+          }
+          !retourListe : {
+              return [1, 2, 3];
+          }
+          texteRetourne << retourTexte;
+          booleenRetourne << retourBooleen;
+          listeRetournee << retourListe;
           '''
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(user_functions)
@@ -193,6 +217,10 @@ jobs:
               m.lire_fichier(path)
               assert m.MEMOIRE_INITIALE["life"] == 60
               assert m.MEMOIRE_INITIALE["resultat"] == 200
+              assert m.MEMOIRE_INITIALE["compteurGlobal"] == 17
+              assert m.MEMOIRE_INITIALE["texteRetourne"] == "bonjour"
+              assert m.MEMOIRE_INITIALE["booleenRetourne"] is True
+              assert m.MEMOIRE_INITIALE["listeRetournee"] == [1, 2, 3]
           finally:
               os.unlink(path)
 
