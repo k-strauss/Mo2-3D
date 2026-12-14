@@ -832,7 +832,7 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
     texte = re.sub(r"([A-Za-z_][A-Za-z0-9_]*)\$([A-Za-z_][A-Za-z0-9_]*)",
                    lambda m: m.group(1) + str(memoire.get(m.group(2), "$" + m.group(2))), texte)
     try:
-        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\\s*<<", texte):
+        if re.match(r"^[A-Za-z_][A-Za-z0-9_]*\s*<<", texte):
             nom, valeur = analyser_affectation_variable(texte[:-1].strip(), memoire)
             memoire[nom] = valeur
             return
