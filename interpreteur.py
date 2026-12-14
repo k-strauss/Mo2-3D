@@ -846,8 +846,16 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         nom = objet.get("name")
         if nom:
             if nom in noms:
-                raise ValueError("nom déjà créé : {} (créé ligne {})".format(nom, noms[nom]))
-            noms[nom] = ligne
+                precedent = noms[nom]
+                if isinstance(precedent, tuple) and precedent == ("reserve", ligne):
+                    noms[nom] = ligne
+                elif runtime and precedent == ligne:
+                    return
+                else:
+                    ligne_creation = precedent[1] if isinstance(precedent, tuple) else precedent
+                    raise ValueError("nom déjà créé : {} (créé ligne {})".format(nom, ligne_creation))
+            else:
+                noms[nom] = ligne
         if objet.get("fonction") == "destroy":
             cible_nom = str(objet.get("target"))
             cible = next((o for o in objets if o.get("name") == cible_nom and not o.get("detruit")), None)
@@ -900,15 +908,13 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                                       "secondes": float(noeud["procedes"].get("seconds", 1)),
                                       "corps": noeud["corps"], "ligne": ligne, "_dernier": 0})
             elif typ in ("while", "repeat", "for"):
-                if runtime:
-                    continue
                 p = noeud["procedes"]
                 if typ == "repeat":
                     fois = int(p.get("times", p.get("count", 0)))
                     if fois < 0: raise ValueError("repeat exige un nombre positif")
                     if fois > 10000: raise ValueError("repeat dépasse 10000 tours")
                     for _ in range(fois):
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 elif typ == "while":
@@ -916,7 +922,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     while evaluer_condition_mo2d(p.get("condition"), memoire, objets):
                         tours += 1
                         if tours > 10000: raise ValueError("while dépasse 10000 tours")
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                 else:
@@ -932,7 +938,7 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     base = dict(memoire)
                     for valeur in range(depart, fin, pas):
                         memoire[variable] = valeur
-                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, False, profondeur+1, True)
+                        try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
                     memoire.clear(); memoire.update(base)
@@ -966,6 +972,129 @@ def executer_controles(controles, objets, commandes, memoire, noms, frame):
         except Exception as exc:
             raise ErreurMo2D(ligne, str(exc), "corrige le bloc de contrôle")
 
+
+
+
+
+def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
+    """Valide les erreurs des blocs if/every avant de lancer la fenêtre."""
+    variables = set(memoire)
+
+    def collecter_variables(liste):
+        for n in liste:
+            if n["type"] == "instruction":
+                m = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*<<", n["texte"])
+                if m: variables.add(m.group(1))
+            if n["type"] == "if":
+                for condition, corps, numero in n["branches"]:
+                    collecter_variables(corps)
+            elif "corps" in n:
+                collecter_variables(n["corps"])
+    collecter_variables(noeuds)
+
+    def valider_condition(condition, numero):
+        if not condition:
+            raise ErreurMo2D(numero, "condition manquante", "ajoute condition=...")
+        expression = str(condition).replace("||", " or ").replace("&&", " and ")
+        try:
+            arbre = ast.parse(expression, mode="eval")
+        except SyntaxError:
+            raise ErreurMo2D(numero, "condition invalide", "vérifie les comparaisons et les opérateurs")
+        def visiter(n):
+            if isinstance(n, ast.Expression):
+                visiter(n.body)
+            elif isinstance(n, ast.Constant):
+                if not isinstance(n.value, (str, int, float, bool)):
+                    raise ErreurMo2D(numero, "valeur interdite dans la condition", "utilise un nombre, un texte ou un booléen")
+            elif isinstance(n, ast.Name):
+                if n.id not in variables and n.id not in ("true", "false", "True", "False"):
+                    raise ErreurMo2D(numero, "la variable " + n.id + " n'existe pas", "crée-la avec " + n.id + " << valeur;")
+            elif isinstance(n, ast.BoolOp) and isinstance(n.op, (ast.And, ast.Or)):
+                for v in n.values: visiter(v)
+            elif isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+                visiter(n.operand)
+            elif isinstance(n, ast.Compare):
+                visiter(n.left)
+                for v in n.comparators: visiter(v)
+                for op in n.ops:
+                    if not isinstance(op, (ast.Eq, ast.NotEq, ast.Gt, ast.GtE, ast.Lt, ast.LtE)):
+                        raise ErreurMo2D(numero, "comparateur interdit", "utilise ==, !=, >, >=, < ou <=")
+            elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "touch":
+                if len(n.args) != 2:
+                    raise ErreurMo2D(numero, "touch exige deux noms d'objets", "utilise touch(objet1,objet2)")
+                for arg in n.args:
+                    if isinstance(arg, ast.Name):
+                        nom_objet = arg.id
+                    elif isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                        nom_objet = arg.value
+                    else:
+                        raise ErreurMo2D(numero, "nom d'objet invalide dans touch", "utilise les noms sans guillemets")
+                    if nom_objet not in noms:
+                        raise ErreurMo2D(numero, "le nom " + nom_objet + " n'existe pas", "vérifie les noms dans touch()")
+            else:
+                raise ErreurMo2D(numero, "expression interdite dans la condition", "utilise des comparaisons, &&, || ou touch()")
+        visiter(arbre)
+
+    def parcourir(liste, boucle=False):
+        for n in liste:
+            typ, numero = n["type"], n["ligne"]
+            if typ == "show":
+                m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", n["texte"])
+                if not m:
+                    raise ErreurMo2D(numero, "show attend un seul nom de variable sans guillemets ni $", "écris show(score)")
+                if m.group(1) not in variables:
+                    raise ErreurMo2D(numero, "la variable " + m.group(1) + " n'existe pas", "crée-la avant show()")
+            elif typ == "break" or typ == "continue":
+                if not boucle:
+                    raise ErreurMo2D(numero, typ + " utilisé hors d'une boucle", "place-le dans while, for ou repeat")
+            elif typ == "instruction":
+                texte = n["texte"]
+                if re.match(r"^\s*[A-Za-z_][A-Za-z0-9_]*\s*<<", texte):
+                    # Valider la syntaxe et les noms sans exécuter l'expression.
+                    nom, expression = [p.strip() for p in texte[:-1].split("<<", 1)]
+                    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom):
+                        raise ErreurMo2D(numero, "nom de variable invalide", "utilise un nom simple sans espace")
+                    try: arbre_expr = ast.parse(expression, mode="eval")
+                    except SyntaxError: raise ErreurMo2D(numero, "expression invalide", "vérifie les calculs et les parenthèses")
+                    for elem in ast.walk(arbre_expr):
+                        if isinstance(elem, ast.Name) and elem.id not in variables and elem.id not in ("true", "false"):
+                            raise ErreurMo2D(numero, "la variable " + elem.id + " n'existe pas", "crée-la avant de l'utiliser")
+                        if isinstance(elem, ast.BinOp) and not isinstance(elem.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+                            raise ErreurMo2D(numero, "opérateur de calcul interdit", "utilise +, -, * ou /")
+                    variables.add(nom)
+                elif ":" in texte:
+                    try:
+                        obj = analyser_ligne(texte)
+                    except Exception as exc:
+                        raise ErreurMo2D(numero, str(exc), "corrige cette fonction ou ses procédés")
+                    if obj:
+                        for brut in obj.get("_procedes_bruts", {}).values():
+                            if isinstance(brut, str):
+                                for variable in re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)", brut):
+                                    if variable not in variables:
+                                        raise ErreurMo2D(numero, "la variable " + variable + " n'existe pas", "crée-la avant de l'utiliser")
+                        nom = obj.get("name")
+                        if nom:
+                            if nom in noms:
+                                precedent = noms[nom]
+                                ligne_creation = precedent[1] if isinstance(precedent, tuple) else precedent
+                                raise ErreurMo2D(numero, "nom déjà créé : {} (créé ligne {})".format(nom, ligne_creation), "choisis un autre nom")
+                            noms[nom] = ("reserve", numero)
+                        for cle in ("target", "with", "follow"):
+                            cible = obj.get(cle)
+                            if cle == "follow" and isinstance(cible, bool): continue
+                            if cible and str(cible) not in noms:
+                                raise ErreurMo2D(numero, "le nom " + str(cible) + " n'existe pas", "vérifie target, with ou follow")
+            elif typ == "if":
+                for condition, corps, no in n["branches"]:
+                    if condition is not None: valider_condition(condition, no)
+                    parcourir(corps, boucle)
+            elif typ == "every":
+                parcourir(n["corps"], False)
+            elif typ in ("while", "for", "repeat"):
+                parcourir(n["corps"], True)
+
+    parcourir(noeuds, dans_boucle)
 
 
 
@@ -1017,6 +1146,8 @@ def lire_fichier(nom_du_fichier):
         raise
     except Exception as exc:
         raise ErreurMo2D(1,str(exc),"corrige le programme")
+    # Les blocs if/every sont validés avant l'ouverture du jeu, même s'ils ne se déclenchent pas.
+    valider_noeuds_conditionnels(arbre, MEMOIRE_INITIALE, noms)
     # Vérifier les références statiques aux objets après lecture complète.
     noms_objets=set(noms)
     for cmd in commandes:
