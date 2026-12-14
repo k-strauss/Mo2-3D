@@ -291,7 +291,7 @@ def analyser_affectation_variable(instruction, memoire):
         raise ValueError("valeur manquante apres <<")
     if "'" in expression:
         raise ValueError("guillemets simples interdits. Utilise des guillemets doubles.")
-    if "," in expression:
+    if "," in expression and not (expression.strip().startswith("[") and expression.strip().endswith("]")):
         raise ValueError("une valeur decimale s'ecrit avec un point, par exemple 2.5")
     valeur = evaluer_expression_variable(expression, memoire)
     if not isinstance(valeur, (str, bool, int, float, list)):
@@ -625,7 +625,7 @@ def choisir_fichier():
 
 
 # ============================================================
-# V1.0.1 : analyse stricte, commentaires, controles et show
+# V1.0.2 : analyse stricte, commentaires, controles et show
 # ============================================================
 
 class ErreurMo2D(Exception):
@@ -1304,7 +1304,7 @@ def lire_fichier(nom_du_fichier):
 
     reserves = FONCTIONS_JEU | FONCTIONS_FORMES | {
         "show", "if", "else", "while", "for", "repeat", "every",
-        "break", "continue", "return"
+        "break", "continue", "return", "add", "remove", "random", "touch"
     }
     for definition in definitions:
         nom = definition["nom"]
