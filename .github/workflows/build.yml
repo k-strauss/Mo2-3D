@@ -217,10 +217,10 @@ jobs:
               ('soigner;\n!soigner : {\n}', "la fonction d'appel soigner n'existe pas"),
               ('!soigner : {\n}\nsoigner : points=50;', "pas de procédés après le nom"),
               ('!soigner; ', "le ! sert à créer une fonction d'appel"),
-              ('soigner : {\\n}', "ajoute ! devant le nom"),
-              ('!soigner : {\\nlife << 1;', "accolade } manquante"),
-              ('foo << 1;\\n!foo : {\\n}', "déjà utilisé par une variable"),
-              ('!square : {\\n}', "déjà utilisé par une fonction du moteur"),
+              ('soigner : {\n}', "ajoute ! devant le nom"),
+              ('!soigner : {\nlife << 1;', "accolade } manquante"),
+              ('foo << 1;\n!foo : {\n}', "déjà utilisé par une variable"),
+              ('!square : {\n}', "déjà utilisé par une fonction du moteur"),
               ('return 10;', "return utilisé en dehors")
           ]
           for invalid_source, expected in invalid_functions:
