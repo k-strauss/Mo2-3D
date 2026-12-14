@@ -111,7 +111,7 @@ every : seconds=1 {
 
 ## Fonctions d'appel personnalisées
 
-Le programmeur peut créer ses propres fonctions d'appel. Le nom est libre : `soigner`, `ajouterScore`, `gameOver`, `creerEtoile` ou un autre identifiant valide sont des exemples.
+Il n'existe aucun nom prédéfini ni aucune liste de fonctions d'appel imposées par Mo2-3D. Le programmeur invente le nom de chaque fonction selon ses besoins : `soigner`, `attaque`, `bonus`, `maFonction` ou tout autre identifiant valide. Ces noms sont des exemples, pas des mots réservés du langage. Le seul nom déjà connu est celui que le programmeur a lui-même créé avec `!nom : { ... }`. Pour éviter les ambiguïtés, un nom de fonction ne doit toutefois pas être identique à une commande du moteur ni à une variable.
 
 ### Définir et appeler
 
@@ -134,7 +134,8 @@ soigner;
 - Le nom doit être unique et ne peut pas être celui d'une commande/fonction du moteur ou d'une variable.
 - Il n'y a pas de procédé ni d'argument après le nom, ni dans la définition ni dans l'appel.
 - Pour modifier le comportement, le programmeur change les variables globales avant l'appel.
-- Les variables sont partagées : les changements faits dans la fonction restent dans la mémoire du jeu.
+- Les variables ne sont pas réservées aux fonctions : le programmeur peut les créer, les lire et les modifier dans le programme normal, avant ou après une fonction, et aussi à l'intérieur d'une fonction.
+- Toutes les fonctions d'appel et le programme normal utilisent la même mémoire globale. Une modification faite dans une fonction reste disponible à l'extérieur après l'appel, et une valeur définie à l'extérieur peut être lue ou modifiée dans une fonction.
 - Une fonction peut appeler une autre fonction déjà définie, et peut être appelée depuis les blocs de contrôle.
 - La récursion est limitée à 10 000 appels imbriqués.
 
