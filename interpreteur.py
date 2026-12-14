@@ -914,6 +914,10 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
             return
         objet["_ligne"] = ligne
         nom = objet.get("name")
+        if nom and isinstance(nom, str) and "$" in nom:
+            nom = str(resoudre_variable_procede(nom, memoire, "name"))
+            objet["name"] = nom
+            objet.setdefault("_procedes_bruts", {})["name"] = nom
         if nom:
             if nom in noms:
                 precedent = noms[nom]
@@ -2029,7 +2033,7 @@ def main():
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
-        sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
+        sys.setrecursionlimit(max(sys.getrecursionlimit(), 50000))
     except Exception:
         pass
     print("Mo2-3D V1.0.2")
