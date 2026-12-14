@@ -144,7 +144,7 @@ jobs:
               assert err.ligne == 2
 
           # Deux familles de figures : exemples courts, complets et procédé interdit.
-          shapes = 'square : px=0, py=0, x=20, y=20;\\nrectangle : px=10, py=10, x=30, y=20, color=red, border=blue, round=5, fill=true, name=plan;\\ncube : px=0, py=0, pz=0, x=20, y=20, z=20;'
+          shapes = 'square : px=0, py=0, x=20, y=20;\nrectangle : px=10, py=10, x=30, y=20, color=red, border=blue, round=5, fill=true, name=plan;\ncube : px=0, py=0, pz=0, x=20, y=20, z=20;'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(shapes)
               path = tmp.name
@@ -197,7 +197,7 @@ jobs:
               os.unlink(path)
 
           # Listes : index, ajout, suppression et random.
-          lists = 'valeurs << [10, 20];\\nadd : target=valeurs, value=30;\\nremove : target=valeurs, value=20;\\nresultat << valeurs[1];\\ntirage << random(1, 6);'
+          lists = 'valeurs << [10, 20];\nadd : target=valeurs, value=30;\nremove : target=valeurs, value=20;\nresultat << valeurs[1];\ntirage << random(1, 6);'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(lists)
               path = tmp.name
@@ -213,9 +213,9 @@ jobs:
           # appel avec procédés, mauvais marqueur et return hors fonction.
           invalid_functions = [
               ('soigner;', "la fonction d'appel soigner n'existe pas"),
-              ('!soigner : {\\n}\\n!soigner : {\\n}', "existe déjà, créée ligne 1"),
-              ('soigner;\\n!soigner : {\\n}', "la fonction d'appel soigner n'existe pas"),
-              ('!soigner : {\\n}\\nsoigner : points=50;', "pas de procédés après le nom"),
+              ('!soigner : {\n}\n!soigner : {\n}', "existe déjà, créée ligne 1"),
+              ('soigner;\n!soigner : {\n}', "la fonction d'appel soigner n'existe pas"),
+              ('!soigner : {\n}\nsoigner : points=50;', "pas de procédés après le nom"),
               ('!soigner; ', "le ! sert à créer une fonction d'appel"),
               ('return 10;', "return utilisé en dehors")
           ]
