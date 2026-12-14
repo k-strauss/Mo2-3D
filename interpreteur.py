@@ -340,7 +340,7 @@ def separer_procedes(texte):
     return elements
 
 
-# Familles reconnues par l'interpreteur.
+# Commandes de jeu reconnues par l'interpreteur (hors familles de figures).
 FONCTIONS_FENETRE = {"window", "game"}
 FONCTIONS_SCENE = {"background", "grid"}
 FONCTIONS_UI = {"text", "button", "bar"}
