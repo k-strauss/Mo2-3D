@@ -1211,6 +1211,10 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                         if isinstance(elem, ast.BinOp) and not isinstance(elem.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
                             raise ErreurMo2D(numero, "opérateur de calcul interdit", "utilise +, -, * ou /")
                     variables.add(nom)
+                elif re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\\s*:", texte) and re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\\s*:", texte).group(1) in FONCTIONS_APPEL:
+                    nom_fonction = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\\s*:", texte).group(1)
+                    raise ErreurMo2D(numero, "pas de procédés après le nom d'une fonction d'appel. Écris pointsSoin << 50; puis " + nom_fonction + ";",
+                                     "règle la fonction avec une variable, puis appelle-la sans procédé")
                 elif ":" in texte:
                     try:
                         obj = analyser_ligne(texte)
