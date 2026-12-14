@@ -122,6 +122,17 @@ nomJoueur << "Kayron";
 couleurJoueur << "red";
 lettre << "a";
 bonus << 10;
+
+# ADDITION DE CARACTERES ET DE TEXTE
+mot << lettre + "bc";
+messageConcat << "Bonjour " + nomJoueur;
+messageScore << "Score : " + score;
+messageMixte << "bonjour" + 10;
+messageBooleen << "Cle : " + aLaCle;
+resultatTexte << "2" + "3";
+resultatNombre << 2 + 3;
+messageParentheses << "Score apres bonus : " + (score + 10);
+
 # Calculs :
 # score << score + 10;
 # vie << vie - 1;
