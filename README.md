@@ -1,72 +1,383 @@
 # Mo2-3D
 
-**Mo2-3D** est un petit langage de programmation experimental, specialise dans la creation de jeux video. La V1 utilise Python et Pygame.
+**Version V1.0.1**
 
-## Version 1
+Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1 reconnait une seule instruction : `cuby`, qui dessine un carre dans la fenetre du jeu.
+La V1.0.1 conserve les 14 familles, les figures 2D/3D, les procédés, les variables, les calculs et la concaténation de la branche complète V1. Elle ajoute les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
-### Exemple de code
+## Démarrer avec le jeu Windows
 
-```text
-cuby x=100 y=100 taille=50 couleur=rouge
-cuby x=200 y=200 taille=30 couleur=bleu
-cuby x=300 y=100 taille=70 couleur=vert
-```
+1. Téléchargez et extrayez l'archive `Mo2-3D-Windows` depuis GitHub Actions.
+2. Gardez `Mo2-3D.exe` et `mon_jeu.txt` dans le même dossier.
+3. Ouvrez `mon_jeu.txt` avec le Bloc-notes.
+4. Écrivez ou modifiez les instructions Mo2-3D.
+5. Enregistrez le fichier, puis lancez `Mo2-3D.exe`.
 
-### Parametres de cuby
+Python et Pygame sont intégrés dans l'exécutable par PyInstaller. Il n'est pas nécessaire de les installer sur le PC qui exécute le jeu. Si `mon_jeu.txt` est absent, le programme affiche une erreur ligne 1 et s'arrête. Ajoute le fichier à côté de l'exécutable.
 
-- `x` : position horizontale du carre, en pixels.
-- `y` : position verticale du carre, en pixels.
-- `taille` : largeur et hauteur du carre, en pixels.
-- `couleur` : couleur du carre.
-
-Couleurs disponibles : `rouge`, `bleu`, `vert`, `jaune`, `blanc`, `noir`, `orange`, `violet`, `rose`, `cyan`, `gris`.
-
-Les lignes vides et les lignes commencant par `#` sont ignorees.
+La V1.0.1 lit automatiquement `mon_jeu.txt` à côté du programme. Elle n'affiche pas de fenêtre de sélection de fichier. La fonction interne `lire_fichier(nom_du_fichier)` est conservée pour une évolution ultérieure.
 
 ## Lancer depuis Python
 
-Sur un ordinateur avec Python installe :
+Sur un ordinateur avec Python 3.12 installé :
 
-1. Installer les dependances avec `pip install -r requirements.txt`.
-2. Lancer `python interpreteur.py`.
-3. La fenetre Mo2-3D s'ouvre et lit `mon_jeu.txt`.
+1. Ouvre un terminal dans le dossier contenant `interpreteur.py`, `mon_jeu.txt` et `requirements.txt`.
+2. Installe Pygame avec `python -m pip install -r requirements.txt` (ou `python3 -m pip install -r requirements.txt`).
+3. Lance `python interpreteur.py`.
 
-## Utiliser la version Windows
+L'interpréteur lit automatiquement le fichier `mon_jeu.txt` placé dans le même dossier. Si ce fichier manque, il affiche une erreur et s'arrête.
 
-Le workflow GitHub Actions compile automatiquement une version Windows apres chaque envoi sur la branche `main`. Il peut aussi etre lance manuellement depuis l'onglet **Actions** avec **Run workflow**.
+## Grammaire du langage
 
-Quand la compilation reussit :
+Chaque instruction occupe une ligne et suit cette forme :
 
-1. Ouvrir l'execution terminee dans **Actions**.
-2. Telecharger l'artefact `Mo2-3D-Windows`.
-3. Extraire le fichier ZIP.
-4. Garder `Mo2-3D.exe` et `mon_jeu.txt` dans le meme dossier.
-5. Modifier `mon_jeu.txt` avec le Bloc-notes, enregistrer, puis lancer `Mo2-3D.exe`.
+```text
+fonction : procede1=valeur, procede2=valeur;
+```
 
-L'executable embarque l'interpreteur Python et ses dependances, dont Pygame. Il n'est donc pas necessaire d'installer Python ou Pygame sur le PC Windows qui l'utilise.
+- Le nom de la fonction est avant les deux-points `: `.
+- Les procédés sont séparés par des virgules.
+- Chaque procédé utilise `nom=valeur`.
+- Les variables utilisent leur syntaxe séparée `nom << valeur;`.
+- Chaque instruction se termine par un point-virgule `;`.
+- Les lignes vides et les espaces inutiles sont ignorés.
+- `// commentaire` ignore le reste de la ligne, même après un `;`.
+- `/// ... ///` ignore un bloc de plusieurs lignes. Les accolades à l'intérieur sont ignorées.
+- Les marqueurs `//` et `///` dans un texte entre guillemets doubles restent du texte.
+- Les lignes commençant par `#` restent acceptées comme commentaires historiques.
+- Les valeurs booléennes s'écrivent `true` et `false`.
 
-Si `mon_jeu.txt` est absent, le programme le cree automatiquement avec un exemple.
+## Commentaires et console
 
-## Fichiers du projet
+```text
+score << 0; // score de départ
+///
+Tout ce bloc est ignoré.
+Même les accolades { }.
+///
+message << "https://exemple.com"; // l'URL reste du texte
+show(score)
+show(message);
+```
 
-- `interpreteur.py` : interpreteur du langage Mo2-3D.
-- `mon_jeu.txt` : exemple de programme ecrit en Mo2-3D.
-- `requirements.txt` : dependance Pygame.
-- `.github/workflows/build.yml` : compilation Windows automatique avec PyInstaller et publication de l'artefact.
+- `show(score)` et `show(score);` affichent `score = 0` dans la console.
+- `show` accepte un seul nom de variable, sans guillemets et sans `$`.
+- `show("score")` et `show($score)` sont des erreurs.
+- Pour afficher du texte dans le jeu, utilise la fonction `text` avec `content=$message`.
 
-## Limites de la V1
+## Structures de contrôle
 
-- Une seule instruction : `cuby`.
-- Les objets sont des carres 2D dessines avec Pygame.
-- La fenetre mesure 800 x 600 pixels.
-- L'executable produit par le workflow est destine a Windows. Il doit etre teste sur un PC Windows.
+Les blocs utilisent des accolades. Les instructions à l'intérieur gardent leur point-virgule.
 
-## Feuille de route
+```text
+if : condition=score>=100 {
+    message << "Bravo";
+} else if : condition=life==0 || timer==0 {
+    message << "Game Over";
+} else {
+    message << "Continue";
+}
 
-Les futures versions pourront ajouter des instructions comme `sphery`, `joueur`, `sol`, `camera` et `lumiere`.
+while : condition=score<10 {
+    score << score + 1;
+    if : condition=score==5 {
+        break;
+    }
+}
 
----
+repeat : times=3 {
+    score << score + 1;
+}
 
-Projet personnel : **Mo2-3D**.
+for : name=etoile$i, from=0, to=5, step=1 {
+    star : px=100, py=100, x=30, y=30, name=etoile$i;
+}
+
+every : seconds=1 {
+    timer << timer - 1;
+}
+```
+
+- `if`, `else if` et `else` choisissent un bloc selon une condition.
+- Les conditions acceptent les comparaisons `==`, `!=`, `>`, `>=`, `<`, `<=`, ainsi que `&&` et `||`.
+- `touch(nom1,nom2)` teste le contact entre deux objets nommés.
+- `while` répète tant que la condition est vraie.
+- `repeat : times=3` répète un nombre fixe de fois.
+- `for : name=etoile$i, from=0, to=5, step=1` utilise une borne finale exclusive : les valeurs sont 0 à 4. Le suffixe `$i` dans un nom est remplacé par la valeur de l'itération.
+- `every : seconds=1` exécute son bloc à l'intervalle indiqué pendant le jeu.
+- `break` quitte la boucle en cours ; `continue` passe à l'itération suivante. Ils doivent être placés dans une boucle.
+- `while`, `for` et `repeat` sont limités à 10 000 tours par exécution de boucle.
+
+## Noms des objets
+
+Chaque procédé `name=` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par `for` sont vérifiés après remplacement du suffixe, par exemple `etoile0`, `etoile1`, etc.
+
+`destroy : target=etoile1;` détruit l'objet et libère son nom. Une action `hide` masque l'objet sans libérer son nom. Toute référence à un nom qui n'existe pas est une erreur bloquante.
+
+## Erreurs et arrêt immédiat
+
+La V1.0.1 s'arrête dès la première erreur : le reste du fichier n'est pas exécuté et le jeu ne démarre pas si l'erreur est détectée pendant l'analyse.
+
+Format affiché dans la console :
+
+```text
+Erreur ligne X : explication claire. Conseil pour corriger.
+Programme arrêté. Corrige l'erreur ligne X dans mon_jeu.txt, puis relance le programme.
+```
+
+Le numéro de ligne correspond à la vraie ligne de `mon_jeu.txt`, y compris les lignes vides et les commentaires. Cela concerne notamment les variables inexistantes, les divisions par zéro, les opérations interdites sur le texte, les noms en double ou inconnus, les fonctions/procédés inconnus, les points-virgules manquants, les accolades incorrectes, les commentaires `///` non fermés et les boucles qui dépassent 10 000 tours.
+
+## Position et dimensions
+
+### Figures planes (2D)
+- `px` : position depuis la gauche de la fenêtre.
+- `py` : position depuis le haut.
+- `x` : largeur/longueur.
+- `y` : hauteur.
+- Les figures planes n'utilisent jamais `pz` ni `z`.
+
+### Figures solides (3D)
+- `px`, `py`, `pz` : position horizontale, verticale et profondeur.
+- `x`, `y`, `z` : largeur/longueur, hauteur et profondeur/épaisseur.
+- Plus `pz` est grand, plus la figure paraît petite et se rapproche du centre de l'écran.
+
+La 3D de la V1 est une projection dessinée avec Pygame, qui reste une bibliothèque 2D. Ce n'est pas un moteur 3D matériel.
+
+## Famille 1 — Figures planes
+
+Fonctions : `square`, `rectangle`, `circle`, `oval`, `triangle`, `diamond`, `pentagon`, `hexagon`, `octagon`, `trapezoid`, `parallelogram`, `star`, `heart`, `cross`, `arrow`, `line`.
+
+Procédés obligatoires : `px`, `py`, `x`, `y`.
+
+Procédés facultatifs :
+- `name` : identifiant unique pour viser la figure depuis les commandes de jeu.
+- `color=white` : couleur intérieure.
+- `border=black` : couleur du contour.
+- `borderSize=2` : épaisseur du contour ; 0 le masque.
+- `opacity=100` : opacité de 0 à 100.
+- `rotation=0` : rotation en degrés.
+- `visible=true` : afficher ou cacher.
+- `layer=0` : ordre d'affichage, du plus petit au plus grand.
+- `shadow=false` : ombre grise décalée.
+- `round=0` : coins arrondis des rectangles et carrés.
+- `fill=true` : rempli ; false laisse seulement le contour.
+
+Exemple :
+```text
+rectangle : px=100, py=100, x=200, y=50, color=red, round=15, name=plateforme;
+```
+
+## Famille 2 — Figures solides
+
+Fonctions : `cube`, `box`, `sphere`, `oval3d`, `pyramid`, `cylinder`, `cone`, `prism`, `diamond3d`, `capsule`, `torus`, `star3d`, `heart3d`, `cross3d`, `arrow3d`, `platform`.
+
+Procédés obligatoires : `px`, `py`, `pz`, `x`, `y`, `z`.
+
+Procédés facultatifs : `name`, `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `rotationX=0`, `rotationY=0`, `rotationZ=0`, `visible=true`, `layer=0`, `shadow=false`, `light=true`, `wireframe=false`.
+- `rotationX` : rotation avant/arrière.
+- `rotationY` : rotation gauche/droite.
+- `rotationZ` et `rotation` : rotation sur le côté.
+- `light=true` : faces ombrées différemment et reflet sur sphere.
+- `wireframe=true` : arêtes seules, sans faces.
+
+Exemple :
+```text
+cube : px=100, py=100, pz=50, x=60, y=60, z=60, color=blue, rotationY=45, wireframe=false, name=joueur;
+```
+
+## Famille 3 — Fenêtre et jeu
+
+```text
+window : x=800, y=600, title=Mon_Jeu, color=white;
+game : fps=60, fullscreen=false;
+```
+
+`window` règle la taille, le titre et la couleur de fond initiale. `game` règle le nombre d'images par seconde et le plein écran.
+
+## Famille 4 — Fond et scène
+
+```text
+background : color=blue, opacity=100, layer=0;
+grid : px=0, py=0, x=800, y=600, size=50, color=gray, borderSize=1, visible=true;
+```
+
+`background` définit le fond. `grid` dessine une grille pour aider à placer les figures ; `size` vaut 50 par défaut.
+
+## Famille 5 — Texte et interface
+
+- `text : px=100, py=50, content=Score, color=black, size=30, name=scoreTexte;` affiche du texte.
+- `button : px=300, py=300, x=200, y=50, content=Jouer, color=green, border=black, round=15, name=boutonJouer;` dessine un bouton.
+- `bar : px=50, py=50, x=200, y=20, value=80, max=100, color=red, border=black, name=barreVie;` dessine une barre de progression.
+
+Le texte et les boutons peuvent avoir `color`, `size`, `name`, `visible`, `layer` et `opacity`. La barre utilise `value` sur `max`.
+
+## Famille 6 — Mouvement automatique
+
+- `move : target=joueur1, vx=2, vy=0, vz=0;` déplace une figure selon ses vitesses.
+- `bounce : target=balle1, vx=3, vy=3;` fait rebondir la figure sur les bords de la fenêtre.
+- `rotate : target=etoile1, speed=2;` fait tourner la figure.
+- `follow : target=ennemi1, with=joueur1, speed=2;` fait suivre une autre figure.
+- `patrol : target=ennemi1, px=100, py=100, x=300, y=0, speed=2;` fait patrouiller la cible.
+
+Les cibles doivent avoir un `name`.
+
+## Famille 7 — Joueur et contrôles
+
+- `player : target=joueur1, speed=5, keys=arrows;` contrôle la cible avec les flèches ; `keys=wasd` utilise W/A/S/D.
+- `jump : target=joueur1, power=12, key=space, gravity=true;` prépare le saut.
+- `click : target=boutonJouer, action=start;` associe un clic à une action.
+- `mouse : target=joueur1, follow=true;` fait suivre la souris.
+
+Actions connues : `start`, `hide`, `show`, `restart`, `quit`, `win`, `gameover`, `destroy`, `jump`.
+
+## Famille 8 — Physique et collisions
+
+- `gravity : target=joueur1, power=1, direction=down;` applique une force dans une direction.
+- `collision : target=joueur1, with=sol1;` détecte un contact et évite un chevauchement simple.
+- `solid : target=sol1;` déclare une cible comme surface solide.
+- `physics : target=balle1, bounce=80, friction=10, mass=1;` configure les paramètres physiques.
+
+La physique de cette V1 est simplifiée et ne remplace pas un moteur physique complet.
+
+## Famille 9 — Caméra
+
+- `camera : px=0, py=0, pz=0, rotationX=0, rotationY=0, zoom=100;`
+- `camera : follow=joueur1, zoom=100, speed=5;`
+- `shake : power=5, time=20;`
+
+Ces instructions décrivent la position/suivi de caméra, le zoom et le tremblement. Les effets de caméra avancés sont encore limités dans cette première implémentation.
+
+## Famille 10 — Lumière
+
+- `light : px=400, py=100, pz=50, color=yellow, power=100, name=soleil;` décrit une source lumineuse.
+- `ambient : color=white, power=50;` règle l'ambiance lumineuse globale.
+
+Les solides ont également leur procédé `light=true` pour l'ombrage de leurs faces.
+
+## Famille 11 — Son
+
+- `sound : file=jump, volume=50, loop=false, name=sonSaut;` déclare un effet sonore.
+- `music : file=theme, volume=30, loop=true;` lance une musique de fond.
+
+Placez les fichiers audio WAV, OGG ou MP3 à côté du programme et utilisez leur nom sans extension. Un fichier manquant est ignoré avec un message.
+
+## Variables — la mémoire du jeu
+
+Une variable ne dessine rien et ne déplace rien : elle garde une valeur en mémoire.
+
+La syntaxe officielle est :
+
+```text
+score << 0;
+message << "bonjour";
+aLaCle << true;
+gameOver << false;
+```
+
+Les trois types autorisés sont :
+- **Nombre** : entier ou décimal, avec un point (ex. `2.5`).
+- **Texte** : toujours entre guillemets doubles (ex. `"Game Over"`).
+- **Booléen** : uniquement `true` ou `false`, sans guillemets.
+
+La première affectation crée la variable. Une affectation suivante remplace sa valeur. Les calculs numériques sont autorisés :
+
+```text
+score << score + 10;
+vie << vie - 1;
+vitesse << vitesse * 2;
+bonus << 10;
+score << score + bonus;
+```
+
+Les calculs et les collages utilisent le même signe `+`, selon les types :
+
+- **Nombre + nombre** : addition mathématique (`2 + 3` donne `5`).
+- **Texte + texte** : collage (`"bon" + "jour"` donne `"bonjour"`).
+- **Caractère + caractère** : un caractère est un texte d'une lettre (`"a" + "b"` donne `"ab"`).
+- **Texte + nombre** ou **nombre + texte** : le nombre devient du texte pour le résultat (`"Score : " + score` donne `"Score : 23"` si score vaut 23).
+- **Texte + booléen** ou **booléen + texte** : le booléen devient `"true"` ou `"false"`.
+- Dès qu'un texte intervient dans une addition, le résultat est un texte. Les variables sources conservent leur type en mémoire.
+
+Exemples :
+
+```text
+prenom << "Kay";
+nom << "ron";
+nomComplet << prenom + nom;
+message << "Bonjour " + nomComplet + " !";
+score << 23;
+messageScore << "Score : " + score;
+messageVie << "Vies restantes : " + 3;
+messageCle << "Cle : " + true;
+resultatTexte << "2" + "3";
+resultatNombre << 2 + 3;
+messageAvance << "Score : " + (score + 10);
+```
+
+`nomComplet` vaut `"Kayron"`, `messageScore` vaut `"Score : 23"`, `resultatTexte` vaut `"23"` et `resultatNombre` vaut le nombre `5`.
+
+Les additions sont évaluées de gauche à droite : si `score` vaut 23, `"Score : " + score + 10` donne `"Score : 2310"`. Pour calculer avant le collage, utilisez des parenthèses : `"Score : " + (score + 10)` donne `"Score : 33"`. Les parenthèses sont également utilisables dans les calculs numériques.
+
+Les opérations `-`, `*` et `/` sont réservées aux nombres. Elles sont interdites dès qu'une opération porte sur du texte. La division par zéro est interdite. En cas d'erreur, l'affectation est ignorée et l'ancienne valeur est conservée.
+
+Le collage s'effectue à droite de `<<`, dans une variable, jamais directement dans les procédés d'une fonction :
+
+```text
+score << 23;
+nomJoueur << "Kayron";
+message << "Score de " + nomJoueur + " : " + score;
+text : px=50, py=30, content=$message, color=white, size=30;
+```
+
+Pour lire une variable dans un procédé, placez `$` devant son nom :
+
+```text
+vitesse << 5;
+couleurJoueur << "red";
+message << "bonjour";
+player : target=joueur1, speed=$vitesse, keys=arrows;
+square : px=100, py=100, x=50, y=50, color=$couleurJoueur;
+text : px=50, py=30, content=$message, color=white, size=30;
+square : px=100+$score, py=100, x=50, y=50, color=red;
+```
+
+Les références `$variable` sont relues pendant la partie afin que les procédés et les textes suivent les changements de mémoire. Les nombres peuvent alimenter les procédés numériques ; un texte peut notamment être utilisé dans `color` ou `content`.
+
+`score`, `life` et `timer` sont des variables normales. Si elles ne sont pas déclarées, elles sont créées par défaut à 0, 3 et 60. Le timer est modifié par ton code, par exemple avec `every : seconds=1 { timer << timer - 1; }`. Les événements `ifTouch` peuvent modifier le score et les vies avec `score=...` et `life=...`.
+
+L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
+
+## Famille 13 — Événements et conditions
+
+- `ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;` déclenche une action lors d'un contact.
+- `ifClick : target=boutonJouer, action=start;` réagit à un clic.
+- `ifKey : key=space, target=joueur1, action=jump;` réagit à une touche.
+- `ifScore : value=100, action=win;` teste le score.
+- `ifTimer : value=0, action=gameover;` teste le temps.
+- `spawn : target=etoile1, px=random, py=random, time=60;` fait apparaître une cible.
+- `destroy : target=ennemi1, time=120;` masque une cible après un délai.
+
+## Famille 14 — Animations
+
+- `blink : target=etoile1, speed=10;` fait clignoter.
+- `pulse : target=heart1, size=20, speed=5;` fait grossir et rétrécir.
+- `fade : target=texte1, opacity=0, time=60;` anime la transparence.
+- `animate : target=joueur1, x=100, y=0, time=60, loop=true;` anime le déplacement.
+
+## Valeurs par défaut et erreurs
+
+Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Les figures planes et solides reçoivent leurs valeurs par défaut (blanc, contour noir, épaisseur 2, opacité 100, visibilité vraie, layer 0, etc.). Les procédés propres à l'autre famille sont ignorés pour les figures. À la première erreur, l'exécution s'arrête : aucune instruction suivante n'est exécutée et le jeu ne démarre pas si l'erreur est détectée avant son lancement. Le message indique le vrai numéro de ligne dans `mon_jeu.txt`.
+
+## Fichiers du dépôt
+
+- `interpreteur.py` : analyseur et moteur Mo2-3D.
+- `mon_jeu.txt` : exemple complet.
+- `requirements.txt` : dépendance Pygame.
+- `.github/workflows/build.yml` : compilation Windows via PyInstaller.
+
+## Compilation Windows
+
+Le workflow GitHub Actions s'exécute automatiquement lors d'un push sur `main`, ou manuellement depuis l'onglet Actions. Il installe Python, Pygame et PyInstaller, construit `Mo2-3D.exe`, puis publie l'exécutable et `mon_jeu.txt` dans l'artefact `Mo2-3D-Windows`.
+
+**Important :** les fonctionnalités de cette version sont expérimentales. Les fonctions de dessin 2D/3D sont présentes ; certaines mécaniques avancées de caméra, lumière, collisions, physique et événements sont simplifiées et doivent être testées avant de considérer le langage comme final.

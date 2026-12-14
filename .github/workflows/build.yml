@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+      - feat/procedes-facultatifs-v1
+      - V1.0.1
   workflow_dispatch:
 
 permissions:
@@ -27,6 +29,124 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
+
+      - name: Verifier la syntaxe Python
+        run: |
+          python -m py_compile interpreteur.py
+      - name: Tester les fonctions du langage V1.0.1
+        shell: bash
+        run: |
+          python - <<'PY'
+          import contextlib
+          import io
+          import os
+          import tempfile
+          import interpreteur as m
+
+          # Commentaires : // et ///, y compris les accolades dans le bloc.
+          source = 'score << 0; // commentaire\n/// bloc { ignoré }\ntexte ignoré\n///\nmessage << "https://exemple.com";'
+          lignes = m.retirer_commentaires(source)
+          assert lignes[0].strip() == "score << 0;"
+          assert lignes[1].strip() == ""
+          assert lignes[4].strip() == 'message << "https://exemple.com";'
+
+          # show(variable) et booléens en minuscules.
+          sortie = io.StringIO()
+          with contextlib.redirect_stdout(sortie):
+              m._show_mo2d("show(score)", {"score": 0, "aLaCle": True})
+              m._show_mo2d("show(aLaCle);", {"score": 0, "aLaCle": True})
+          assert sortie.getvalue().splitlines() == ["score = 0", "aLaCle = true"]
+
+          # Exemple complet : il doit être analysé sans erreur.
+          programme = m.lire_fichier("mon_jeu.txt")
+          assert any(o.get("name") == "joueur1" for o in programme)
+          assert any(o.get("fonction") == "_every" for o in programme)
+          assert any(o.get("fonction") == "_if" for o in programme)
+
+          # Calculs et concaténation.
+          mem = {"score": 23, "nom": "Kayron"}
+          assert m.evaluer_expression_variable('"Score : " + score', mem) == "Score : 23"
+          assert m.evaluer_expression_variable('"2" + "3"', mem) == "23"
+          assert m.evaluer_expression_variable('2 + 3', mem) == 5
+          assert m.evaluer_expression_variable('"Score : " + (score + 10)', mem) == "Score : 33"
+
+          # repeat, while, for, continue et noms générés.
+          loops = 'count << 0;\nrepeat : times=3 {\n count << count + 1;\n}\nwhile : condition=count<5 {\n count << count + 1;\n if : condition=count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(loops)
+              path = tmp.name
+          try:
+              objets_boucle = m.lire_fichier(path)
+              assert m.MEMOIRE_INITIALE["count"] == 5
+              assert {o.get("name") for o in objets_boucle} == {"etoile0", "etoile1", "etoile2"}
+          finally:
+              os.unlink(path)
+
+          # break hors boucle et while sans fin doivent arrêter l'analyse.
+          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : condition=true {\n count << count;\n}", 2)]:
+              with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+                  tmp.write(invalid_loop)
+                  path = tmp.name
+              try:
+                  try:
+                      m.lire_fichier(path)
+                      raise AssertionError("une boucle invalide aurait dû arrêter le programme")
+                  except m.ErreurMo2D as err:
+                      assert err.ligne == expected_line
+              finally:
+                  os.unlink(path)
+
+          # Doublon : l'erreur doit indiquer la deuxième ligne et la première création.
+          duplicate = 'square : px=0, py=0, x=10, y=10, name=objet;\n\nsquare : px=20, py=0, x=10, y=10, name=objet;'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(duplicate)
+              path = tmp.name
+          try:
+              try:
+                  m.lire_fichier(path)
+                  raise AssertionError("un doublon name= aurait dû arrêter le programme")
+              except m.ErreurMo2D as err:
+                  assert err.ligne == 3 and "créé ligne 1" in err.explication
+          finally:
+              os.unlink(path)
+
+          # Faute volontaire : le vrai numéro de ligne est conservé.
+          invalid = 'score << 0;\n\nfonctionInconnue : px=1;'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(invalid)
+              path = tmp.name
+          try:
+              try:
+                  m.lire_fichier(path)
+                  raise AssertionError("une fonction inconnue aurait dû arrêter le programme")
+              except m.ErreurMo2D as err:
+                  assert err.ligne == 3
+          finally:
+              os.unlink(path)
+
+          # Une faute dans un if doit arrêter le programme même si la condition est fausse.
+          invalid_if = 'score << 0;\nif : condition=score==99 {\n fonctionInconnue : px=1;\n}'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(invalid_if)
+              path = tmp.name
+          try:
+              try:
+                  m.lire_fichier(path)
+                  raise AssertionError("une fonction inconnue dans if aurait dû arrêter le programme")
+              except m.ErreurMo2D as err:
+                  assert err.ligne == 3
+          finally:
+              os.unlink(path)
+
+          # Commentaire multilignes non fermé : ligne d'ouverture.
+          try:
+              m.analyser_structure('score << 0;\n/// oublié')
+              raise AssertionError("un commentaire non fermé aurait dû arrêter le programme")
+          except m.ErreurMo2D as err:
+              assert err.ligne == 2
+
+          print("Tests Mo2-3D V1.0.1 : OK")
+          PY
 
       - name: Compiler Mo2-3D.exe
         run: |
