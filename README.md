@@ -205,6 +205,47 @@ soigner : points=50;
 !soigner : points=50;
 ```
 
+## Tests des deux familles et des fonctions d'appel
+
+### Familles de figures
+
+Les procédés obligatoires peuvent être écrits dans n'importe quel ordre. Une figure plane peut donc être créée avec seulement `px`, `py`, `x`, `y`, ou avec tous les procédés facultatifs de sa famille. Même règle pour une figure solide avec `px`, `py`, `pz`, `x`, `y`, `z`.
+
+Un procédé qui n'appartient pas à la famille choisie arrête immédiatement le programme. Exemple :
+
+```text
+cube : px=0, py=0, pz=0, x=50, y=50, z=50, round=10;
+```
+
+Résultat attendu : `Erreur ligne X : le procédé round n'est pas possible dans cette famille.`
+
+### Fonctions d'appel
+
+```text
+pointsSoin << 10;
+!soigner : {
+    life << life + pointsSoin;
+}
+soigner;
+pointsSoin << 50;
+soigner;
+
+nombre << 50;
+!doubler : {
+    return nombre * 2;
+}
+score << doubler;
+show(score)
+```
+
+Autres erreurs à vérifier :
+
+- Appel inconnu : `soigner;` sans définition préalable.
+- Doublon : définir deux fois `!soigner : { ... }`.
+- Appel avec procédés : `soigner : points=50;` au lieu de changer la variable puis d'écrire `soigner;`.
+- Mauvaise création : `!soigner;` au lieu de `!soigner : { ... }`.
+- `return resultat;` placé hors d'une fonction d'appel.
+
 ## Noms des objets
 
 Chaque procédé `name=` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par `for` sont vérifiés après remplacement du suffixe, par exemple `etoile0`, `etoile1`, etc.
@@ -253,7 +294,7 @@ Fonctions : `square`, `rectangle`, `circle`, `oval`, `triangle`, `diamond`, `pen
 Procédés obligatoires : `px`, `py`, `x`, `y` (les quatre doivent être présents, dans n'importe quel ordre).
 
 Procédés facultatifs communs aux deux familles :
-- `name` : identifiant unique pour viser la figure depuis les commandes de jeu.
+- `name` : identifiant unique facultatif pour viser la figure depuis les commandes de jeu. Sans `name`, la figure est dessinée mais ne peut pas être ciblée par son nom.
 - `color=white` : couleur intérieure.
 - `border=black` : couleur du contour.
 - `borderSize=2` : épaisseur du contour ; 0 le masque.
@@ -267,10 +308,19 @@ Procédés facultatifs réservés aux figures planes :
 - `round=0` : coins arrondis des rectangles et carrés.
 - `fill=true` : rempli ; false laisse seulement le contour.
 
-Exemple :
+Exemple court (seuls les quatre procédés obligatoires) :
+
 ```text
-rectangle : px=100, py=100, x=200, y=50, color=red, round=15, name=plateforme;
+square : px=30, py=40, x=50, y=50;
 ```
+
+Exemple avec de nombreux procédés facultatifs :
+
+```text
+rectangle : px=100, py=100, x=200, y=50, color=red, border=blue, borderSize=3, opacity=90, rotation=15, visible=true, layer=2, shadow=true, round=15, fill=true, name=plateforme;
+```
+
+Valeurs par défaut si les procédés facultatifs sont omis : `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `visible=true`, `layer=0`, `shadow=false`, `round=0`, `fill=true`. `name` n'a pas de nom par défaut : il reste absent.
 
 ## Famille 2 — Figures solides
 
@@ -287,10 +337,19 @@ Procédés facultatifs réservés aux figures solides : `rotationX=0`, `rotation
 - `light=true` : faces ombrées différemment et reflet sur sphere.
 - `wireframe=true` : arêtes seules, sans faces.
 
-Exemple :
+Exemple court (seuls les six procédés obligatoires) :
+
 ```text
-cube : px=100, py=100, pz=50, x=60, y=60, z=60, color=blue, rotationY=45, wireframe=false, name=joueur;
+cube : px=100, py=100, pz=50, x=60, y=60, z=60;
 ```
+
+Exemple avec de nombreux procédés facultatifs :
+
+```text
+cube : px=100, py=100, pz=50, x=60, y=60, z=60, color=blue, border=black, borderSize=3, opacity=90, rotation=10, rotationX=15, rotationY=45, rotationZ=20, visible=true, layer=2, shadow=true, light=true, wireframe=false, name=joueur;
+```
+
+Valeurs par défaut si les procédés facultatifs sont omis : `color=white`, `border=black`, `borderSize=2`, `opacity=100`, `rotation=0`, `rotationX=0`, `rotationY=0`, `rotationZ=0`, `visible=true`, `layer=0`, `shadow=false`, `light=true`, `wireframe=false`. `name` reste facultatif et absent si non écrit.
 
 ## Commandes — Fenêtre et jeu
 
