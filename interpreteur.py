@@ -765,6 +765,12 @@ def analyser_structure(source):
                 noeuds.append({"type": "return", "expression": retour.group(1), "ligne": numero})
                 index += 1
                 continue
+            # break et continue sont des instructions de boucle, pas des appels
+            # de fonctions personnalisées, même s'ils ont la forme mot;.
+            if texte in ("break;", "continue;"):
+                noeuds.append({"type": texte[:-1], "ligne": numero})
+                index += 1
+                continue
             appel = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_]*)\s*;", texte)
             if appel:
                 noeuds.append({"type": "call", "nom": appel.group(1), "ligne": numero})
