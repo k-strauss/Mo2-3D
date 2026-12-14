@@ -40,7 +40,7 @@ fonction : procede1=valeur, procede2=valeur;
 
 ## Commentaires et console
 
-\`\`\`text
+```text
 score << 0; // score de départ
 ///
 Tout ce bloc est ignoré.
@@ -49,18 +49,18 @@ Même les accolades { }.
 message << "https://exemple.com"; // l'URL reste du texte
 show(score)
 show(message);
-\`\`\`
+```
 
-- \`show(score)\` et \`show(score);\` affichent \`score = 0\` dans la console.
-- \`show\` accepte un seul nom de variable, sans guillemets et sans \`$\`.
-- \`show("score")\` et \`show($score)\` sont des erreurs.
-- Pour afficher du texte dans le jeu, utilise la fonction \`text\` avec \`content=$message\`.
+- `show(score)` et `show(score);` affichent `score = 0` dans la console.
+- `show` accepte un seul nom de variable, sans guillemets et sans `$`.
+- `show("score")` et `show($score)` sont des erreurs.
+- Pour afficher du texte dans le jeu, utilise la fonction `text` avec `content=$message`.
 
 ## Structures de contrôle
 
 Les blocs utilisent des accolades. Les instructions à l'intérieur gardent leur point-virgule.
 
-\`\`\`text
+```text
 if : condition=score>=100 {
     message << "Bravo";
 } else if : condition=life==0 || timer==0 {
@@ -87,23 +87,23 @@ for : name=etoile$i, from=0, to=5, step=1 {
 every : seconds=1 {
     timer << timer - 1;
 }
-\`\`\`
+```
 
-- \`if\`, \`else if\` et \`else\` choisissent un bloc selon une condition.
-- Les conditions acceptent les comparaisons \`==\`, \`!=\`, \`>\`, \`>=\`, \`<\`, \`<=\`, ainsi que \`&&\` et \`||\`.
-- \`touch(nom1,nom2)\` teste le contact entre deux objets nommés.
-- \`while\` répète tant que la condition est vraie.
-- \`repeat : times=3\` répète un nombre fixe de fois.
-- \`for : name=etoile$i, from=0, to=5, step=1\` utilise une borne finale exclusive : les valeurs sont 0 à 4. Le suffixe \`$i\` dans un nom est remplacé par la valeur de l'itération.
-- \`every : seconds=1\` exécute son bloc à l'intervalle indiqué pendant le jeu.
-- \`break\` quitte la boucle en cours ; \`continue\` passe à l'itération suivante. Ils doivent être placés dans une boucle.
-- \`while\`, \`for\` et \`repeat\` sont limités à 10 000 tours par exécution de boucle.
+- `if`, `else if` et `else` choisissent un bloc selon une condition.
+- Les conditions acceptent les comparaisons `==`, `!=`, `>`, `>=`, `<`, `<=`, ainsi que `&&` et `||`.
+- `touch(nom1,nom2)` teste le contact entre deux objets nommés.
+- `while` répète tant que la condition est vraie.
+- `repeat : times=3` répète un nombre fixe de fois.
+- `for : name=etoile$i, from=0, to=5, step=1` utilise une borne finale exclusive : les valeurs sont 0 à 4. Le suffixe `$i` dans un nom est remplacé par la valeur de l'itération.
+- `every : seconds=1` exécute son bloc à l'intervalle indiqué pendant le jeu.
+- `break` quitte la boucle en cours ; `continue` passe à l'itération suivante. Ils doivent être placés dans une boucle.
+- `while`, `for` et `repeat` sont limités à 10 000 tours par exécution de boucle.
 
 ## Noms des objets
 
-Chaque procédé \`name=\` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par \`for\` sont vérifiés après remplacement du suffixe, par exemple \`etoile0\`, \`etoile1\`, etc.
+Chaque procédé `name=` doit être unique. Un doublon arrête le programme et indique la ligne de la première création. Les noms créés par `for` sont vérifiés après remplacement du suffixe, par exemple `etoile0`, `etoile1`, etc.
 
-\`destroy : target=etoile1;\` détruit l'objet et libère son nom. Une action \`hide\` masque l'objet sans libérer son nom. Toute référence à un nom qui n'existe pas est une erreur bloquante.
+`destroy : target=etoile1;` détruit l'objet et libère son nom. Une action `hide` masque l'objet sans libérer son nom. Toute référence à un nom qui n'existe pas est une erreur bloquante.
 
 ## Erreurs et arrêt immédiat
 
@@ -111,12 +111,12 @@ La V1.0.1 s'arrête dès la première erreur : le reste du fichier n'est pas ex�
 
 Format affiché dans la console :
 
-\`\`\`text
+```text
 Erreur ligne X : explication claire. Conseil pour corriger.
 Programme arrêté. Corrige l'erreur ligne X dans mon_jeu.txt, puis relance le programme.
-\`\`\`
+```
 
-Le numéro de ligne correspond à la vraie ligne de \`mon_jeu.txt\`, y compris les lignes vides et les commentaires. Cela concerne notamment les variables inexistantes, les divisions par zéro, les opérations interdites sur le texte, les noms en double ou inconnus, les fonctions/procédés inconnus, les points-virgules manquants, les accolades incorrectes, les commentaires \`///\` non fermés et les boucles qui dépassent 10 000 tours.
+Le numéro de ligne correspond à la vraie ligne de `mon_jeu.txt`, y compris les lignes vides et les commentaires. Cela concerne notamment les variables inexistantes, les divisions par zéro, les opérations interdites sur le texte, les noms en double ou inconnus, les fonctions/procédés inconnus, les points-virgules manquants, les accolades incorrectes, les commentaires `///` non fermés et les boucles qui dépassent 10 000 tours.
 
 ## Position et dimensions
 
