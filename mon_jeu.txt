@@ -11,8 +11,8 @@ life << 3;
 timer << 60;
 vitesse << 5;
 nomJoueur << "Kayron";
-message << "Bonjour " + nomJoueur;
-messageScore << "Score : " + score;
+message << "Bonjour " + $nomJoueur;
+messageScore << "Score : " + $score;
 couleurJoueur << "red";
 pointsEtoiles << [10];
 add : target=pointsEtoiles, value=20;
@@ -32,19 +32,19 @@ incrementGlobal << 5;
 
 // Fonctions d'appel : le programmeur choisit librement chaque nom.
 !ajouterScore : {
-    score << score + points;
-    messageScore << "Score : " + score;
-    show(score)
+    score << $score + $points;
+    messageScore << "Score : " + $score;
+    show($score)
 }
 
 !gameOver : {
-    message << "Game Over " + nomJoueur;
-    show(score)
+    message << "Game Over " + $nomJoueur;
+    show($score)
 }
 
 !soigner : {
-    life << life + pointsSoin;
-    show(life)
+    life << $life + $pointsSoin;
+    show($life)
 }
 
 !creerEtoile : {
@@ -52,18 +52,18 @@ incrementGlobal << 5;
 }
 
 !doubler : {
-    return nombre * 2;
+    return $nombre * 2;
 }
 
 // Exemple de nom libre et de variable partagee avec le programme normal.
 !maFonctionLibre : {
-    compteurGlobal << compteurGlobal + incrementGlobal;
+    compteurGlobal << $compteurGlobal + $incrementGlobal;
 }
 
 maFonctionLibre;
 incrementGlobal << 10;
 maFonctionLibre;
-show(compteurGlobal)
+show($compteurGlobal)
 
 // Tests d'appel : une variable globale change avant chaque appel.
 soigner;
@@ -71,7 +71,7 @@ pointsSoin << 50;
 soigner;
 
 resultatDouble << doubler;
-show(resultatDouble)
+show($resultatDouble)
 
 // Deux créations différentes avec la même fonction.
 creerEtoile;
@@ -91,17 +91,17 @@ gravity : target=joueur1, power=1, direction=down;
 collision : target=joueur1, with=sol1;
 
 every : seconds=1 {
-    timer << timer - 1;
-    show(timer)
+    timer << $timer - 1;
+    show($timer)
 }
 
 if : condition=touch(joueur1,etoile1) {
-    points << pointsEtoiles[0];
+    points << $pointsEtoiles[0];
     ajouterScore;
-    message << "Bravo " + nomJoueur + " !";
+    message << "Bravo " + $nomJoueur + " !";
     destroy : target=etoile1;
 }
 
-if : condition=timer==0 || life==0 {
+if : condition=$timer==0 || $life==0 {
     gameOver;
 }

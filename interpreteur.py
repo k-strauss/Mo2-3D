@@ -126,19 +126,19 @@ lettre << "a";
 bonus << 10;
 
 # ADDITION DE CARACTERES ET DE TEXTE
-mot << lettre + "bc";
-messageConcat << "Bonjour " + nomJoueur;
-messageScore << "Score : " + score;
+mot << $lettre + "bc";
+messageConcat << "Bonjour " + $nomJoueur;
+messageScore << "Score : " + $score;
 messageMixte << "bonjour" + 10;
-messageBooleen << "Cle : " + aLaCle;
+messageBooleen << "Cle : " + $aLaCle;
 resultatTexte << "2" + "3";
 resultatNombre << 2 + 3;
-messageParentheses << "Score apres bonus : " + (score + 10);
+messageParentheses << "Score apres bonus : " + ($score + 10);
 
 # Calculs :
-# score << score + 10;
-# vie << vie - 1;
-# score << score + bonus;
+# score << $score + 10;
+# vie << $vie - 1;
+# score << $score + $bonus;
 
 # COMMANDES : EVENEMENTS ET CONDITIONS
 ifTouch : target=joueur1, with=etoile1, action=hide, score=10, sound=sonSaut;
@@ -181,6 +181,53 @@ FONCTIONS_APPEL = {}
 APPELS_FONCTIONS_EN_COURS = 0
 MAX_APPELS_FONCTIONS = 10000
 
+PREFIXE_VARIABLE_DOLLAR = "__mo2dollar_"
+
+
+def remplacer_variables_dollar(expression):
+    """Transforme $nom en identifiant interne, sans toucher aux textes entre guillemets."""
+    resultat = []
+    index = 0
+    dans_texte = False
+    echappe = False
+    while index < len(expression):
+        caractere = expression[index]
+        if dans_texte:
+            resultat.append(caractere)
+            if echappe:
+                echappe = False
+            elif caractere == "\\":
+                echappe = True
+            elif caractere == '"':
+                dans_texte = False
+            index += 1
+            continue
+        if caractere == '"':
+            dans_texte = True
+            resultat.append(caractere)
+            index += 1
+            continue
+        if caractere == "'":
+            raise ValueError("guillemets simples interdits. Utilise des guillemets doubles.")
+        if caractere == "$":
+            correspondance = re.match(r"\$([A-Za-z_][A-Za-z0-9_]*)", expression[index:])
+            if not correspondance:
+                raise ValueError("le signe $ doit etre suivi d'un nom de variable")
+            resultat.append(PREFIXE_VARIABLE_DOLLAR + correspondance.group(1))
+            index += len(correspondance.group(0))
+            continue
+        resultat.append(caractere)
+        index += 1
+    return "".join(resultat)
+
+
+def nom_variable_dollar(identifiant):
+    """Retourne le nom public d'un identifiant interne, ou None."""
+    if identifiant.startswith(PREFIXE_VARIABLE_DOLLAR):
+        return identifiant[len(PREFIXE_VARIABLE_DOLLAR):]
+    return None
+
+
 def convertir_en_texte_langage(valeur):
     """Convertit une valeur en texte uniquement pendant une concatenation."""
     if isinstance(valeur, bool):
@@ -194,6 +241,7 @@ def convertir_en_texte_langage(valeur):
 
 def evaluer_expression_variable(expression, memoire):
     """Evalue une expression avec nombres, textes, booleens et parentheses."""
+    expression = remplacer_variables_dollar(str(expression))
     try:
         arbre = ast.parse(expression, mode="eval")
     except SyntaxError:
@@ -231,9 +279,12 @@ def evaluer_expression_variable(expression, memoire):
                 return True
             if noeud.id == "false":
                 return False
-            if noeud.id not in memoire:
-                raise ValueError("la variable " + noeud.id + " n'existe pas")
-            valeur = memoire[noeud.id]
+            nom = nom_variable_dollar(noeud.id)
+            if nom is None:
+                raise ValueError("il manque $ devant la variable " + noeud.id)
+            if nom not in memoire:
+                raise ValueError("la variable " + nom + " n'existe pas")
+            valeur = memoire[nom]
             if isinstance(valeur, (str, bool, int, float, list)):
                 return valeur
             raise ValueError("type de variable interdit")
@@ -260,11 +311,11 @@ def evaluer_expression_variable(expression, memoire):
                 return gauche + droite
 
             if isinstance(gauche, str) or isinstance(droite, str):
-                raise ValueError("on peut seulement additionner du texte avec +, pas -, *, /.")
+                raise ValueError("on peut seulement additionner du texte avec +, pas -, *, / ou %.")
             if (isinstance(gauche, bool) or isinstance(droite, bool)
                     or not isinstance(gauche, (int, float))
                     or not isinstance(droite, (int, float))):
-                raise ValueError("les operations -, * et / exigent deux nombres")
+                raise ValueError("les operations -, *, / et % exigent deux nombres")
 
             if isinstance(noeud.op, ast.Sub):
                 return gauche - droite
@@ -274,9 +325,13 @@ def evaluer_expression_variable(expression, memoire):
                 if droite == 0:
                     raise ValueError("division par zero interdite")
                 return gauche / droite
+            if isinstance(noeud.op, ast.Mod):
+                if droite == 0:
+                    raise ValueError("modulo par zero interdit")
+                return gauche % droite
             raise ValueError("operateur de calcul interdit")
 
-        raise ValueError("expression invalide : seuls les nombres, textes, variables et operateurs + - * / sont autorises")
+        raise ValueError("expression invalide : seuls les nombres, textes, variables et operateurs + - * / % sont autorises")
 
     return evaluer(arbre.body)
 
@@ -287,6 +342,8 @@ def analyser_affectation_variable(instruction, memoire):
     nom, expression = [p.strip() for p in instruction.split("<<", 1)]
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom):
         raise ValueError("nom de variable invalide : utilise des lettres sans espace ni accent")
+    if nom in ("true", "false"):
+        raise ValueError("le nom " + nom + " est reserve aux booleens")
     if not expression:
         raise ValueError("valeur manquante apres <<")
     if "'" in expression:
@@ -302,21 +359,29 @@ def resoudre_variable_procede(valeur, memoire, procede):
     if not isinstance(valeur, str) or "$" not in valeur:
         return valeur
     expression = valeur
-    for nom in re.findall(r"\$([A-Za-z_][A-Za-z0-9_]*)", expression):
+    exact = re.fullmatch(r"\s*\$([A-Za-z_][A-Za-z0-9_]*)\s*", expression)
+    if exact:
+        nom = exact.group(1)
+        if nom not in memoire:
+            raise ValueError("la variable " + nom + " n'existe pas")
+        return memoire[nom]
+
+    def remplacer(correspondance):
+        nom = correspondance.group(1)
         if nom not in memoire:
             raise ValueError("la variable " + nom + " n'existe pas")
         variable = memoire[nom]
-        if expression.strip() == "$" + nom:
-            return variable
         if isinstance(variable, bool) or not isinstance(variable, (int, float)):
             raise ValueError("le calcul de " + procede + " exige un nombre")
-        expression = expression.replace("$" + nom, str(variable))
-    if not re.fullmatch(r"[0-9+*/().\s-]+", expression):
+        return str(variable)
+
+    expression = re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", remplacer, expression)
+    if not re.fullmatch(r"[0-9+*/().%\s-]+", expression):
         raise ValueError("calcul invalide pour " + procede)
     try:
         return eval(expression, {"__builtins__": {}}, {})
     except ZeroDivisionError:
-        raise ValueError("division par zero dans " + procede)
+        raise ValueError("division ou modulo par zero dans " + procede)
     except Exception:
         raise ValueError("calcul invalide dans " + procede)
 
@@ -696,7 +761,7 @@ def retirer_commentaires(source):
 def _separer_instruction_controle(texte, numero):
     """Lit les procédés d'un en-tête de contrôle."""
     if ":" not in texte:
-        raise ErreurMo2D(numero, "il manque ':' dans le contrôle", "ecris par exemple if : condition=score>=10 {")
+        raise ErreurMo2D(numero, "il manque ':' dans le contrôle", "ecris par exemple if : condition=$score>=10 {")
     _, reste = texte.split(":", 1)
     proc = {}
     try:
@@ -830,6 +895,7 @@ def evaluer_condition_mo2d(expression, memoire, objets):
     if expression is None or not str(expression).strip():
         raise ValueError("condition manquante")
     expression = str(expression).replace("||", " or ").replace("&&", " and ")
+    expression = remplacer_variables_dollar(expression)
     try:
         arbre = ast.parse(expression, mode="eval")
     except SyntaxError:
@@ -842,8 +908,12 @@ def evaluer_condition_mo2d(expression, memoire, objets):
         if isinstance(n, ast.Name):
             if n.id in ("true", "True"): return True
             if n.id in ("false", "False"): return False
-            if n.id not in memoire: raise ValueError("la variable " + n.id + " n'existe pas")
-            return memoire[n.id]
+            nom = nom_variable_dollar(n.id)
+            if nom is None:
+                raise ValueError("il manque $ devant la variable " + n.id)
+            if nom not in memoire:
+                raise ValueError("la variable " + nom + " n'existe pas")
+            return memoire[nom]
         if isinstance(n, ast.BoolOp):
             vals = [bool(ev(v)) for v in n.values]
             return all(vals) if isinstance(n.op, ast.And) else any(vals)
@@ -884,9 +954,9 @@ class _ReturnMo2D(Exception):
 
 
 def _show_mo2d(texte, memoire):
-    m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", texte)
+    m = re.fullmatch(r"show\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", texte)
     if not m:
-        raise ValueError("show attend un seul nom de variable sans guillemets ni $")
+        raise ValueError("show attend un seul nom de variable precede de $")
     nom = m.group(1)
     if nom not in memoire:
         raise ValueError("la variable " + nom + " n'existe pas")
@@ -1145,6 +1215,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
         if not condition:
             raise ErreurMo2D(numero, "condition manquante", "ajoute condition=...")
         expression = str(condition).replace("||", " or ").replace("&&", " and ")
+        expression = remplacer_variables_dollar(expression)
         try:
             arbre = ast.parse(expression, mode="eval")
         except SyntaxError:
@@ -1156,8 +1227,12 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                 if not isinstance(n.value, (str, int, float, bool)):
                     raise ErreurMo2D(numero, "valeur interdite dans la condition", "utilise un nombre, un texte ou un booléen")
             elif isinstance(n, ast.Name):
-                if n.id not in variables and n.id not in ("true", "false", "True", "False"):
-                    raise ErreurMo2D(numero, "la variable " + n.id + " n'existe pas", "crée-la avec " + n.id + " << valeur;")
+                nom = nom_variable_dollar(n.id)
+                if nom is not None:
+                    if nom not in variables:
+                        raise ErreurMo2D(numero, "la variable " + nom + " n'existe pas", "crée-la avec " + nom + " << valeur;")
+                elif n.id not in ("true", "false", "True", "False"):
+                    raise ErreurMo2D(numero, "il manque $ devant la variable " + n.id, "écris $" + n.id + " pour lire la variable")
             elif isinstance(n, ast.BoolOp) and isinstance(n.op, (ast.And, ast.Or)):
                 for v in n.values: visiter(v)
             elif isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
@@ -1194,9 +1269,9 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
             if not bloc_runtime and typ in ("instruction", "show", "break", "continue"):
                 continue
             if typ == "show":
-                m = re.fullmatch(r"show\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", n["texte"])
+                m = re.fullmatch(r"show\s*\(\s*\$([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*;?", n["texte"])
                 if not m:
-                    raise ErreurMo2D(numero, "show attend un seul nom de variable sans guillemets ni $", "écris show(score)")
+                    raise ErreurMo2D(numero, "show attend un seul nom de variable precede de $", "écris show($score)")
                 if m.group(1) not in variables:
                     raise ErreurMo2D(numero, "la variable " + m.group(1) + " n'existe pas", "crée-la avant show()")
             elif typ == "break" or typ == "continue":
@@ -1209,13 +1284,21 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                     nom, expression = [p.strip() for p in texte[:-1].split("<<", 1)]
                     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", nom):
                         raise ErreurMo2D(numero, "nom de variable invalide", "utilise un nom simple sans espace")
+                    if nom in ("true", "false"):
+                        raise ErreurMo2D(numero, "le nom " + nom + " est reserve aux booleens", "choisis un autre nom de variable")
+                    expression = remplacer_variables_dollar(expression)
                     try: arbre_expr = ast.parse(expression, mode="eval")
                     except SyntaxError: raise ErreurMo2D(numero, "expression invalide", "vérifie les calculs et les parenthèses")
                     for elem in ast.walk(arbre_expr):
-                        if isinstance(elem, ast.Name) and elem.id not in variables and elem.id not in ("true", "false", "random"):
-                            raise ErreurMo2D(numero, "la variable " + elem.id + " n'existe pas", "crée-la avant de l'utiliser")
-                        if isinstance(elem, ast.BinOp) and not isinstance(elem.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
-                            raise ErreurMo2D(numero, "opérateur de calcul interdit", "utilise +, -, * ou /")
+                        if isinstance(elem, ast.Name):
+                            nom_lu = nom_variable_dollar(elem.id)
+                            if nom_lu is not None:
+                                if nom_lu not in variables:
+                                    raise ErreurMo2D(numero, "la variable " + nom_lu + " n'existe pas", "crée-la avant de l'utiliser")
+                            elif elem.id not in ("true", "false", "True", "False", "random"):
+                                raise ErreurMo2D(numero, "il manque $ devant la variable " + elem.id, "écris $" + elem.id + " pour lire la variable")
+                        if isinstance(elem, ast.BinOp) and not isinstance(elem.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Mod)):
+                            raise ErreurMo2D(numero, "opérateur de calcul interdit", "utilise +, -, *, / ou %")
                     variables.add(nom)
                 elif re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte) and re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte).group(1) in FONCTIONS_APPEL:
                     nom_fonction = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte).group(1)

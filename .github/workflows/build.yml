@@ -52,8 +52,8 @@ jobs:
           # show(variable) et booléens en minuscules.
           sortie = io.StringIO()
           with contextlib.redirect_stdout(sortie):
-              m._show_mo2d("show(score)", {"score": 0, "aLaCle": True})
-              m._show_mo2d("show(aLaCle);", {"score": 0, "aLaCle": True})
+              m._show_mo2d("show($score)", {"score": 0, "aLaCle": True})
+              m._show_mo2d("show($aLaCle);", {"score": 0, "aLaCle": True})
           assert sortie.getvalue().splitlines() == ["score = 0", "aLaCle = true"]
 
           # Exemple complet : il doit être analysé sans erreur.
@@ -64,13 +64,32 @@ jobs:
 
           # Calculs et concaténation.
           mem = {"score": 23, "nom": "Kayron"}
-          assert m.evaluer_expression_variable('"Score : " + score', mem) == "Score : 23"
+          assert m.evaluer_expression_variable('"Score : " + $score', mem) == "Score : 23"
           assert m.evaluer_expression_variable('"2" + "3"', mem) == "23"
           assert m.evaluer_expression_variable('2 + 3', mem) == 5
-          assert m.evaluer_expression_variable('"Score : " + (score + 10)', mem) == "Score : 33"
+          assert m.evaluer_expression_variable('"Score : " + ($score + 10)', mem) == "Score : 33"
+
+          # Le $ est obligatoire pour toute lecture de variable, même sans calcul.
+          assert m.evaluer_expression_variable('$score % 5', mem) == 3
+          for expression, attendu in [('score + 1', 'il manque $'), ('$score % 0', 'modulo par zero')]:
+              try:
+                  m.evaluer_expression_variable(expression, mem)
+                  raise AssertionError("une expression invalide aurait dû échouer")
+              except ValueError as err:
+                  assert attendu in str(err)
+          try:
+              m._show_mo2d('show(score)', mem)
+              raise AssertionError("show sans $ aurait dû échouer")
+          except ValueError as err:
+              assert 'precede de $' in str(err)
+          try:
+              m.evaluer_condition_mo2d('score >= 20', mem, [])
+              raise AssertionError("une condition sans $ aurait dû échouer")
+          except ValueError as err:
+              assert 'il manque $' in str(err)
 
           # repeat, while, for, continue et noms générés.
-          loops = 'count << 0;\nrepeat : times=3 {\n count << count + 1;\n}\nwhile : condition=count<5 {\n count << count + 1;\n if : condition=count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
+          loops = 'count << 0;\nrepeat : times=3 {\n count << $count + 1;\n}\nwhile : condition=$count<5 {\n count << $count + 1;\n if : condition=$count==4 {\n  continue;\n }\n}\nfor : name=etoile$i, from=0, to=3, step=1 {\n star : px=10, py=10, x=10, y=10, name=etoile$i;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(loops)
               path = tmp.name
@@ -82,7 +101,7 @@ jobs:
               os.unlink(path)
 
           # break hors boucle et while sans fin doivent arrêter l'analyse.
-          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : condition=true {\n count << count;\n}", 2)]:
+          for invalid_loop, expected_line in [("break;", 1), ("count << 0;\nwhile : condition=true {\n count << $count;\n}", 2)]:
               with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
                   tmp.write(invalid_loop)
                   path = tmp.name
@@ -124,7 +143,7 @@ jobs:
               os.unlink(path)
 
           # Une faute dans un if doit arrêter le programme même si la condition est fausse.
-          invalid_if = 'score << 0;\nif : condition=score==99 {\n fonctionInconnue : px=1;\n}'
+          invalid_if = 'score << 0;\nif : condition=$score==99 {\n fonctionInconnue : px=1;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(invalid_if)
               path = tmp.name
@@ -172,18 +191,18 @@ jobs:
           user_functions = '''life << 0;
           pointsSoin << 10;
           !soigner : {
-              life << life + pointsSoin;
+              life << $life + $pointsSoin;
           }
           soigner;
           pointsSoin << 50;
           soigner;
           nombre << 50;
           !doubler : {
-              return nombre * 2;
+              return $nombre * 2;
           }
           !quadrupler : {
               resultatInterne << doubler;
-              return resultatInterne * 2;
+              return $resultatInterne * 2;
           }
           resultat << quadrupler;
 
@@ -192,7 +211,7 @@ jobs:
           compteurGlobal << 5;
           incrementGlobal << 2;
           !maFonctionLibre : {
-              compteurGlobal << compteurGlobal + incrementGlobal;
+              compteurGlobal << $compteurGlobal + $incrementGlobal;
           }
           maFonctionLibre;
           incrementGlobal << 10;
@@ -226,7 +245,7 @@ jobs:
               os.unlink(path)
 
           # Listes : index, ajout, suppression et random.
-          lists = 'valeurs << [10, 20];\nadd : target=valeurs, value=30;\nremove : target=valeurs, value=20;\nresultat << valeurs[1];\ntirage << random(1, 6);'
+          lists = 'valeurs << [10, 20];\nadd : target=valeurs, value=30;\nremove : target=valeurs, value=20;\nresultat << $valeurs[1];\ntirage << random(1, 6);'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(lists)
               path = tmp.name

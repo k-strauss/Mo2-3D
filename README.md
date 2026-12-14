@@ -4,7 +4,7 @@
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation. Elle ajoute les fonctions d'appel personnalisées avec `return`, les listes avec ajout/suppression, `random(min, max)`, les commentaires `//` et `///`, `show(variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation. Elle ajoute les fonctions d'appel personnalisées avec `return`, les listes avec ajout/suppression, `random(min, max)`, les commentaires `//` et `///`, `show($variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
 
 ## Démarrer avec le jeu Windows
 
@@ -39,7 +39,7 @@ fonction : procede1=valeur, procede2=valeur;
 - Le nom de la fonction est avant les deux-points `: `.
 - Les procédés sont séparés par des virgules.
 - Chaque procédé utilise `nom=valeur`.
-- Les variables utilisent leur syntaxe séparée `nom << valeur;`.
+- Les variables utilisent leur syntaxe séparée `nom << valeur;` pour écrire, et `$nom` pour toute lecture.
 - Chaque instruction se termine par un point-virgule `;`.
 - Les lignes vides et les espaces inutiles sont ignorés.
 - `// commentaire` ignore le reste de la ligne, même après un `;`.
@@ -57,13 +57,13 @@ Tout ce bloc est ignoré.
 Même les accolades { }.
 ///
 message << "https://exemple.com"; // l'URL reste du texte
-show(score)
-show(message);
+show($score)
+show($message);
 ```
 
-- `show(score)` et `show(score);` affichent `score = 0` dans la console.
-- `show` accepte un seul nom de variable, sans guillemets et sans `$`.
-- `show("score")` et `show($score)` sont des erreurs.
+- `show($score)` et `show($score);` affichent `score = 0` dans la console.
+- `show` accepte un seul nom de variable, précédé obligatoirement de `$`, sans guillemets.
+- `show("score")` et `show(score)` sont des erreurs : le `$` est obligatoire.
 - Pour afficher du texte dans le jeu, utilise la fonction `text` avec `content=$message`.
 
 ## Structures de contrôle
@@ -71,23 +71,23 @@ show(message);
 Les blocs utilisent des accolades. Les instructions à l'intérieur gardent leur point-virgule.
 
 ```text
-if : condition=score>=100 {
+if : condition=$score>=100 {
     message << "Bravo";
-} else if : condition=life==0 || timer==0 {
+} else if : condition=$life==0 || $timer==0 {
     message << "Game Over";
 } else {
     message << "Continue";
 }
 
-while : condition=score<10 {
-    score << score + 1;
-    if : condition=score==5 {
+while : condition=$score<10 {
+    score << $score + 1;
+    if : condition=$score==5 {
         break;
     }
 }
 
 repeat : times=3 {
-    score << score + 1;
+    score << $score + 1;
 }
 
 for : name=etoile$i, from=0, to=5, step=1 {
@@ -95,12 +95,12 @@ for : name=etoile$i, from=0, to=5, step=1 {
 }
 
 every : seconds=1 {
-    timer << timer - 1;
+    timer << $timer - 1;
 }
 ```
 
 - `if`, `else if` et `else` choisissent un bloc selon une condition.
-- Les conditions acceptent les comparaisons `==`, `!=`, `>`, `>=`, `<`, `<=`, ainsi que `&&` et `||`.
+- Les conditions acceptent les comparaisons `==`, `!=`, `>`, `>=`, `<`, `<=`, ainsi que `&&` et `||`. Toute variable lue dans une condition prend `$` : `$score>=100`.
 - `touch(nom1,nom2)` teste le contact entre deux objets nommés.
 - `while` répète tant que la condition est vraie.
 - `repeat : times=3` répète un nombre fixe de fois.
@@ -121,8 +121,8 @@ Une définition commence par `!`, puis le nom choisi, `:` et un bloc entre accol
 pointsSoin << 10;
 
 !soigner : {
-    life << life + pointsSoin;
-    show(life)
+    life << $life + $pointsSoin;
+    show($life)
 }
 
 soigner;
@@ -156,11 +156,11 @@ soigner;
 nombre << 50;
 
 !doubler : {
-    return nombre * 2;
+    return $nombre * 2;
 }
 
 scoreDouble << doubler;
-show(scoreDouble)
+show($scoreDouble)
 ```
 
 Une fonction appelée seule peut ne rien retourner. Pour affecter son résultat à une variable, elle doit exécuter un `return`.
@@ -177,7 +177,7 @@ Une liste peut être créée avec des crochets et lue avec un indice commençant
 
 ```text
 pointsEtoiles << [10, 20, 50];
-points << pointsEtoiles[0];
+points << $pointsEtoiles[0];
 add : target=pointsEtoiles, value=100;
 remove : target=pointsEtoiles, value=20;
 tirage << random(1, 6);
@@ -236,7 +236,7 @@ Résultat attendu : `Erreur ligne X : le procédé round n'est pas possible dans
 ```text
 pointsSoin << 10;
 !soigner : {
-    life << life + pointsSoin;
+    life << $life + $pointsSoin;
 }
 soigner;
 pointsSoin << 50;
@@ -244,10 +244,10 @@ soigner;
 
 nombre << 50;
 !doubler : {
-    return nombre * 2;
+    return $nombre * 2;
 }
 score << doubler;
-show(score)
+show($score)
 ```
 
 Autres erreurs à vérifier :
@@ -457,14 +457,28 @@ Les trois types autorisés sont :
 - **Texte** : toujours entre guillemets doubles (ex. `"Game Over"`).
 - **Booléen** : uniquement `true` ou `false`, sans guillemets.
 
-La première affectation crée la variable. Une affectation suivante remplace sa valeur. Les calculs numériques sont autorisés :
+La première affectation crée la variable. Une affectation suivante remplace sa valeur. Le nom à gauche de `<<` ne prend jamais `$`. En revanche, toute lecture d'une variable prend obligatoirement `$`, même sans calcul :
 
 ```text
-score << score + 10;
-vie << vie - 1;
-vitesse << vitesse * 2;
+score << 0;
+vie << 3;
+vitesse << 5;
 bonus << 10;
-score << score + bonus;
+score << $score + 10;
+vie << $vie - 1;
+vitesse << $vitesse * 2;
+score << $score + $bonus;
+```
+
+Le `$` doit être collé au nom : `$score` est correct, `$ score` est une erreur. Une variable doit avoir été créée avant d'être lue. Une affectation peut lire la variable qu'elle remplace si elle existe déjà.
+
+Les calculs numériques utilisent `+`, `-`, `*`, `/` et `%`. Les parenthèses et les signes unaires `+` et `-` sont autorisés. La multiplication, la division et le modulo passent avant l'addition et la soustraction ; les opérations de même niveau vont de gauche à droite. La division `/` donne toujours un nombre décimal. La division et le modulo par zéro sont interdits. Les booléens ne peuvent pas être utilisés dans un calcul.
+
+```text
+total << 2 + 3 * 4;
+moyenne << (2 + 3) * 4;
+reste << $total % 5;
+oppose << -$total;
 ```
 
 Les calculs et les collages utilisent le même signe `+`, selon les types :
@@ -472,7 +486,7 @@ Les calculs et les collages utilisent le même signe `+`, selon les types :
 - **Nombre + nombre** : addition mathématique (`2 + 3` donne `5`).
 - **Texte + texte** : collage (`"bon" + "jour"` donne `"bonjour"`).
 - **Caractère + caractère** : un caractère est un texte d'une lettre (`"a" + "b"` donne `"ab"`).
-- **Texte + nombre** ou **nombre + texte** : le nombre devient du texte pour le résultat (`"Score : " + score` donne `"Score : 23"` si score vaut 23).
+- **Texte + nombre** ou **nombre + texte** : le nombre devient du texte pour le résultat (`"Score : " + $score` donne `"Score : 23"` si `$score` vaut 23).
 - **Texte + booléen** ou **booléen + texte** : le booléen devient `"true"` ou `"false"`.
 - Dès qu'un texte intervient dans une addition, le résultat est un texte. Les variables sources conservent leur type en mémoire.
 
@@ -481,29 +495,29 @@ Exemples :
 ```text
 prenom << "Kay";
 nom << "ron";
-nomComplet << prenom + nom;
-message << "Bonjour " + nomComplet + " !";
+nomComplet << $prenom + $nom;
+message << "Bonjour " + $nomComplet + " !";
 score << 23;
-messageScore << "Score : " + score;
+messageScore << "Score : " + $score;
 messageVie << "Vies restantes : " + 3;
 messageCle << "Cle : " + true;
 resultatTexte << "2" + "3";
 resultatNombre << 2 + 3;
-messageAvance << "Score : " + (score + 10);
+messageAvance << "Score : " + ($score + 10);
 ```
 
 `nomComplet` vaut `"Kayron"`, `messageScore` vaut `"Score : 23"`, `resultatTexte` vaut `"23"` et `resultatNombre` vaut le nombre `5`.
 
-Les additions sont évaluées de gauche à droite : si `score` vaut 23, `"Score : " + score + 10` donne `"Score : 2310"`. Pour calculer avant le collage, utilisez des parenthèses : `"Score : " + (score + 10)` donne `"Score : 33"`. Les parenthèses sont également utilisables dans les calculs numériques.
+Les additions sont évaluées de gauche à droite : si `$score` vaut 23, `"Score : " + $score + 10` donne `"Score : 2310"`. Pour calculer avant le collage, utilisez des parenthèses : `"Score : " + ($score + 10)` donne `"Score : 33"`.
 
-Les opérations `-`, `*` et `/` sont réservées aux nombres. Elles sont interdites dès qu'une opération porte sur du texte. La division par zéro est interdite. En cas d'erreur, l'affectation est ignorée et l'ancienne valeur est conservée.
+Les opérations `-`, `*`, `/` et `%` sont réservées aux nombres. Elles sont interdites dès qu'une opération porte sur du texte. La division et le modulo par zéro sont interdits. En cas d'erreur, l'affectation est ignorée et l'ancienne valeur est conservée.
 
 Le collage s'effectue à droite de `<<`, dans une variable, jamais directement dans les procédés d'une fonction :
 
 ```text
 score << 23;
 nomJoueur << "Kayron";
-message << "Score de " + nomJoueur + " : " + score;
+message << "Score de " + $nomJoueur + " : " + $score;
 text : px=50, py=30, content=$message, color=white, size=30;
 ```
 
@@ -521,7 +535,23 @@ square : px=100+$score, py=100, x=50, y=50, color=red;
 
 Les références `$variable` sont relues pendant la partie afin que les procédés et les textes suivent les changements de mémoire. Les nombres peuvent alimenter les procédés numériques ; un texte peut notamment être utilisé dans `color` ou `content`.
 
-`score`, `life` et `timer` sont des variables normales. Si elles ne sont pas déclarées, elles sont créées par défaut à 0, 3 et 60. Le timer est modifié par ton code, par exemple avec `every : seconds=1 { timer << timer - 1; }`. Les événements `ifTouch` peuvent modifier le score et les vies avec `score=...` et `life=...`.
+Le `$` est également obligatoire dans les conditions, les appels `show` et les expressions de retour :
+
+```text
+if : condition=$score>=100 {
+    show($score)
+}
+while : condition=$vie>0 {
+    vie << $vie - 1;
+}
+every : seconds=1 {
+    timer << $timer - 1;
+}
+```
+
+Un nom de variable ne peut pas être `true` ou `false`, car ces mots sont réservés aux booléens. Un nom de variable ne prend ni espace ni accent. Une variable peut changer de type lors d'une nouvelle affectation.
+
+`score`, `life` et `timer` sont des variables normales. Si elles ne sont pas déclarées, elles sont créées par défaut à 0, 3 et 60. Le timer est modifié par ton code, par exemple avec `every : seconds=1 { timer << $timer - 1; }`. Les événements `ifTouch` peuvent modifier le score et les vies avec `score=...` et `life=...`.
 
 L'ancienne syntaxe `variable : name=..., value=...;` n'est plus utilisée.
 
