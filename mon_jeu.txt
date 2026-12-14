@@ -95,7 +95,7 @@ every : seconds=1 {
     show($timer)
 }
 
-if : condition=touch(joueur1,etoile1) {
+if : touch(joueur1,etoile1) {
     points << $pointsEtoiles[0];
     ajouterScore;
     message << "Bravo " + $nomJoueur + " !";
