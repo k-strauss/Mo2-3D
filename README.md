@@ -71,17 +71,17 @@ show($message);
 Les blocs utilisent des accolades. Les instructions à l'intérieur gardent leur point-virgule.
 
 ```text
-if : condition=$score>=100 {
+if : $score>=100 {
     message << "Bravo";
-} else if : condition=$life==0 || $timer==0 {
+} else if : $life==0 || $timer==0 {
     message << "Game Over";
 } else {
     message << "Continue";
 }
 
-while : condition=$score<10 {
+while : $score<10 {
     score << $score + 1;
-    if : condition=$score==5 {
+    if : $score==5 {
         break;
     }
 }
@@ -538,10 +538,10 @@ Les références `$variable` sont relues pendant la partie afin que les procéd�
 Le `$` est également obligatoire dans les conditions, les appels `show` et les expressions de retour :
 
 ```text
-if : condition=$score>=100 {
+if : $score>=100 {
     show($score)
 }
-while : condition=$vie>0 {
+while : $vie>0 {
     vie << $vie - 1;
 }
 every : seconds=1 {
