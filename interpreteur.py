@@ -464,7 +464,7 @@ PROCEDES_CONNUS = {
     "value","max","target","vx","vy","vz","speed","with","keys","power","key","gravity",
     "action","follow","direction","bounce","friction","mass","zoom","time","file",
     "volume","loop","score","life","sound","seconds","condition","times","count",
-    "from","to","step","start","end","variable","attach","endColor","endSize","endOpacity"
+    "from","to","step","start","end","variable","spread","attach","endColor","endSize","endOpacity"
 }
 
 
