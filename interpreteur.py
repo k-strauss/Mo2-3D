@@ -34,7 +34,7 @@ EXTENSIONS_IMPORT = {".png":"image",".jpg":"image",".jpeg":"image",".bmp":"image
 IMPORTS_RESSOURCES = {}
 DOSSIER_JEU_ACTUEL = os.path.dirname(os.path.abspath(__file__))
 
-EXEMPLE = """# Mo2-3D V1 - DEUX FAMILLES DE FIGURES ET COMMANDES DU JEU
+EXEMPLE = """# Mo2-3D V1.0.3 - TROIS FAMILLES DE FONCTIONS ET COMMANDES DU JEU
 # Syntaxe : fonction : procede=valeur, procede=valeur;
 # px/py/pz = position ; x/y/z = dimensions. Les figures planes n'utilisent ni z ni pz.
 
@@ -73,6 +73,14 @@ heart3d : px=380, py=430, pz=50, x=60, y=60, z=20, color=red, name=coeur3d1;
 cross3d : px=460, py=430, pz=50, x=60, y=60, z=20, color=red, name=croix3d1;
 arrow3d : px=540, py=430, pz=50, x=80, y=40, z=20, color=black, name=fleche3d1;
 platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=green, name=sol1;
+
+# FAMILLE 3 : PARTICULES
+fire : name=feuDemo, px=680, py=420, count=18, color=orange, size=5, life=55, spread=25;
+smoke : name=fumeeDemo, px=680, py=410, count=8, color=gray, speed=1, life=80;
+
+# IMPORTS (exemples à décommenter si les fichiers existent)
+# import images/personnage.png;
+# import donnees.json;
 
 # COMMANDES : FENETRE ET JEU
 window : x=800, y=600, title=Mon_Jeu, color=white;
