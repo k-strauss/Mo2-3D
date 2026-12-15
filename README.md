@@ -1,10 +1,10 @@
 # Mo2-3D
 
-**Version V1.0.2**
+**Version V1.0.3**
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.2 conserve les deux familles de fonctions à figure (figures planes et figures solides), les commandes de jeu, les procédés, les variables, les calculs et la concaténation. Elle ajoute les fonctions d'appel personnalisées avec `return`, les listes avec ajout/suppression, `random(min, max)`, les commentaires `//` et `///`, `show($variable)`, les structures de contrôle et l'arrêt du programme à la première erreur.
+La V1.0.3 conserve les fonctions des versions précédentes et ajoute une troisième famille de fonctions : les particules. Elle ajoute aussi l'import de ressources avec `import fichier.ext;`.
 
 ## Démarrer avec le jeu Windows
 
@@ -588,3 +588,58 @@ Les procédés facultatifs ne sont pas nécessaires pour afficher une figure. Le
 Le workflow GitHub Actions s'exécute automatiquement lors d'un push sur `main`, ou manuellement depuis l'onglet Actions. Il installe Python, Pygame et PyInstaller, construit `Mo2-3D.exe`, puis publie l'exécutable et `mon_jeu.txt` dans l'artefact `Mo2-3D-Windows`.
 
 **Important :** les fonctionnalités de cette version sont expérimentales. Les fonctions de dessin 2D/3D sont présentes ; certaines mécaniques avancées de caméra, lumière, collisions, physique et événements sont simplifiées et doivent être testées avant de considérer le langage comme final.
+
+
+## Famille 3 — Particules
+
+Les particules sont des effets visuels animés : feu, fumée, explosion, étincelles, magie, pluie, neige, poussière, eau et énergie.
+
+Exemples :
+
+```text
+fire : name=feu1, px=100, py=300, count=35, color=orange, size=5, life=60;
+smoke : name=fumee1, px=150, py=300, count=15, color=gray, direction=up, speed=1, life=90;
+explosion : name=boom1, px=400, py=250, count=60, spread=180, speed=5, loop=false;
+```
+
+Positions par défaut : `px=0`, `py=0`, `pz=0`. Les autres valeurs facultatives ont également des valeurs par défaut. Procédés disponibles : `name`, `px`, `py`, `pz`, `count`, `color`, `size`, `speed`, `direction`, `life`, `opacity`, `gravity`, `spread`, `visible`, `layer`, `loop`, `attach`, `endColor`, `endSize`, `endOpacity` et `rotation`.
+
+- `count` : nombre de particules émises par vague (de 1 à 500).
+- `direction` : `up`, `down`, `left`, `right`, `random`, `all` ou un angle en degrés.
+- `life` : durée de vie en images.
+- `gravity` : accélération verticale.
+- `spread` : dispersion en degrés.
+- `loop=false` : une seule vague, pratique pour une explosion.
+- `attach=nomObjet` : suit la position d'un objet existant.
+- `endColor`, `endSize`, `endOpacity` : valeurs atteintes progressivement à la fin de vie.
+
+Contrôler un émetteur nommé :
+
+```text
+particle : target=feu1, action=hide;
+particle : target=feu1, action=show;
+particle : target=feu1, action=restart;
+particle : target=feu1, action=destroy;
+```
+
+## Importer des ressources
+
+La syntaxe ajoutée est :
+
+```text
+import personnage.png;
+import donnees.json;
+import modele.glb;
+```
+
+Le chemin est relatif au dossier de `mon_jeu.txt`. Les sous-dossiers sont acceptés, par exemple `import images/personnage.png;`.
+
+Formats reconnus :
+- Images : PNG, JPG, JPEG, BMP, GIF — chargées en mémoire.
+- Audio : WAV, OGG, MP3 — chemin de ressource enregistré.
+- Données : JSON — fichier lu et analysé.
+- Modèles : OBJ, GLB, GLTF, FBX — chemin enregistré pour une utilisation ultérieure.
+
+**Limite de cette version :** importer un modèle 3D ne l'affiche pas encore. Le moteur actuel dessine ses formes 3D par projection Pygame et ne possède pas encore de lecteur de modèles 3D externes. De même, l'import d'une image ne crée pas encore un personnage ou un sprite à l'écran. Les syntaxes de création de personnages et les déclarations de sons sont volontairement reportées à une version ultérieure.
+
+Un fichier absent, illisible ou dans un format non pris en charge provoque une erreur avec le numéro de ligne.
