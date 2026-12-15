@@ -32,12 +32,13 @@ jobs:
       - name: Verifier la syntaxe Python
         run: |
           python -m py_compile interpreteur.py
-      - name: Tester les fonctions du langage V1.0.2
+      - name: Tester les fonctions du langage V1.0.3
         shell: bash
         run: |
           python - <<'PY'
           import contextlib
           import io
+          import json
           import os
           import tempfile
           import interpreteur as m
@@ -315,7 +316,37 @@ jobs:
           assert m.MEMOIRE_INITIALE["resultatDouble"] == 100
           assert m.MEMOIRE_INITIALE["compteurGlobal"] == 15
 
-          print("Tests Mo2-3D V1.0.2 : OK")
+          # Famille 3 : émetteurs de particules et commandes de contrôle.
+          particle_source = 'fire : name=feuTest, count=12;\nparticle : target=feuTest, action=hide;'
+          with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
+              tmp.write(particle_source)
+              particle_path = tmp.name
+          try:
+              particules = m.lire_fichier(particle_path)
+              feu = next(o for o in particules if o.get("name") == "feuTest")
+              assert feu["famille"] == "particule"
+              assert (feu["px"], feu["py"], feu["pz"]) == (0, 0, 0)
+              assert feu["count"] == 12 and feu["visible"] is False
+              assert set(m.FONCTIONS_PARTICULES) == {"fire","smoke","explosion","spark","magic","rain","snow","dust","water","energy"}
+          finally:
+              os.unlink(particle_path)
+
+          # Import JSON : le fichier est résolu à côté du fichier de jeu.
+          with tempfile.TemporaryDirectory() as dossier:
+              donnees_path = os.path.join(dossier, "donnees.json")
+              programme_path = os.path.join(dossier, "jeu.txt")
+              with open(donnees_path, "w", encoding="utf-8") as flux:
+                  json.dump({"ok": True}, flux)
+              with open(programme_path, "w", encoding="utf-8") as flux:
+                  flux.write("import donnees.json;")
+              m.lire_fichier(programme_path)
+              assert m.IMPORTS_RESSOURCES["donnees.json"]["data"] == {"ok": True}
+          try:
+              m.lire_fichier("import_absent.txt")
+          except m.ErreurMo2D:
+              pass
+
+          print("Tests Mo2-3D V1.0.3 : OK")
           PY
 
       - name: Compiler Mo2-3D.exe
