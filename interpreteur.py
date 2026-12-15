@@ -3,10 +3,12 @@ import sys
 import re
 import ast
 import math
+import json
+import random
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR V1.0.2
+# Mo2-3D - INTERPRETEUR V1.0.3
 #
 # DEUX FAMILLES DE FONCTIONS A FIGURE :
 # PLANES (2D) : px, py, x, y obligatoires.
@@ -25,7 +27,12 @@ FOCALE = 400
 
 FONCTIONS_PLANES = ("square", "rectangle", "circle", "oval", "triangle", "diamond", "pentagon", "hexagon", "octagon", "trapezoid", "parallelogram", "star", "heart", "cross", "arrow", "line")
 FONCTIONS_SOLIDES = ("cube", "box", "sphere", "oval3d", "pyramid", "cylinder", "cone", "prism", "diamond3d", "capsule", "torus", "star3d", "heart3d", "cross3d", "arrow3d", "platform")
-TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES
+FONCTIONS_PARTICULES = ("fire", "smoke", "explosion", "spark", "magic", "rain", "snow", "dust", "water", "energy")
+TOUTES_LES_FONCTIONS = FONCTIONS_PLANES + FONCTIONS_SOLIDES + FONCTIONS_PARTICULES
+COULEURS_PARTICULES = {"fire":"orange","smoke":"gray","explosion":"orange","spark":"yellow","magic":"purple","rain":"deepskyblue","snow":"white","dust":"tan","water":"blue","energy":"cyan"}
+EXTENSIONS_IMPORT = {".png":"image",".jpg":"image",".jpeg":"image",".bmp":"image",".gif":"image",".wav":"audio",".ogg":"audio",".mp3":"audio",".json":"json",".obj":"model3d",".glb":"model3d",".gltf":"model3d",".fbx":"model3d"}
+IMPORTS_RESSOURCES = {}
+DOSSIER_JEU_ACTUEL = os.path.dirname(os.path.abspath(__file__))
 
 EXEMPLE = """# Mo2-3D V1 - DEUX FAMILLES DE FIGURES ET COMMANDES DU JEU
 # Syntaxe : fonction : procede=valeur, procede=valeur;
@@ -447,7 +454,7 @@ FONCTIONS_JEU = (FONCTIONS_FENETRE | FONCTIONS_SCENE | FONCTIONS_UI |
     FONCTIONS_MOUVEMENT | FONCTIONS_CONTROLE | FONCTIONS_PHYSIQUE |
     FONCTIONS_CAMERA | FONCTIONS_LUMIERE | FONCTIONS_SON |
     FONCTIONS_EVENEMENT | FONCTIONS_ANIMATION)
-FONCTIONS_FORMES = set(FONCTIONS_PLANES) | set(FONCTIONS_SOLIDES)
+FONCTIONS_FORMES = set(FONCTIONS_PLANES) | set(FONCTIONS_SOLIDES) | set(FONCTIONS_PARTICULES)
 
 # Procédés reconnus par Mo2-3D. Une faute de frappe est une erreur bloquante.
 PROCEDES_CONNUS = {
@@ -457,7 +464,7 @@ PROCEDES_CONNUS = {
     "value","max","target","vx","vy","vz","speed","with","keys","power","key","gravity",
     "action","follow","direction","bounce","friction","mass","zoom","time","file",
     "volume","loop","score","life","sound","seconds","condition","times","count",
-    "from","to","step","start","end","variable"
+    "from","to","step","start","end","variable","attach","endColor","endSize","endOpacity"
 }
 
 
@@ -498,6 +505,38 @@ def analyser_ligne(ligne):
         if nom not in PROCEDES_CONNUS:
             raise ValueError("procédé inconnu : " + nom)
         procedes[nom] = valeur_procede(valeur)
+
+    if fonction in FONCTIONS_PARTICULES:
+        defaults = {"px":0,"py":0,"pz":0,"count":24,"color":COULEURS_PARTICULES[fonction],"size":5,"speed":2,"direction":"up","life":60,"opacity":100,"gravity":0.05,"spread":30,"visible":True,"layer":5,"loop":fonction != "explosion","endSize":1,"endOpacity":0}
+        allowed = set(defaults) | {"name","endColor","attach","rotation"}
+        for key in procedes:
+            if key not in allowed: raise ValueError("le procédé " + key + " n'est pas possible dans cette famille")
+        obj = {"fonction":fonction,"famille":"particule","name":None,"couleur":convertir_couleur(COULEURS_PARTICULES[fonction]),"particles":[],"_started":False,"_next_emit":0}
+        for key,value in defaults.items(): obj[key] = procedes.get(key,value)
+        if "name" in procedes: obj["name"] = str(procedes["name"])
+        if "color" in procedes and "$" not in str(procedes["color"]): obj["couleur"] = convertir_couleur(str(procedes["color"]))
+        if "endColor" in procedes and "$" not in str(procedes["endColor"]): obj["endColor"] = convertir_couleur(str(procedes["endColor"]))
+        if "endColor" not in obj: obj["endColor"] = obj["couleur"]
+        for key in ("px","py","pz","count","size","speed","life","opacity","gravity","spread","layer","endSize","endOpacity","rotation"):
+            try: obj[key] = float(obj[key]) if "." in str(obj[key]) else int(obj[key])
+            except (TypeError,ValueError): raise ValueError(key + " doit être un nombre")
+        if not 1 <= obj["count"] <= 500: raise ValueError("count doit être entre 1 et 500")
+        if obj["life"] < 1 or obj["size"] <= 0 or obj["speed"] < 0: raise ValueError("life et size doivent être positifs et speed ne peut pas être négatif")
+        if not 0 <= obj["opacity"] <= 100 or not 0 <= obj["endOpacity"] <= 100: raise ValueError("opacity et endOpacity doivent être entre 0 et 100")
+        if obj["spread"] < 0: raise ValueError("spread ne peut pas être négatif")
+        if obj["direction"] not in ("up","down","left","right","random","all"):
+            try: obj["direction"] = float(obj["direction"])
+            except (TypeError,ValueError): raise ValueError("direction accepte up, down, left, right, random, all ou un angle")
+        if not isinstance(obj["visible"],bool) or not isinstance(obj["loop"],bool): raise ValueError("visible et loop acceptent true ou false")
+        obj["_procedes_bruts"] = dict(procedes)
+        return obj
+
+    if fonction == "particle":
+        for key in ("target","action"):
+            if key not in procedes: raise ValueError("procédé obligatoire manquant : " + key)
+        if procedes["action"] not in ("hide","show","destroy","restart"):
+            raise ValueError("action accepte hide, show, destroy ou restart")
+        return {"fonction":"particle","famille":"particle_action",**procedes,"_procedes_bruts":dict(procedes)}
 
     # Figures planes et solides : garder les regles et le dessin existants.
     if fonction in FONCTIONS_FORMES:
@@ -1001,6 +1040,30 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if texte.startswith("show"):
             _show_mo2d(texte, memoire)
             return
+        import_match = re.fullmatch(r"import\\s+([^\\s;]+)\\s*;", texte)
+        if import_match:
+            fichier_import = import_match.group(1)
+            extension = os.path.splitext(fichier_import)[1].lower()
+            if extension not in EXTENSIONS_IMPORT:
+                raise ErreurMo2D(ligne, "format de fichier non pris en charge : " + extension, "utilise PNG/JPG, WAV/OGG/MP3, JSON, OBJ/GLB/GLTF ou FBX")
+            chemin_import = os.path.abspath(os.path.join(DOSSIER_JEU_ACTUEL, fichier_import))
+            if not os.path.isfile(chemin_import):
+                raise ErreurMo2D(ligne, "fichier importé introuvable : " + fichier_import, "place le fichier à côté de mon_jeu.txt ou indique son sous-dossier")
+            genre = EXTENSIONS_IMPORT[extension]
+            try:
+                if genre == "image":
+                    data = pygame.image.load(chemin_import)
+                    if pygame.display.get_surface(): data = data.convert_alpha()
+                elif genre == "json":
+                    with open(chemin_import, "r", encoding="utf-8") as flux: data = json.load(flux)
+                else:
+                    data = chemin_import
+            except Exception as exc:
+                raise ErreurMo2D(ligne, "impossible de charger " + fichier_import + " : " + str(exc), "vérifie que le fichier n'est pas endommagé")
+            IMPORTS_RESSOURCES[fichier_import] = {"file":fichier_import,"path":chemin_import,"type":genre,"extension":extension,"data":data}
+            return
+        if texte.startswith("import"):
+            raise ErreurMo2D(ligne, "syntaxe import incorrecte", "écris import nom_du_fichier.ext;")
         appel_avec_procedes = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte)
         if appel_avec_procedes and appel_avec_procedes.group(1) in FONCTIONS_APPEL:
             nom_fonction = appel_avec_procedes.group(1)
@@ -1063,7 +1126,15 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
             cible["detruit"] = True
             noms.pop(cible_nom, None)
             return
-        if objet.get("famille") == "plane" or objet.get("famille") == "solide":
+        if objet.get("famille") == "particle_action":
+            cible = next((o for o in objets if o.get("name") == str(objet.get("target")) and o.get("famille") == "particule"), None)
+            if cible is None: raise ValueError("la particule " + str(objet.get("target")) + " n'existe pas")
+            action = objet.get("action")
+            if action == "hide": cible["visible"] = False
+            elif action == "show": cible["visible"] = True
+            elif action == "destroy": cible["visible"] = False; cible["detruit"] = True; cible["particles"] = []
+            elif action == "restart": cible["visible"] = True; cible["detruit"] = False; cible["particles"] = []; cible["_started"] = False
+        elif objet.get("famille") in ("plane", "solide", "particule"):
             objets.append(objet)
         else:
             commandes.append(objet)
@@ -1358,7 +1429,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
 
 
 def lire_fichier(nom_du_fichier):
-    global MEMOIRE_INITIALE, FONCTIONS_APPEL, APPELS_FONCTIONS_EN_COURS
+    global MEMOIRE_INITIALE, FONCTIONS_APPEL, APPELS_FONCTIONS_EN_COURS, IMPORTS_RESSOURCES, DOSSIER_JEU_ACTUEL
     chemin = nom_du_fichier if os.path.isabs(nom_du_fichier) else os.path.join(DOSSIER, nom_du_fichier)
     if not os.path.isfile(chemin):
         raise ErreurMo2D(1, "mon_jeu.txt introuvable", "place mon_jeu.txt à côté de Mo2-3D.exe")
@@ -1368,6 +1439,8 @@ def lire_fichier(nom_du_fichier):
     except OSError as exc:
         raise ErreurMo2D(1, "impossible de lire mon_jeu.txt : " + str(exc), "vérifie le fichier et ses permissions")
     MEMOIRE_INITIALE = {"score": 0, "life": 3, "timer": 60}
+    IMPORTS_RESSOURCES = {}
+    DOSSIER_JEU_ACTUEL = os.path.dirname(os.path.abspath(chemin))
     FONCTIONS_APPEL = {}
     APPELS_FONCTIONS_EN_COURS = 0
     objets, commandes = [], []
@@ -1926,6 +1999,31 @@ def dessiner_interface(surface, commandes, variables, horloge_animation):
 
 
 def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons, frame):
+    for emetteur in [o for o in objets if o.get("famille") == "particule"]:
+        if emetteur.get("attach"):
+            attache = next((o for o in objets if o.get("name") == emetteur["attach"] and o.get("famille") != "particule"), None)
+            if attache:
+                emetteur["px"] = attache.get("px",0) + attache.get("x",0)/2
+                emetteur["py"] = attache.get("py",0) + attache.get("y",0)/2
+                emetteur["pz"] = attache.get("pz",0)
+        if not emetteur.get("visible",True) or emetteur.get("detruit"): continue
+        particules = emetteur.setdefault("particles",[])
+        for p in particules:
+            p["px"] += p["vx"]; p["py"] += p["vy"]; p["pz"] += p["vz"]
+            p["vy"] += float(emetteur.get("gravity",0.05)); p["age"] += 1
+        emetteur["particles"] = [p for p in particules if p["age"] < p["life"]]
+        if not emetteur.get("_started") or (emetteur.get("loop",True) and frame >= emetteur.get("_next_emit",0)):
+            direction = emetteur.get("direction","up")
+            angle_base = {"up":-math.pi/2,"down":math.pi/2,"left":math.pi,"right":0}.get(direction,random.uniform(0,2*math.pi))
+            if isinstance(direction,(int,float)): angle_base = math.radians(direction)
+            for _ in range(int(emetteur.get("count",24))):
+                angle = angle_base + math.radians(random.uniform(-float(emetteur.get("spread",30)),float(emetteur.get("spread",30))))
+                vitesse = random.uniform(0.35,1.0)*float(emetteur.get("speed",2))
+                emetteur["particles"].append({"px":float(emetteur["px"]),"py":float(emetteur["py"]),"pz":float(emetteur.get("pz",0)),
+                    "vx":math.cos(angle)*vitesse,"vy":math.sin(angle)*vitesse,"vz":random.uniform(-0.4,0.4)*vitesse,
+                    "age":0,"life":max(1,int(emetteur.get("life",60))),"size":float(emetteur.get("size",5))})
+            emetteur["_started"] = True
+            emetteur["_next_emit"] = frame + max(1,int(emetteur.get("life",60)/3))
     noms = {o.get("name"): o for o in objets if o.get("name")}
     positions_initiales = {id(o): (o.get("px",0),o.get("py",0)) for o in objets}
     murs_solides = [noms.get(c.get("target")) for c in commandes if c["fonction"]=="solid"]
@@ -2097,6 +2195,22 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
 
 
 
+def dessiner_particules(surface,objets,camera,decalage_x,decalage_y,zoom,tremblement_x,tremblement_y):
+    couche = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    for emetteur in objets:
+        if emetteur.get("famille") != "particule" or not emetteur.get("visible",True) or emetteur.get("detruit"): continue
+        for p in emetteur.get("particles",[]):
+            progression = min(1.0,p["age"]/max(1,p["life"]))
+            debut = emetteur.get("couleur",(255,150,20)); fin = emetteur.get("endColor",debut)
+            couleur = tuple(max(0,min(255,int(a+(b-a)*progression))) for a,b in zip(debut,fin))
+            taille = max(1,int(p["size"]+(float(emetteur.get("endSize",1))-p["size"])*progression))
+            opacite = max(0,min(100,int(float(emetteur.get("opacity",100))+(float(emetteur.get("endOpacity",0))-float(emetteur.get("opacity",100)))*progression)))
+            x,y = p["px"],p["py"]
+            if camera: x=(x-decalage_x)*zoom; y=(y-decalage_y)*zoom; taille=max(1,int(taille*zoom))
+            pygame.draw.circle(couche,(*couleur,int(255*opacite/100)),(int(x+tremblement_x),int(y+tremblement_y)),taille)
+    surface.blit(couche,(0,0))
+
+
 def dessiner_scene(surface, objets, commandes, variables, frame):
     fond=(35,38,48)
     for cmd in commandes:
@@ -2140,6 +2254,7 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
     sources_lumineuses=[l for l in commandes if l["fonction"]=="light" and l.get("visible",True)]
     ambiance=next((l for l in commandes if l["fonction"]=="ambient"),None)
     for obj in sorted(objets,key=lambda o:o.get("layer",0)):
+        if obj.get("famille") == "particule": continue
         copie=dict(obj)
         if obj.get("famille")=="solide":
             niveau=0.55+(float(ambiance.get("power",50))/100*0.35 if ambiance else 0.25)
@@ -2169,6 +2284,7 @@ def dessiner_scene(surface, objets, commandes, variables, frame):
                 alpha=int(puissance*2*(9-etape)/8)
                 pygame.draw.circle(halo,(*couleur,min(100,alpha)),(int(cmd["px"]),int(cmd["py"])),r)
             surface.blit(halo,(0,0))
+    dessiner_particules(surface,objets,camera,decalage_x,decalage_y,zoom,tremblement_x,tremblement_y)
     dessiner_interface(surface,commandes,variables,frame)
     for cmd in commandes:
         if cmd["fonction"]=="ambient":
@@ -2187,7 +2303,7 @@ def main():
         sys.setrecursionlimit(max(sys.getrecursionlimit(), 50000))
     except Exception:
         pass
-    print("Mo2-3D V1.0.2")
+    print("Mo2-3D V1.0.3")
     try:
         objets_et_commandes = lire_fichier("mon_jeu.txt")
     except ErreurMo2D as erreur:
@@ -2196,7 +2312,7 @@ def main():
     except Exception as erreur:
         afficher_erreur_mo2d(ErreurMo2D(1, str(erreur), "vérifie mon_jeu.txt"))
         return
-    objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide")]
+    objets=[o for o in objets_et_commandes if o.get("famille") in ("plane","solide","particule")]
     commandes=[o for o in objets_et_commandes if o.get("famille")=="jeu"]
     controles=[o for o in objets_et_commandes if o.get("famille")=="controle"]
     variables = dict(MEMOIRE_INITIALE)
@@ -2219,7 +2335,7 @@ def main():
     except pygame.error: pass
     flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
-    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.2")))
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.3"))))
     horloge=pygame.time.Clock()
     sons={}
     for declaration in commandes:
