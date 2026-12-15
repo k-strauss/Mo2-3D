@@ -2148,7 +2148,7 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
     # Les objets declares solid bloquent les autres figures en cas de contact.
     murs=murs_solides
     for cible_objet in objets:
-        if cible_objet in murs or not cible_objet.get("visible",True):
+        if cible_objet.get("famille") == "particule" or cible_objet in murs or not cible_objet.get("visible",True):
             continue
         ancienne=positions_initiales.get(id(cible_objet),(cible_objet.get("px",0),cible_objet.get("py",0)))
         for mur in murs:
