@@ -693,7 +693,7 @@ def analyser_ligne(ligne):
 
 def actualiser_procedes_dynamiques(commandes, objets, memoire):
     """Met a jour les procedes qui contiennent $ a chaque image."""
-    numeriques = {"px","py","pz","x","y","z","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ"}
+    numeriques = {"px","py","pz","x","y","z","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","count","spread","gravity","endSize","endOpacity"}
     for element in list(commandes) + list(objets):
         bruts = element.get("_procedes_bruts", {})
         for nom, brut in bruts.items():
@@ -704,7 +704,7 @@ def actualiser_procedes_dynamiques(commandes, objets, memoire):
             except (ValueError, TypeError) as erreur:
                 raise ErreurMo2D(element.get("_ligne", 1), str(erreur), "corrige la variable utilisée dans le procédé")
             cle = "couleur" if nom == "color" else "bord" if nom == "border" and element.get("famille") == "jeu" else nom
-            if nom in ("color", "border"):
+            if nom in ("color", "border", "endColor"):
                 try:
                     element[cle] = convertir_couleur(str(valeur))
                 except ValueError as erreur:
@@ -1406,7 +1406,7 @@ def valider_noeuds_conditionnels(noeuds, memoire, noms, dans_boucle=False):
                                 raise ErreurMo2D(numero, "nom déjà créé : {} (créé ligne {})".format(nom, ligne_creation), "choisis un autre nom")
                             noms[nom] = ("reserve", numero)
                         if obj.get("famille") != "liste":
-                            cles_cibles = ("target", "with", "follow")
+                            cles_cibles = ("target", "with", "follow", "attach")
                         else:
                             cles_cibles = ()
                         for cle in cles_cibles:
