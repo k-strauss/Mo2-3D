@@ -1040,7 +1040,7 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if texte.startswith("show"):
             _show_mo2d(texte, memoire)
             return
-        import_match = re.fullmatch(r"import\\s+([^\\s;]+)\\s*;", texte)
+        import_match = re.fullmatch(r"import\s+([^\s;]+)\s*;", texte)
         if import_match:
             fichier_import = import_match.group(1)
             extension = os.path.splitext(fichier_import)[1].lower()
