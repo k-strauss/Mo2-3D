@@ -515,7 +515,7 @@ def analyser_ligne(ligne):
         procedes[nom] = valeur_procede(valeur)
 
     if fonction in FONCTIONS_PARTICULES:
-        defaults = {"px":0,"py":0,"pz":0,"count":24,"color":COULEURS_PARTICULES[fonction],"size":5,"speed":2,"direction":"up","life":60,"opacity":100,"gravity":0.05,"spread":30,"visible":True,"layer":5,"loop":fonction != "explosion","endSize":1,"endOpacity":0}
+        defaults = {"px":0,"py":0,"pz":0,"count":24,"color":COULEURS_PARTICULES[fonction],"size":5,"speed":2,"direction":"up","life":60,"opacity":100,"gravity":0.05,"spread":30,"visible":True,"layer":5,"loop":fonction != "explosion","endSize":1,"endOpacity":0,"rotation":0}
         allowed = set(defaults) | {"name","endColor","attach","rotation"}
         for key in procedes:
             if key not in allowed: raise ValueError("le procédé " + key + " n'est pas possible dans cette famille")
