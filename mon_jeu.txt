@@ -2,6 +2,10 @@
 Mo2-3D V1.0.2 — exemple : fonctions d'appel, retour et score.
 ///
 
+# Import de ressources (décommente seulement si le fichier existe à côté de mon_jeu.txt)
+# import images/personnage.png;
+# import donnees.json;
+
 window : x=800, y=600, title=Mon_Jeu, color=white;
 background : color=blue;
 
@@ -105,3 +109,8 @@ if : touch(joueur1,etoile1) {
 if : $timer==0 || $life==0 {
     gameOver;
 }
+
+
+# FAMILLE 3 : PARTICULES
+fire : name=feuDemo, px=680, py=420, count=18, color=orange, size=5, life=55, spread=25;
+smoke : name=fumeeDemo, px=680, py=410, count=8, color=gray, size=4, speed=1, life=80;
