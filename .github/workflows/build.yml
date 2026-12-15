@@ -101,7 +101,7 @@ jobs:
               os.unlink(path)
 
           # Les conditions utilisent directement leur expression, sans condition=.
-          direct_conditions = 'score << 0;\\nif : $score==0 {\\n score << 10;\\n} else if : $score==10 {\\n score << 20;\\n} else {\\n score << 30;\\n}\\nwhile : $score<30 {\\n score << $score + 5;\\n}'
+          direct_conditions = 'score << 0;\nif : $score==0 {\n score << 10;\n} else if : $score==10 {\n score << 20;\n} else {\n score << 30;\n}\nwhile : $score<30 {\n score << $score + 5;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(direct_conditions)
               path = tmp.name
@@ -110,7 +110,7 @@ jobs:
               assert m.MEMOIRE_INITIALE["score"] == 30
           finally:
               os.unlink(path)
-          legacy_condition = 'if : condition=true {\\n score << 1;\\n}'
+          legacy_condition = 'if : condition=true {\n score << 1;\n}'
           with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tmp:
               tmp.write(legacy_condition)
               path = tmp.name
