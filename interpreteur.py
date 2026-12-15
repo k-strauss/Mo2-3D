@@ -2335,7 +2335,7 @@ def main():
     except pygame.error: pass
     flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
-    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.3"))))
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.3")))
     horloge=pygame.time.Clock()
     sons={}
     for declaration in commandes:
