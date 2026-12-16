@@ -125,7 +125,7 @@ class PhysicsWorld:
             av, bv = float(va.get(axes[axis], 0.0)), float(vb.get(axes[axis], 0.0))
             relative = (av - bv) * sign
             if relative < 0:
-                restitution = min(float(ba.properties.get("restitution", 0.0)) if ba else 0.0,
+                restitution = max(float(ba.properties.get("restitution", 0.0)) if ba else 0.0,
                                   float(bb.properties.get("restitution", 0.0)) if bb else 0.0)
                 impulse = -(1.0 + max(0.0, min(1.0, restitution))) * relative / total
                 if inv_a: va[axes[axis]] = av + sign * impulse * inv_a
