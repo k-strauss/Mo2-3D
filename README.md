@@ -735,3 +735,11 @@ La vue centrale dessine maintenant les objets de la scène active. En mode 2D, e
 Ce rendu est un aperçu logiciel intégré à Qt : ce n'est pas encore un moteur 3D matériel complet. La caméra avancée, le décodage des maillages externes, les textures de modèles, les lumières dynamiques et les ombres réalistes restent à développer. Voir [la documentation de la phase 3](docs/PHASE_3_RENDERING.md).
 
 Le workflow Windows construit maintenant aussi `Mo2-3D-Engine.exe`, en plus du programme interpréteur existant.
+
+## Mo2-3D Engine — phase 4 : importation avancée des ressources
+
+Le menu **Ressources > Importer des ressources…** et la barre d'outils permettent d'importer plusieurs fichiers dans le projet. Les images PNG/JPG/JPEG/BMP/GIF peuvent être configurées en spritesheets (colonnes, lignes et FPS), puis animées dans la vue 2D. Les modèles OBJ/GLB/glTF/FBX sont reconnus et validés ; les maillages OBJ sont lus et affichés dans la vue 3D. Les fichiers WAV/OGG/MP3 sont importés dans les ressources audio.
+
+Les fichiers sont copiés sous `Assets` et décrits par des manifestes `.mo2asset`. Dans l'arborescence Projet, un double-clic sur une ressource crée un objet de scène équipé du composant correspondant : `SpriteRenderer`, `ModelRenderer` ou `AudioSource`. Les modèles disposent d'un matériau de base à couleur unie.
+
+**Limites :** seuls les maillages OBJ sont actuellement rendus. GLB/glTF/FBX sont importés et validés mais leur décodage graphique reste à faire. Les textures UV/PBR, la lecture audio et les animations squelettiques ne sont pas encore raccordées. Voir [la documentation de la phase 4](docs/PHASE_4_ASSETS.md).
