@@ -716,3 +716,18 @@ Pour exécuter les tests des fondations depuis la racine du dépôt :
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## Mo2-3D Engine — phase 2 : éditeur visuel intégré
+
+L'application de bureau intégrée est disponible dans le dépôt. Elle est construite avec PySide6/Qt et se lance avec :
+
+```bash
+python -m pip install -r requirements.txt
+python mo2_editor.py
+```
+
+Elle démarre même sans projet ni programme avec une scène vide. Elle comprend une vue scène à grille provisoire, une hiérarchie, un inspecteur, les panneaux Projet et Console, un panneau Outils, ainsi que les commandes de création/ouverture/enregistrement de projet et de création/renommage d'objets.
+
+La vue scène n'est pas encore le rendu des objets : celui-ci arrive en phase 3. Les gizmos actifs sont prévus en phase 5. Voir [la documentation de la phase 2](docs/PHASE_2_EDITOR.md).
+
+Le workflow Windows construit maintenant aussi `Mo2-3D-Engine.exe`, en plus du programme interpréteur existant.
