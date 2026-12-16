@@ -39,7 +39,6 @@ def ensure_physics_components(obj: GameObject) -> tuple[Component, Component]:
     if collider is None:
         collider = obj.add_component(Component("BoxCollider", {
             "enabled": True, "is_trigger": False,
-            "size": {"x": 1.0, "y": 1.0, "z": 1.0},
             "offset": {"x": 0.0, "y": 0.0, "z": 0.0},
         }))
     return body, collider
