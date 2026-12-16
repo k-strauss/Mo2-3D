@@ -732,7 +732,7 @@ Elle démarre même sans projet ni programme avec une scène vide. Elle comprend
 
 La vue centrale dessine maintenant les objets de la scène active. En mode 2D, elle affiche des formes avec position, taille, couleur et rotation. En mode 3D, elle affiche des volumes perspectifs avec faces ombrées et dimensions sur les axes. Les objets inactifs ou masqués sont ignorés, et la grille avec ses axes reste visible.
 
-Ce rendu est un aperçu logiciel intégré à Qt : ce n'est pas encore un moteur 3D matériel complet. La caméra avancée, le décodage des maillages externes, les textures de modèles, les lumières dynamiques et les ombres réalistes restent à développer. Voir [la documentation de la phase 3](docs/PHASE_3_RENDERING.md).
+Ce rendu est un aperçu logiciel intégré à Qt : ce n'est pas encore un moteur 3D matériel complet. La caméra avancée, le décodage des maillages GLB/glTF/FBX, les textures de modèles, les lumières dynamiques et les ombres réalistes restent à développer. Voir [la documentation de la phase 3](docs/PHASE_3_RENDERING.md).
 
 Le workflow Windows construit maintenant aussi `Mo2-3D-Engine.exe`, en plus du programme interpréteur existant.
 
