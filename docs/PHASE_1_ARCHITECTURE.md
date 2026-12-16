@@ -36,8 +36,8 @@ Le projet stocke ses paramètres de base (résolution, mode 2D/3D et scène de d
 - Le libellé interne d'un objet dans l'éditeur ne crée pas de procédé `name=` dans le programme.
 - La conversion ne modifie pas les dictionnaires de l'interpréteur.
 - Les chemins de scènes et de ressources sont limités au dossier du projet.
-- L'éditeur, le rendu et les moteurs physiques seront raccordés dans les phases suivantes.
+- Le rendu et les moteurs physiques seront raccordés dans les phases suivantes. L'interface intégrée est ajoutée dans la phase 2 (voir `PHASE_2_EDITOR.md`).
 
 ## Limites volontaires de la phase 1
 
-Aucune fenêtre, aucun gizmo, aucun rendu Panda3D, aucune simulation physique et aucune nouvelle syntaxe Mo2-3D ne sont ajoutés ici. La session moteur démarre en mémoire avec une scène vide, mais l'interface visible arrivera en phase 2.
+Aucun gizmo, aucun rendu 2D/3D réel, aucune simulation physique et aucune nouvelle syntaxe Mo2-3D ne sont ajoutés en phase 1. La session moteur démarre en mémoire avec une scène vide ; l'interface intégrée est maintenant décrite dans la phase 2.
