@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QPainter, QPen
+from PySide6.QtGui import QAction, QColor, QPainter, QPen, QImageReader
 from PySide6.QtWidgets import (
     QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget,
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from .engine import EngineSession
 from .models import Component, GameObject
-from .project import Project
+from .project import Project\nfrom .assets import import_asset, IMAGE_EXTENSIONS
 
 
 class SceneViewport(QWidget):
@@ -91,7 +91,7 @@ class Mo2EditorWindow(QMainWindow):
         self.action_save.triggered.connect(self.save_project)
         self.action_new_object = QAction("Créer un objet", self)
         self.action_new_object.setShortcut("Ctrl+Shift+N")
-        self.action_new_object.triggered.connect(self.add_object)
+        self.action_new_object.triggered.connect(self.add_object)\n        self.action_import_assets = QAction("Importer des ressources…", self)\n        self.action_import_assets.triggered.connect(self.import_assets)
         self.action_exit = QAction("Quitter", self)
         self.action_exit.triggered.connect(self.close)
 
@@ -196,7 +196,7 @@ class Mo2EditorWindow(QMainWindow):
                        self.action_save, self.action_exit):
             file_menu.addAction(action)
         object_menu = self.menuBar().addMenu("Objet")
-        object_menu.addAction(self.action_new_object)
+        object_menu.addAction(self.action_new_object)\n        asset_menu = self.menuBar().addMenu("Ressources")\n        asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock,
                      self.inspector_dock, self.project_dock, self.console_dock):
@@ -309,7 +309,7 @@ class Mo2EditorWindow(QMainWindow):
         self.refresh_all()
         self.log(f"Objet créé : {obj.label}")
 
-    def new_project(self):
+    def import_assets(self):\n        if self.session.project is None:\n            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d’abord un projet.")\n            return\n        filenames, _ = QFileDialog.getOpenFileNames(\n            self, "Importer des ressources", "",\n            "Ressources (*.png *.jpg *.jpeg *.bmp *.gif *.obj *.glb *.gltf *.fbx *.wav *.ogg *.mp3)"\n        )\n        if not filenames:\n            return\n        columns, ok = QInputDialog.getInt(self, "Spritesheet", "Colonnes (images seulement) :", 1, 1, 256)\n        if not ok: return\n        rows, ok = QInputDialog.getInt(self, "Spritesheet", "Lignes (images seulement) :", 1, 1, 256)\n        if not ok: return\n        fps, ok = QInputDialog.getInt(self, "Animation", "Images par seconde :", 12, 1, 240)\n        if not ok: return\n        imported, errors = [], []\n        for filename in filenames:\n            try:\n                if Path(filename).suffix.lower() in IMAGE_EXTENSIONS:\n                    reader = QImageReader(filename)\n                    if not reader.canRead():\n                        raise ValueError(reader.errorString() or "Image illisible.")\n                metadata = import_asset(self.session.project, filename,\n                    sprite_columns=columns, sprite_rows=rows, sprite_fps=fps)\n                imported.append(metadata["path"])\n            except Exception as error:\n                errors.append(f"{Path(filename).name} : {error}")\n        self.refresh_project()\n        for item in imported: self.log(f"Ressource importée : {item}")\n        if errors:\n            QMessageBox.warning(self, "Import partiel", "\\n".join(errors))\n        if imported:\n            self.statusBar().showMessage(f"{len(imported)} ressource(s) importée(s)")\n\n    def new_project(self):
         directory = QFileDialog.getExistingDirectory(self, "Dossier du nouveau projet")
         if not directory:
             return
