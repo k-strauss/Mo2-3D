@@ -42,6 +42,7 @@ jobs:
           import os
           import tempfile
           import interpreteur as m
+import pygame
 
           # Commentaires : // et ///, y compris les accolades dans le bloc.
           source = 'score << 0; // commentaire\n/// bloc { ignoré }\ntexte ignoré\n///\nmessage << "https://exemple.com";'
