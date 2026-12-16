@@ -1,8 +1,4 @@
-"""Éditeur visuel intégré Mo2-3D Engine — phase 2.
-
-La vue centrale est une surface de travail 2D/3D provisoire. Le rendu réel,
-les gizmos et la simulation seront raccordés dans les phases 3 à 5.
-"""
+"""Éditeur visuel intégré Mo2-3D Engine — phases 2 et 3."""
 from __future__ import annotations
 
 import sys
