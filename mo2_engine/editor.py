@@ -30,7 +30,11 @@ class SceneViewport(QWidget):
         self.zoom = 1.0
         self.project_root = None
         self._image_cache = {}
-        self._mesh_cache = {}\n        self._animation_timer = QTimer(self)\n        self._animation_timer.setInterval(33)\n        self._animation_timer.timeout.connect(self.update)\n        self._animation_timer.start()
+        self._mesh_cache = {}
+        self._animation_timer = QTimer(self)
+        self._animation_timer.setInterval(33)
+        self._animation_timer.timeout.connect(self.update)
+        self._animation_timer.start()
 
     def set_scene(self, scene):
         self.scene = scene
@@ -157,7 +161,8 @@ class SceneViewport(QWidget):
                         fps = max(1, int(d["sprite"].get("fps", 12)))
                         total = columns * rows
                         import time
-                        current_frame = int(time.monotonic() * fps)\n                        frame = current_frame % total if d["sprite"].get("loop", True) else min(total - 1, current_frame)
+                        current_frame = int(time.monotonic() * fps)
+                        frame = current_frame % total if d["sprite"].get("loop", True) else min(total - 1, current_frame)
                         frame_w, frame_h = image.width() // columns, image.height() // rows
                         if frame_w > 0 and frame_h > 0:
                             source_rect = QRectF((frame % columns) * frame_w, (frame // columns) * frame_h, frame_w, frame_h)
@@ -484,7 +489,10 @@ class Mo2EditorWindow(QMainWindow):
                     "loop": True,
                 }))
             elif kind == "model3d":
-                obj.add_component(Component("ModelRenderer", {\n                    "asset_path": relative,\n                    "material": {"base_color": "#6b9bd2", "texture": None},\n                }))
+                obj.add_component(Component("ModelRenderer", {
+                    "asset_path": relative,
+                    "material": {"base_color": "#6b9bd2", "texture": None},
+                }))
             elif kind == "audio":
                 obj.add_component(Component("AudioSource", {"asset_path": relative, "autoplay": False}))
             self.session.add_object(obj)
