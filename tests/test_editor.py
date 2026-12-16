@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PySide6.QtWidgets import QApplication
-    from mo2_engine.editor import Mo2EditorWindow
+    from mo2_engine.editor import Mo2EditorWindow, SceneViewport\n    from mo2_engine.models import Component, GameObject, Scene
     QT_AVAILABLE = True
 except ImportError:
     QT_AVAILABLE = False
@@ -38,4 +38,26 @@ class EditorWindowTests(unittest.TestCase):
         self.assertEqual(window.hierarchy.topLevelItem(0).childCount(), 1)
         self.assertEqual(window.inspector_title.text(), "Objet 1")
         window.close()
+    def test_viewport_renders_objects_in_both_modes(self):
+        viewport = SceneViewport()
+        obj = GameObject(label="Cube")
+        obj.add_component(Component("Transform", {
+            "position": {"x": 20, "y": -10, "z": 0},
+            "rotation": {"x": 0, "y": 0, "z": 0},
+            "size": {"x": 80, "y": 60, "z": 40},
+        }))
+        scene = Scene(name="Test", objects=[obj])
+        viewport.resize(640, 480)
+        viewport.set_scene(scene)
+        viewport.set_mode("2D")
+        self.assertEqual(viewport._data(obj)["w"], 80.0)
+        self.assertEqual(viewport._data(obj)["h"], 60.0)
+        self.assertEqual(viewport.mode, "2D")
+        viewport.set_mode("3D")
+        self.assertEqual(viewport.mode, "3D")
+        from PySide6.QtGui import QPixmap
+        image = QPixmap(viewport.size())
+        viewport.render(image)
+        self.assertFalse(image.isNull())
+
 
