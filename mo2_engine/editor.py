@@ -487,7 +487,8 @@ class Mo2EditorWindow(QMainWindow):
                     "columns": sheet.get("columns", 1),
                     "rows": sheet.get("rows", 1),
                     "fps": sheet.get("fps", 12),
-                    "loop": True,\n                    "started_at": time.monotonic(),
+                    "loop": True,
+                    "started_at": time.monotonic(),
                 }))
             elif kind == "model3d":
                 obj.add_component(Component("ModelRenderer", {
