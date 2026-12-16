@@ -87,7 +87,7 @@ class EditorWindowTests(unittest.TestCase):
 
             obj_file = Path(directory) / "triangle.obj"
             obj_file.write_text(
-                "v 0 0 0\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n",
+                "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
                 encoding="utf-8",
             )
             model_data = import_asset(window.session.project, obj_file)
