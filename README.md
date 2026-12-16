@@ -743,3 +743,12 @@ Le menu **Ressources > Importer des ressources…** et la barre d'outils permett
 Les fichiers sont copiés sous `Assets` et décrits par des manifestes `.mo2asset`. Dans l'arborescence Projet, un double-clic sur une ressource crée un objet de scène équipé du composant correspondant : `SpriteRenderer`, `ModelRenderer` ou `AudioSource`. Les modèles disposent d'un matériau de base à couleur unie.
 
 **Limites :** seuls les maillages OBJ sont actuellement rendus. GLB/glTF/FBX sont importés et validés mais leur décodage graphique reste à faire. Les textures UV/PBR, la lecture audio et les animations squelettiques ne sont pas encore raccordées. Voir [la documentation de la phase 4](docs/PHASE_4_ASSETS.md).
+
+
+## Mo2-3D Engine — phase 5 : gizmos et transformations
+
+La vue de scène propose maintenant quatre outils : sélection (Q), déplacement (W), rotation (E) et échelle (R). Un clic dans la vue sélectionne l'objet et synchronise la sélection avec la hiérarchie et l'inspecteur. Les gizmos visuels s'adaptent à l'outil actif et permettent de manipuler les objets à la souris.
+
+L'inspecteur permet aussi de modifier précisément les coordonnées X/Y/Z de la position, de la rotation et des dimensions. Les valeurs sont enregistrées dans le composant `Transform` et sauvegardées avec la scène `.mo2scene`.
+
+**Limites actuelles :** le glisser-déposer agit sur X/Y pour le déplacement et l'échelle, et sur Z pour la rotation. Les axes X/Y/Z complets restent accessibles dans l'inspecteur. Les manipulateurs 3D contraints par axe, la caméra orbitale et les transformations runtime restent à développer. Voir [la documentation de la phase 5](docs/PHASE_5_TRANSFORMS.md).
