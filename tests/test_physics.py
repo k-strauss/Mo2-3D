@@ -57,6 +57,14 @@ class PhysicsWorldTests(unittest.TestCase):
             player.get_component("Transform").properties["position"]["y"], 0.001
         )
 
+    def test_restitution_bounces_from_static_surface(self):
+        player = make_body("Balle", (0, 0, 0), velocity=(0, 8, 0), restitution=1.0)
+        floor = make_body("Sol", (0, 1, 0), size=(10, 1, 10), static=True, gravity=False)
+        world = PhysicsWorld(gravity=(0, 0, 0))
+        world.step(Scene(objects=[player, floor]), 0.1)
+        velocity = player.get_component("Rigidbody").properties["linear_velocity"]["y"]
+        self.assertLess(velocity, 0)
+
     def test_trigger_reports_contact_without_blocking(self):
         a = make_body("A", (0, 0, 0))
         b = make_body("B", (0, 0, 0), static=True, gravity=False)
