@@ -161,7 +161,8 @@ class SceneViewport(QWidget):
                         fps = max(1, int(d["sprite"].get("fps", 12)))
                         total = columns * rows
                         import time
-                        current_frame = int(time.monotonic() * fps)
+                        started = float(d["sprite"].get("started_at", time.monotonic()))
+                        current_frame = int(max(0.0, time.monotonic() - started) * fps)
                         frame = current_frame % total if d["sprite"].get("loop", True) else min(total - 1, current_frame)
                         frame_w, frame_h = image.width() // columns, image.height() // rows
                         if frame_w > 0 and frame_h > 0:
@@ -486,7 +487,7 @@ class Mo2EditorWindow(QMainWindow):
                     "columns": sheet.get("columns", 1),
                     "rows": sheet.get("rows", 1),
                     "fps": sheet.get("fps", 12),
-                    "loop": True,
+                    "loop": True,\n                    "started_at": time.monotonic(),
                 }))
             elif kind == "model3d":
                 obj.add_component(Component("ModelRenderer", {
