@@ -8,6 +8,8 @@ from .models import GameObject, Scene
 from .project import Project
 from .scene import SceneManager
 from .physics import PhysicsWorld
+from .animation import AnimationSystem
+from .behaviors import BehaviorSystem
 
 
 class EngineSession:
@@ -22,6 +24,8 @@ class EngineSession:
         self.scenes = SceneManager(Scene(name="Main"))
         self.running = False
         self.physics = PhysicsWorld()
+        self.animations = AnimationSystem()
+        self.behaviors = BehaviorSystem()
 
     @property
     def active_scene(self) -> Scene:
@@ -60,6 +64,19 @@ class EngineSession:
     def step_physics(self, delta_time: float):
         """Fait avancer la simulation physique de la scène active."""
         return self.physics.step(self.active_scene, delta_time)
+
+    def step_runtime(self, delta_time: float):
+        """Avance les animations, la physique puis les comportements."""
+        collisions = self.physics.step(self.active_scene, delta_time)
+        self.animations.update(self.active_scene, delta_time)
+        self.behaviors.update(self.active_scene, delta_time, collisions)
+        return collisions
+
+    def play_animation(self, object_id: str, clip_name: str, *, loop: bool | None = None) -> None:
+        obj = self.active_scene.find_object(object_id)
+        if obj is None:
+            raise KeyError(f"Objet introuvable : {object_id}")
+        self.animations.play(obj, clip_name, loop=loop)
 
     def save_active_scene(self) -> Path:
         if self.project is None:
