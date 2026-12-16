@@ -7,6 +7,7 @@ from .bridge import game_object_from_interpreter
 from .models import GameObject, Scene
 from .project import Project
 from .scene import SceneManager
+from .physics import PhysicsWorld
 
 
 class EngineSession:
@@ -20,6 +21,7 @@ class EngineSession:
         self.project: Project | None = None
         self.scenes = SceneManager(Scene(name="Main"))
         self.running = False
+        self.physics = PhysicsWorld()
 
     @property
     def active_scene(self) -> Scene:
@@ -54,6 +56,10 @@ class EngineSession:
     def import_interpreter_object(self, data: dict) -> GameObject:
         game_object = game_object_from_interpreter(data)
         return self.add_object(game_object)
+
+    def step_physics(self, delta_time: float):
+        """Fait avancer la simulation physique de la scène active."""
+        return self.physics.step(self.active_scene, delta_time)
 
     def save_active_scene(self) -> Path:
         if self.project is None:
