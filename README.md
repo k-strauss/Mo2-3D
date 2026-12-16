@@ -1,10 +1,10 @@
 # Mo2-3D
 
-**Version V1.0.3**
+**Version V1.0.4**
 
 Mo2-3D est un langage expérimental en français/anglais simple pour créer des jeux 2D et en fausse 3D. La V1 utilise Python et Pygame dans l'interpréteur, mais le joueur écrit uniquement dans `mon_jeu.txt`.
 
-La V1.0.3 conserve les fonctions des versions précédentes et ajoute une troisième famille de fonctions : les particules. Elle ajoute aussi l'import de ressources avec `import fichier.ext;`.
+La V1.0.4 conserve les fonctions des versions précédentes et ajoute l'import de personnages 2D/3D avec des procédés de configuration. Les particules et l'import classique de ressources restent disponibles.
 
 ## Démarrer avec le jeu Windows
 
@@ -622,24 +622,77 @@ particle : target=feu1, action=restart;
 particle : target=feu1, action=destroy;
 ```
 
-## Importer des ressources
+## Importer des ressources et des personnages
 
-La syntaxe ajoutée est :
+La syntaxe simple reste disponible pour les ressources qui ne sont pas des personnages :
 
 ```text
-import personnage.png;
 import donnees.json;
-import modele.glb;
+import son.wav;
 ```
 
-Le chemin est relatif au dossier de `mon_jeu.txt`. Les sous-dossiers sont acceptés, par exemple `import images/personnage.png;`.
+Pour importer un personnage, les procédés sont écrits entre chevrons après le fichier. Le moteur détecte automatiquement le type à partir de l'extension :
 
-Formats reconnus :
-- Images : PNG, JPG, JPEG, BMP, GIF — chargées en mémoire.
-- Audio : WAV, OGG, MP3 — chemin de ressource enregistré.
-- Données : JSON — fichier lu et analysé.
-- Modèles : OBJ, GLB, GLTF, FBX — chemin enregistré pour une utilisation ultérieure.
+- Images PNG/JPG/JPEG/BMP/GIF : personnage 2D.
+- Modèles OBJ/GLB/GLTF/FBX : personnage 3D.
+- Audio et JSON : import de ressource classique, sans procédés de personnage.
 
-**Limite de cette version :** importer un modèle 3D ne l'affiche pas encore. Le moteur actuel dessine ses formes 3D par projection Pygame et ne possède pas encore de lecteur de modèles 3D externes. De même, l'import d'une image ne crée pas encore un personnage ou un sprite à l'écran. Les syntaxes de création de personnages et les déclarations de sons sont volontairement reportées à une version ultérieure.
+### Personnage 2D
 
-Un fichier absent, illisible ou dans un format non pris en charge provoque une erreur avec le numéro de ligne.
+Les quatre procédés obligatoires sont `px`, `py`, `x`, `y`.
+
+```text
+import images/personnage.png<px=100, py=200, x=64, y=64>;
+```
+
+### Personnage 3D
+
+Les six procédés obligatoires sont `px`, `py`, `pz`, `x`, `y`, `z`.
+
+```text
+import modeles/personnage.glb<px=100, py=100, pz=0, x=2, y=2, z=2>;
+```
+
+### Procédés facultatifs des personnages 2D et 3D
+
+Tous les procédés facultatifs suivants sont acceptés sur les deux types de personnages :
+
+| Procédé | Valeur par défaut | Rôle |
+|---|---:|---|
+| `opacity` | `100` | Transparence, de 0 à 100 |
+| `rotation` | `0` | Rotation 2D |
+| `rotationX` | `0` | Rotation autour de X (3D) |
+| `rotationY` | `0` | Rotation autour de Y (3D) |
+| `rotationZ` | `0` | Rotation autour de Z (3D) |
+| `visible` | `true` | Afficher ou masquer |
+| `layer` | `0` | Ordre de dessin |
+| `shadow` | `false` | Ombre |
+| `speed` | `0` | Vitesse générale |
+| `vx`, `vy`, `vz` | `0` | Vitesses sur les axes |
+| `gravity` | `0` | Gravité |
+| `mass` | `1` | Masse |
+| `friction` | `0` | Frottement |
+| `bounce` | `0` | Rebond |
+| `animation` | `aucune` | Nom/identifiant d'animation |
+| `frame` | `0` | Image d'animation |
+| `fps` | `12` | Images par seconde |
+| `loop` | `true` | Répéter l'animation |
+| `scale` | `1` | Échelle |
+| `collision` | `true` | Activer les collisions |
+| `collisionType` | `rectangle` | Forme de collision : `rectangle` ou `circle` |
+| `solid` | `true` | Personnage solide |
+
+Exemple complet 2D :
+
+```text
+import images/heros.png<px=100, py=200, x=64, y=64, opacity=90, rotation=0, visible=true, layer=2, shadow=true, speed=5, vx=1, vy=0, gravity=0.5, mass=1, friction=0.1, bounce=0, animation=marche, frame=0, fps=12, loop=true, scale=1, collision=true, collisionType=rectangle, solid=true>;
+```
+
+Règles :
+- Tous les procédés obligatoires doivent être présents ; leur ordre est libre.
+- Les procédés facultatifs peuvent être omis ; leur valeur par défaut sera utilisée.
+- `name` n'est pas accepté dans les procédés d'import de personnage.
+- Un procédé inconnu, répété ou incompatible déclenche une erreur.
+- Le chemin est relatif au dossier de `mon_jeu.txt`. Les sous-dossiers sont acceptés.
+
+**Limite 3D actuelle :** les données et procédés du personnage 3D sont importés et conservés, mais le moteur ne décode pas encore les maillages externes OBJ/GLB/GLTF/FBX pour les dessiner. Les personnages 2D issus d'images sont affichés comme sprites. Les procédés de mouvement, d'animation et de collision sont enregistrés comme paramètres ; ils ne constituent pas encore tous des systèmes runtime dédiés.
