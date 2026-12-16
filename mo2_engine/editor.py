@@ -30,7 +30,8 @@ class SceneViewport(QWidget):
         self.zoom = 1.0
         self.project_root = None
         self._image_cache = {}
-        self._mesh_cache = {}\n        self._sprite_started = {}
+        self._mesh_cache = {}
+        self._sprite_started = {}
         self._animation_timer = QTimer(self)
         self._animation_timer.setInterval(33)
         self._animation_timer.timeout.connect(self.update)
