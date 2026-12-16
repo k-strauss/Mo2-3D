@@ -346,7 +346,49 @@ jobs:
           except m.ErreurMo2D:
               pass
 
-          print("Tests Mo2-3D V1.0.3 : OK")
+          # Import de personnages 2D : détection par extension, paramètres obligatoires et facultatifs.
+          with tempfile.TemporaryDirectory() as dossier:
+              pygame.image.save(pygame.Surface((8, 8)), os.path.join(dossier, "hero.png"))
+              with open(os.path.join(dossier, "hero.obj"), "w", encoding="utf-8") as flux:
+                  flux.write("# modèle de test")
+              programme_path = os.path.join(dossier, "jeu.txt")
+              with open(programme_path, "w", encoding="utf-8") as flux:
+                  flux.write('import hero.png<px=10, py=20, x=32, y=48, opacity=75, speed=4, animation=marche, fps=10, collision=true>;')
+              objets_importes = m.lire_fichier(programme_path)
+              hero = next(o for o in objets_importes if o.get("famille") == "personnage2d")
+              assert (hero["px"], hero["py"], hero["x"], hero["y"]) == (10, 20, 32, 48)
+              assert hero["opacity"] == 75 and hero["speed"] == 4
+              assert hero["animation"] == "marche" and hero["fps"] == 10
+              assert hero["collision"] is True and hero["scale"] == 1
+              assert "name" not in hero
+
+              # Import 3D : six coordonnées/dimensions obligatoires.
+              with open(programme_path, "w", encoding="utf-8") as flux:
+                  flux.write('import hero.obj<px=1, py=2, pz=3, x=4, y=5, z=6, rotationY=45>;')
+              objets_importes = m.lire_fichier(programme_path)
+              hero3d = next(o for o in objets_importes if o.get("famille") == "personnage3d")
+              assert (hero3d["px"], hero3d["py"], hero3d["pz"], hero3d["x"], hero3d["y"], hero3d["z"]) == (1, 2, 3, 4, 5, 6)
+              assert hero3d["rotationY"] == 45
+
+              # Il est interdit d'utiliser name= pour un personnage importé.
+              with open(programme_path, "w", encoding="utf-8") as flux:
+                  flux.write('import hero.png<px=1, py=2, x=3, y=4, name=hero>;')
+              try:
+                  m.lire_fichier(programme_path)
+                  raise AssertionError("name= doit être refusé pour un personnage importé")
+              except m.ErreurMo2D as err:
+                  assert "name" in err.explication
+
+              # Les procédés obligatoires dépendent bien du type de fichier.
+              with open(programme_path, "w", encoding="utf-8") as flux:
+                  flux.write('import hero.png<px=1, py=2, x=3>;')
+              try:
+                  m.lire_fichier(programme_path)
+                  raise AssertionError("y obligatoire pour une image 2D")
+              except m.ErreurMo2D as err:
+                  assert "y" in err.explication
+
+          print("Tests Mo2-3D V1.0.4 : OK")
           PY
 
       - name: Compiler Mo2-3D.exe
