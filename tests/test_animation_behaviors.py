@@ -3,6 +3,7 @@ import unittest
 
 from mo2_engine.models import Component, GameObject, Scene
 from mo2_engine.animation import AnimationSystem, ensure_animator
+from mo2_engine.physics import CollisionEvent
 from mo2_engine.behaviors import BehaviorSystem, ensure_behavior
 
 
@@ -85,6 +86,15 @@ class BehaviorSystemTests(unittest.TestCase):
         }]
         BehaviorSystem().update(Scene(objects=[follower, target]), 1.0)
         self.assertAlmostEqual(follower.get_component("Transform").properties["position"]["x"], 4.0)
+
+    def test_collision_event_runs_collision_actions(self):
+        first, second = make_object("A"), make_object("B")
+        ensure_behavior(first).properties["on_collision"] = [{
+            "type": "move", "velocity": {"x": 2.0, "y": 0.0, "z": 0.0}
+        }]
+        event = CollisionEvent(first.id, second.id, (1.0, 0.0, 0.0), 0.5)
+        BehaviorSystem().update(Scene(objects=[first, second]), 0.5, [event])
+        self.assertAlmostEqual(first.get_component("Transform").properties["position"]["x"], 1.0)
 
     def test_start_actions_run_once(self):
         obj = make_object()
