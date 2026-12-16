@@ -761,3 +761,14 @@ Le moteur intègre maintenant un système physique logiciel avec composants `Rig
 Dans l'éditeur, le panneau **Physique** permet de démarrer/arrêter la simulation et de régler la gravité sur les trois axes. L'inspecteur expose les paramètres physiques et les options de collision. Les composants sont sérialisés avec la scène.
 
 **Limites :** colliders AABB uniquement, pas de formes tournées, joints, CCD ou corps souples. Le moteur physique runtime et les événements de gameplay seront développés ultérieurement. Voir [la documentation de la phase 6](docs/PHASE_6_PHYSICS.md).
+
+
+## Mo2-3D Engine — phase 7 : animations et comportements
+
+Le moteur possède maintenant un composant `Animator` avec des clips nommés, des pistes à images clés et une interpolation linéaire pour la position, la rotation, les dimensions et l'image d'un sprite. Les clips peuvent boucler ou s'arrêter à leur dernière image.
+
+Le composant `Behavior` permet d'associer des actions déclaratives aux événements `on_start`, `on_update` et `on_collision`. Les actions disponibles sont le déplacement, la rotation, le suivi d'une cible, l'activation/désactivation et l'affichage/masquage. Aucun code Python arbitraire n'est exécuté.
+
+Dans l'éditeur, les panneaux **Animations** et **Comportements** permettent de créer/lire un clip de déplacement et d'ajouter des actions simples. Le bouton **Jouer / Arrêter** lance l'aperçu. L'API moteur expose `step_runtime()` et `play_animation()`.
+
+**Limites :** pas encore de timeline complète, courbes avancées, animation squelettique, blending ou éditeur visuel de graphes de comportements. Voir [la documentation de la phase 7](docs/PHASE_7_ANIMATIONS_BEHAVIORS.md).
