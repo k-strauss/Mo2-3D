@@ -57,7 +57,7 @@ class AnimationSystemTests(unittest.TestCase):
         system = AnimationSystem()
         system.play(obj, "bad")
         system.update(Scene(objects=[obj]), 0.5)
-        self.assertFalse(obj.active)
+        self.assertEqual(obj.get_component("Transform").properties["position"]["x"], 0.0)
 
 
 class BehaviorSystemTests(unittest.TestCase):
@@ -93,7 +93,7 @@ class BehaviorSystemTests(unittest.TestCase):
         scene = Scene(objects=[obj])
         system.update(scene, 0.1)
         system.update(scene, 0.1)
-        self.assertEqual(obj.get_component("Transform").properties["position"]["x"], 0.0)
+        self.assertFalse(obj.active)
 
 
 if __name__ == "__main__":
