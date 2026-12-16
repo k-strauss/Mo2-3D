@@ -1,7 +1,9 @@
 """Éditeur visuel intégré Mo2-3D Engine — phases 2, 3 et 4."""
 from __future__ import annotations
 
+import json
 import sys
+import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QRectF
