@@ -57,7 +57,7 @@ class AnimationSystemTests(unittest.TestCase):
         system = AnimationSystem()
         system.play(obj, "bad")
         system.update(Scene(objects=[obj]), 0.5)
-        self.assertEqual(obj.get_component("Transform").properties["position"]["x"], 0.0)
+        self.assertFalse(obj.active)
 
 
 class BehaviorSystemTests(unittest.TestCase):
@@ -88,9 +88,7 @@ class BehaviorSystemTests(unittest.TestCase):
 
     def test_start_actions_run_once(self):
         obj = make_object()
-        ensure_behavior(obj).properties["on_start"] = [{
-            "type": "move", "velocity": {"x": 100.0, "y": 0.0, "z": 0.0}
-        }]
+        ensure_behavior(obj).properties["on_start"] = [{"type": "set_active", "value": False}]
         system = BehaviorSystem()
         scene = Scene(objects=[obj])
         system.update(scene, 0.1)
