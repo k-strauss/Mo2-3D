@@ -1,4 +1,4 @@
-"""Tests de structure de l'éditeur intégré (phase 2)."""
+"""Tests de l'éditeur visuel Mo2-3D."""
 import os
 import unittest
 
@@ -6,7 +6,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PySide6.QtWidgets import QApplication
-    from mo2_engine.editor import Mo2EditorWindow, SceneViewport\n    from mo2_engine.models import Component, GameObject, Scene
+    from PySide6.QtGui import QPixmap
+    from mo2_engine.editor import Mo2EditorWindow, SceneViewport
+    from mo2_engine.models import Component, GameObject, Scene
     QT_AVAILABLE = True
 except ImportError:
     QT_AVAILABLE = False
@@ -28,6 +30,7 @@ class EditorWindowTests(unittest.TestCase):
         self.assertIsNotNone(window.project_dock)
         self.assertIsNotNone(window.console_dock)
         self.assertIsNotNone(window.tools_dock)
+        self.assertIsNotNone(window.action_import_assets)
         window.close()
 
     def test_add_object_updates_hierarchy_and_inspector(self):
@@ -38,6 +41,7 @@ class EditorWindowTests(unittest.TestCase):
         self.assertEqual(window.hierarchy.topLevelItem(0).childCount(), 1)
         self.assertEqual(window.inspector_title.text(), "Objet 1")
         window.close()
+
     def test_viewport_renders_objects_in_both_modes(self):
         viewport = SceneViewport()
         obj = GameObject(label="Cube")
@@ -55,9 +59,21 @@ class EditorWindowTests(unittest.TestCase):
         self.assertEqual(viewport.mode, "2D")
         viewport.set_mode("3D")
         self.assertEqual(viewport.mode, "3D")
-        from PySide6.QtGui import QPixmap
         image = QPixmap(viewport.size())
         viewport.render(image)
         self.assertFalse(image.isNull())
 
+    def test_sprite_and_model_components_are_read_by_viewport(self):
+        obj = GameObject(label="Hero")
+        obj.add_component(Component("SpriteRenderer", {
+            "asset_path": "Assets/Images/hero.png",
+            "columns": 4, "rows": 2, "fps": 12,
+        }))
+        obj.add_component(Component("ModelRenderer", {"asset_path": "Assets/Models/cube.obj"}))
+        data = SceneViewport._data(obj)
+        self.assertEqual(data["sprite"]["columns"], 4)
+        self.assertEqual(data["model"]["asset_path"], "Assets/Models/cube.obj")
 
+
+if __name__ == "__main__":
+    unittest.main()
