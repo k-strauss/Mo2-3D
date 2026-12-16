@@ -574,6 +574,8 @@ class Mo2EditorWindow(QMainWindow):
 
     def _toggle_runtime(self, enabled):
         if enabled:
+            if self.physics_timer.isActive():
+                self.physics_toggle.setChecked(False)
             self.runtime_timer.start()
             self.play_button.setText("■ Arrêter")
             self.log("Aperçu des animations et comportements démarré.")
@@ -583,8 +585,7 @@ class Mo2EditorWindow(QMainWindow):
             self.log("Aperçu arrêté.")
 
     def _runtime_tick(self):
-        self.session.animations.update(self.session.active_scene, 1.0 / 60.0)
-        self.session.behaviors.update(self.session.active_scene, 1.0 / 60.0)
+        self.session.step_runtime(1.0 / 60.0)
         self.viewport.set_scene(self.session.active_scene)
 
     def _build_toolbar(self):
