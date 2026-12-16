@@ -1,0 +1,371 @@
+"""Éditeur visuel intégré Mo2-3D Engine — phase 2.
+
+La vue centrale est une surface de travail 2D/3D provisoire. Le rendu réel,
+les gizmos et la simulation seront raccordés dans les phases 3 à 5.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QColor, QPainter, QPen
+from PySide6.QtWidgets import (
+    QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout,
+    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget,
+    QTreeWidgetItem, QTextEdit, QToolBar, QVBoxLayout, QWidget,
+)
+
+from .engine import EngineSession
+from .models import Component, GameObject
+from .project import Project
+
+
+class SceneViewport(QWidget):
+    """Aperçu de scène avec grille, en attendant le moteur graphique de phase 3."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumSize(420, 300)
+        self.setObjectName("sceneViewport")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.mode = "3D"
+
+    def set_mode(self, mode: str) -> None:
+        self.mode = mode.upper()
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#20252d"))
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        step = 24
+        pen = QPen(QColor("#303945"), 1)
+        painter.setPen(pen)
+        for x in range(0, self.width(), step):
+            painter.drawLine(x, 0, x, self.height())
+        for y in range(0, self.height(), step):
+            painter.drawLine(0, y, self.width(), y)
+
+        cx, cy = self.width() // 2, self.height() // 2
+        painter.setPen(QPen(QColor("#a94f55"), 2))
+        painter.drawLine(cx, 0, cx, self.height())
+        painter.setPen(QPen(QColor("#55a879"), 2))
+        painter.drawLine(0, cy, self.width(), cy)
+
+        painter.setPen(QColor("#e4e9f0"))
+        painter.drawText(18, 28, f"VUE SCÈNE  ·  {self.mode}")
+        painter.setPen(QColor("#aab4c2"))
+        painter.drawText(18, self.height() - 18,
+                         "Grille de travail — rendu des objets prévu en phase 3")
+        painter.end()
+
+
+class Mo2EditorWindow(QMainWindow):
+    """Fenêtre intégrée de l'éditeur Mo2-3D Engine."""
+
+    def __init__(self, session: EngineSession | None = None):
+        super().__init__()
+        self.session = session or EngineSession()
+        self.selected_object_id: str | None = None
+        self.setWindowTitle("Mo2-3D Engine")
+        self.resize(1440, 900)
+        self.setMinimumSize(980, 640)
+        self._build_actions()
+        self._build_center()
+        self._build_docks()
+        self._build_toolbar()
+        self._build_menus()
+        self._apply_theme()
+        self.refresh_all()
+        self.log("Mo2-3D Engine prêt — scène vide créée automatiquement.")
+        self.statusBar().showMessage("Aucun projet ouvert · Scène Main")
+
+    def _build_actions(self):
+        self.action_new_project = QAction("Nouveau projet…", self)
+        self.action_new_project.triggered.connect(self.new_project)
+        self.action_open_project = QAction("Ouvrir un projet…", self)
+        self.action_open_project.triggered.connect(self.open_project)
+        self.action_save = QAction("Enregistrer", self)
+        self.action_save.setShortcut("Ctrl+S")
+        self.action_save.triggered.connect(self.save_project)
+        self.action_new_object = QAction("Créer un objet", self)
+        self.action_new_object.setShortcut("Ctrl+Shift+N")
+        self.action_new_object.triggered.connect(self.add_object)
+        self.action_exit = QAction("Quitter", self)
+        self.action_exit.triggered.connect(self.close)
+
+    def _build_center(self):
+        self.viewport = SceneViewport(self)
+        self.setCentralWidget(self.viewport)
+
+    def _make_dock(self, title: str, widget: QWidget, area) -> QDockWidget:
+        dock = QDockWidget(title, self)
+        dock.setObjectName("dock_" + title.lower().replace(" ", "_"))
+        dock.setWidget(widget)
+        dock.setFeatures(
+            QDockWidget.DockWidgetFeature.DockWidgetMovable
+            | QDockWidget.DockWidgetFeature.DockWidgetFloatable
+            | QDockWidget.DockWidgetFeature.DockWidgetClosable
+        )
+        self.addDockWidget(area, dock)
+        return dock
+
+    def _build_docks(self):
+        self.hierarchy = QTreeWidget()
+        self.hierarchy.setHeaderLabels(["Hiérarchie"])
+        self.hierarchy.itemSelectionChanged.connect(self._selection_changed)
+        self.hierarchy_dock = self._make_dock(
+            "Hiérarchie", self.hierarchy, Qt.DockWidgetArea.LeftDockWidgetArea
+        )
+
+        self.inspector = QWidget()
+        self.inspector_layout = QVBoxLayout(self.inspector)
+        self.inspector_title = QLabel("Aucun objet sélectionné")
+        self.inspector_title.setStyleSheet("font-size: 15px; font-weight: 600;")
+        self.inspector_form = QFormLayout()
+        self.inspector_layout.addWidget(self.inspector_title)
+        self.inspector_layout.addLayout(self.inspector_form)
+        self.inspector_layout.addStretch(1)
+        self.inspector_dock = self._make_dock(
+            "Inspecteur", self.inspector, Qt.DockWidgetArea.RightDockWidgetArea
+        )
+
+        self.project_tree = QTreeWidget()
+        self.project_tree.setHeaderLabels(["Projet"])
+        self.project_dock = self._make_dock(
+            "Projet", self.project_tree, Qt.DockWidgetArea.BottomDockWidgetArea
+        )
+
+        self.console = QTextEdit()
+        self.console.setReadOnly(True)
+        self.console_dock = self._make_dock(
+            "Console", self.console, Qt.DockWidgetArea.BottomDockWidgetArea
+        )
+        self.tabifyDockWidget(self.project_dock, self.console_dock)
+        self.project_dock.raise_()
+
+        self.tools_dock = self._make_dock(
+            "Outils", self._make_tools_panel(), Qt.DockWidgetArea.LeftDockWidgetArea
+        )
+        self.tabifyDockWidget(self.hierarchy_dock, self.tools_dock)
+        self.hierarchy_dock.raise_()
+
+    def _make_tools_panel(self):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        for label in ("Sélection", "Déplacement", "Rotation", "Échelle"):
+            button = QPushButton(label)
+            button.setEnabled(label == "Sélection")
+            if label != "Sélection":
+                button.setToolTip("Les gizmos interactifs arrivent en phase 5.")
+            layout.addWidget(button)
+        layout.addStretch(1)
+        note = QLabel("Outils de transformation
+Disponibles en phase 5")
+        note.setWordWrap(True)
+        note.setStyleSheet("color: #9aa6b5;")
+        layout.addWidget(note)
+        return panel
+
+    def _build_toolbar(self):
+        toolbar = QToolBar("Principal", self)
+        toolbar.setMovable(False)
+        self.addToolBar(toolbar)
+        for action in (self.action_new_project, self.action_open_project,
+                       self.action_save, self.action_new_object):
+            toolbar.addAction(action)
+        toolbar.addSeparator()
+        for label in ("2D", "3D"):
+            button = QPushButton(label)
+            button.setCheckable(True)
+            button.setChecked(label == "3D")
+            button.clicked.connect(lambda checked, value=label:
+                                    self._set_view_mode(value, checked))
+            toolbar.addWidget(button)
+        toolbar.addSeparator()
+        self.play_button = QPushButton("▶ Jouer")
+        self.play_button.setToolTip("L'exécution du jeu sera raccordée aux phases moteur suivantes.")
+        self.play_button.clicked.connect(
+            lambda: self.log("Le lancement du jeu sera activé après le raccordement du moteur (phase 3/7).")
+        )
+        toolbar.addWidget(self.play_button)
+
+    def _build_menus(self):
+        file_menu = self.menuBar().addMenu("Fichier")
+        for action in (self.action_new_project, self.action_open_project,
+                       self.action_save, self.action_exit):
+            file_menu.addAction(action)
+        object_menu = self.menuBar().addMenu("Objet")
+        object_menu.addAction(self.action_new_object)
+        view_menu = self.menuBar().addMenu("Fenêtre")
+        for dock in (self.hierarchy_dock, self.tools_dock,
+                     self.inspector_dock, self.project_dock, self.console_dock):
+            view_menu.addAction(dock.toggleViewAction())
+        help_menu = self.menuBar().addMenu("Aide")
+        about = QAction("À propos de Mo2-3D Engine", self)
+        about.triggered.connect(lambda: QMessageBox.about(
+            self, "Mo2-3D Engine",
+            "Éditeur visuel Mo2-3D Engine.\nPhase 2 : interface intégrée."
+        ))
+        help_menu.addAction(about)
+
+    def _apply_theme(self):
+        self.setStyleSheet("""
+            QMainWindow, QWidget { background: #252a33; color: #e6eaf0; }
+            QMenuBar, QMenu, QToolBar { background: #303743; color: #edf1f7; }
+            QMenuBar::item:selected, QMenu::item:selected { background: #465365; }
+            QDockWidget { color: #f0f3f8; font-weight: 600; }
+            QDockWidget::title { background: #343c48; padding: 7px; }
+            QTreeWidget, QTextEdit, QLineEdit {
+                background: #1d222a; border: 1px solid #3a4350;
+                selection-background-color: #42658a;
+            }
+            QPushButton {
+                background: #3a4553; border: 1px solid #526071;
+                border-radius: 4px; padding: 6px 10px;
+            }
+            QPushButton:hover { background: #4a596b; }
+            QPushButton:disabled { color: #77818e; }
+            QStatusBar { background: #303743; }
+        """)
+
+    def _set_view_mode(self, mode: str, checked: bool):
+        if checked:
+            self.viewport.set_mode(mode)
+
+    def log(self, message: str):
+        self.console.append(message)
+
+    def refresh_hierarchy(self):
+        self.hierarchy.clear()
+        root = QTreeWidgetItem(["Scène : " + self.session.active_scene.name])
+        self.hierarchy.addTopLevelItem(root)
+        for obj in self.session.active_scene.objects:
+            item = QTreeWidgetItem([obj.label])
+            item.setData(0, Qt.ItemDataRole.UserRole, obj.id)
+            root.addChild(item)
+        root.setExpanded(True)
+
+    def refresh_project(self):
+        self.project_tree.clear()
+        if self.session.project is None:
+            self.project_tree.addTopLevelItem(QTreeWidgetItem(["Aucun projet ouvert"]))
+            return
+        root = QTreeWidgetItem([self.session.project.name])
+        self.project_tree.addTopLevelItem(root)
+        for folder in ("Scenes", "Assets", "Scripts", "Builds"):
+            root.addChild(QTreeWidgetItem([folder]))
+        root.setExpanded(True)
+
+    def refresh_inspector(self):
+        while self.inspector_form.rowCount():
+            self.inspector_form.removeRow(0)
+        obj = next((item for item in self.session.active_scene.objects
+                    if item.id == self.selected_object_id), None)
+        if obj is None:
+            self.inspector_title.setText("Aucun objet sélectionné")
+            return
+        self.inspector_title.setText(obj.label)
+        label_edit = QLineEdit(obj.label)
+        label_edit.editingFinished.connect(
+            lambda field=label_edit, target=obj: self._rename_object(target, field.text())
+        )
+        self.inspector_form.addRow("Nom dans l'éditeur", label_edit)
+        self.inspector_form.addRow("Identifiant", QLabel(obj.id[:12]))
+        self.inspector_form.addRow("Actif", QLabel("Oui" if obj.active else "Non"))
+        for component in obj.components:
+            properties = ", ".join(component.properties.keys()) or "Aucune propriété"
+            self.inspector_form.addRow(component.type, QLabel(properties))
+
+    def _rename_object(self, obj: GameObject, value: str):
+        if value.strip():
+            obj.label = value.strip()
+            self.refresh_hierarchy()
+            self.refresh_inspector()
+            self.log(f"Objet renommé : {obj.label}")
+
+    def _selection_changed(self):
+        items = self.hierarchy.selectedItems()
+        self.selected_object_id = (
+            items[0].data(0, Qt.ItemDataRole.UserRole) if items else None
+        )
+        self.refresh_inspector()
+
+    def refresh_all(self):
+        self.refresh_hierarchy()
+        self.refresh_project()
+        self.refresh_inspector()
+
+    def add_object(self):
+        index = len(self.session.active_scene.objects) + 1
+        obj = GameObject(label=f"Objet {index}")
+        obj.add_component(Component("Transform", {
+            "position": {"x": 0, "y": 0, "z": 0},
+            "rotation": {"x": 0, "y": 0, "z": 0},
+            "size": {"x": 1, "y": 1, "z": 1},
+        }))
+        self.session.add_object(obj)
+        self.selected_object_id = obj.id
+        self.refresh_all()
+        self.log(f"Objet créé : {obj.label}")
+
+    def new_project(self):
+        directory = QFileDialog.getExistingDirectory(self, "Dossier du nouveau projet")
+        if not directory:
+            return
+        name, ok = self._ask_project_name()
+        if not ok:
+            return
+        try:
+            self.session.create_project(directory, name)
+            self.selected_object_id = None
+            self.refresh_all()
+            self.statusBar().showMessage(f"Projet ouvert : {name}")
+            self.log(f"Nouveau projet créé : {name}")
+        except Exception as error:
+            QMessageBox.critical(self, "Création impossible", str(error))
+
+    def _ask_project_name(self):
+        from PySide6.QtWidgets import QInputDialog
+        return QInputDialog.getText(self, "Nouveau projet", "Nom du projet :",
+                                    QLineEdit.EchoMode.Normal, "MonJeu")
+
+    def open_project(self):
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Ouvrir un projet Mo2-3D", "", "Projet Mo2-3D (*.mo2proj)"
+        )
+        if not filename:
+            return
+        try:
+            self.session.open_project(filename)
+            self.selected_object_id = None
+            self.refresh_all()
+            self.statusBar().showMessage(f"Projet ouvert : {Path(filename).name}")
+            self.log(f"Projet ouvert : {filename}")
+        except Exception as error:
+            QMessageBox.critical(self, "Ouverture impossible", str(error))
+
+    def save_project(self):
+        if self.session.project is None:
+            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d'abord un projet.")
+            return
+        try:
+            self.session.project.save()
+            self.session.save_active_scene()
+            self.log("Projet et scène enregistrés.")
+            self.statusBar().showMessage("Projet enregistré")
+        except Exception as error:
+            QMessageBox.critical(self, "Enregistrement impossible", str(error))
+
+
+def main(argv: list[str] | None = None) -> int:
+    app = QApplication(argv if argv is not None else sys.argv)
+    app.setApplicationName("Mo2-3D Engine")
+    window = Mo2EditorWindow()
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
