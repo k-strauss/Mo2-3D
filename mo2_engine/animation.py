@@ -89,7 +89,7 @@ class AnimationSystem:
             animator.properties["playing"] = None
 
     def update(self, scene: Scene, delta_time: float) -> None:
-        dt = max(0.0, min(float(delta_time), 0.25))
+        dt = max(0.0, float(delta_time))
         objects = {obj.id: obj for obj in scene.objects if obj.active}
         for object_id, playback in list(self._playing.items()):
             obj = objects.get(object_id)
