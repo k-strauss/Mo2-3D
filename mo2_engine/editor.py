@@ -258,7 +258,7 @@ class Mo2EditorWindow(QMainWindow):
                        self.action_save, self.action_exit):
             file_menu.addAction(action)
         object_menu = self.menuBar().addMenu("Objet")
-        object_menu.addAction(self.action_new_object)\n        asset_menu = self.menuBar().addMenu("Ressources")\n        asset_menu.addAction(self.action_import_assets)
+        object_menu.addAction(self.action_new_object)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock,
                      self.inspector_dock, self.project_dock, self.console_dock):
@@ -266,8 +266,8 @@ class Mo2EditorWindow(QMainWindow):
         help_menu = self.menuBar().addMenu("Aide")
         about = QAction("À propos de Mo2-3D Engine", self)
         about.triggered.connect(lambda: QMessageBox.about(
-            self, "Mo2-3D Engine",
-            "Éditeur visuel Mo2-3D Engine.\nPhase 2 : interface intégrée."
+            self, "À propos de Mo2-3D Engine",
+            "Éditeur visuel Mo2-3D Engine.\nPhases 1 à 3 : structure, interface et aperçu de scène."
         ))
         help_menu.addAction(about)
 
