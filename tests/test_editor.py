@@ -1,14 +1,18 @@
 """Tests de l'éditeur visuel Mo2-3D."""
 import os
+import tempfile
 import unittest
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
-    from PySide6.QtWidgets import QApplication
-    from PySide6.QtGui import QPixmap
+    from PySide6.QtWidgets import QApplication, QTreeWidgetItem
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPixmap, QImage
     from mo2_engine.editor import Mo2EditorWindow, SceneViewport
     from mo2_engine.models import Component, GameObject, Scene
+    from mo2_engine.assets import import_asset
     QT_AVAILABLE = True
 except ImportError:
     QT_AVAILABLE = False
@@ -74,6 +78,47 @@ class EditorWindowTests(unittest.TestCase):
         self.assertEqual(data["sprite"]["columns"], 4)
         self.assertEqual(data["model"]["asset_path"], "Assets/Models/cube.obj")
 
+
+
+    def test_imported_assets_create_sprite_and_model_objects(self):
+        with tempfile.TemporaryDirectory() as directory:
+            window = Mo2EditorWindow()
+            window.session.create_project(directory, "ImportTest")
+
+            obj_file = Path(directory) / "triangle.obj"
+            obj_file.write_text(
+                "v 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n",
+                encoding="utf-8",
+            )
+            model_data = import_asset(window.session.project, obj_file)
+            model_item = QTreeWidgetItem(["triangle.obj"])
+            model_item.setData(0, Qt.ItemDataRole.UserRole, model_data["path"])
+            window._project_item_activated(model_item, 0)
+            model_object = window.session.active_scene.objects[-1]
+            self.assertIsNotNone(model_object.get_component("ModelRenderer"))
+            self.assertEqual(
+                model_object.get_component("ModelRenderer").properties["asset_path"],
+                model_data["path"],
+            )
+
+            image_file = Path(directory) / "hero.png"
+            image = QImage(8, 8, QImage.Format.Format_ARGB32)
+            image.fill(0xFF44AA77)
+            self.assertTrue(image.save(str(image_file)))
+            sprite_data = import_asset(
+                window.session.project, image_file,
+                sprite_columns=2, sprite_rows=2, sprite_fps=10,
+            )
+            sprite_item = QTreeWidgetItem(["hero.png"])
+            sprite_item.setData(0, Qt.ItemDataRole.UserRole, sprite_data["path"])
+            window._project_item_activated(sprite_item, 0)
+            sprite_object = window.session.active_scene.objects[-1]
+            sprite = sprite_object.get_component("SpriteRenderer")
+            self.assertIsNotNone(sprite)
+            self.assertEqual(sprite.properties["columns"], 2)
+            self.assertEqual(sprite.properties["rows"], 2)
+            self.assertEqual(sprite.properties["fps"], 10)
+            window.close()
 
 if __name__ == "__main__":
     unittest.main()
