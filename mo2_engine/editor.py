@@ -1,4 +1,4 @@
-"""Éditeur visuel intégré Mo2-3D Engine — phases 2 et 3."""
+"""Éditeur visuel intégré Mo2-3D Engine — phases 2, 3 et 4."""
 from __future__ import annotations
 
 import sys
@@ -30,7 +30,7 @@ class SceneViewport(QWidget):
         self.zoom = 1.0
         self.project_root = None
         self._image_cache = {}
-        self._mesh_cache = {}
+        self._mesh_cache = {}\n        self._sprite_started = {}
         self._animation_timer = QTimer(self)
         self._animation_timer.setInterval(33)
         self._animation_timer.timeout.connect(self.update)
@@ -161,7 +161,7 @@ class SceneViewport(QWidget):
                         fps = max(1, int(d["sprite"].get("fps", 12)))
                         total = columns * rows
                         import time
-                        started = float(d["sprite"].get("started_at", time.monotonic()))
+                        started = self._sprite_started.setdefault(obj.id, time.monotonic())
                         current_frame = int(max(0.0, time.monotonic() - started) * fps)
                         frame = current_frame % total if d["sprite"].get("loop", True) else min(total - 1, current_frame)
                         frame_w, frame_h = image.width() // columns, image.height() // rows
