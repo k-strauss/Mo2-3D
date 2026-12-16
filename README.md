@@ -726,8 +726,12 @@ python -m pip install -r requirements.txt
 python mo2_editor.py
 ```
 
-Elle démarre même sans projet ni programme avec une scène vide. Elle comprend une vue scène à grille provisoire, une hiérarchie, un inspecteur, les panneaux Projet et Console, un panneau Outils, ainsi que les commandes de création/ouverture/enregistrement de projet et de création/renommage d'objets.
+Elle démarre même sans projet ni programme avec une scène vide. Elle comprend une hiérarchie, un inspecteur, les panneaux Projet et Console, un panneau Outils, ainsi que les commandes de création/ouverture/enregistrement de projet et de création/renommage d'objets. Voir [la documentation de la phase 2](docs/PHASE_2_EDITOR.md).
 
-La vue scène n'est pas encore le rendu des objets : celui-ci arrive en phase 3. Les gizmos actifs sont prévus en phase 5. Voir [la documentation de la phase 2](docs/PHASE_2_EDITOR.md).
+## Mo2-3D Engine — phase 3 : rendu de scène 2D/3D
+
+La vue centrale dessine maintenant les objets de la scène active. En mode 2D, elle affiche des formes avec position, taille, couleur et rotation. En mode 3D, elle affiche des volumes perspectifs avec faces ombrées et dimensions sur les axes. Les objets inactifs ou masqués sont ignorés, et la grille avec ses axes reste visible.
+
+Ce rendu est un aperçu logiciel intégré à Qt : ce n'est pas encore un moteur 3D matériel complet. La caméra avancée, le décodage des maillages externes, les textures de modèles, les lumières dynamiques et les ombres réalistes restent à développer. Voir [la documentation de la phase 3](docs/PHASE_3_RENDERING.md).
 
 Le workflow Windows construit maintenant aussi `Mo2-3D-Engine.exe`, en plus du programme interpréteur existant.
