@@ -8,7 +8,7 @@ import random
 import pygame
 
 # ============================================================
-# Mo2-3D - INTERPRETEUR V1.0.3
+# Mo2-3D - INTERPRETEUR V1.0.4
 #
 # DEUX FAMILLES DE FONCTIONS A FIGURE :
 # PLANES (2D) : px, py, x, y obligatoires.
@@ -34,7 +34,7 @@ EXTENSIONS_IMPORT = {".png":"image",".jpg":"image",".jpeg":"image",".bmp":"image
 IMPORTS_RESSOURCES = {}
 DOSSIER_JEU_ACTUEL = os.path.dirname(os.path.abspath(__file__))
 
-EXEMPLE = """# Mo2-3D V1.0.3 - TROIS FAMILLES DE FONCTIONS ET COMMANDES DU JEU
+EXEMPLE = """# Mo2-3D V1.0.4 - TROIS FAMILLES DE FONCTIONS ET COMMANDES DU JEU
 # Syntaxe : fonction : procede=valeur, procede=valeur;
 # px/py/pz = position ; x/y/z = dimensions. Les figures planes n'utilisent ni z ni pz.
 
