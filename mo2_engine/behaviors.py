@@ -73,7 +73,7 @@ class BehaviorSystem:
                     renderer.properties["visible"] = bool(action.get("value", True))
 
     def update(self, scene: Scene, delta_time: float, collisions=()) -> None:
-        dt = max(0.0, min(float(delta_time), 0.25))
+        dt = max(0.0, float(delta_time))
         objects = {obj.id: obj for obj in scene.objects}
         for obj in scene.objects:
             if not obj.active:
