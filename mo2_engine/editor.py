@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QRectF
 from PySide6.QtGui import QAction, QColor, QPainter, QPen, QImage, QPolygonF
 from PySide6.QtWidgets import (
     QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
-    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget,
+    QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget, QDoubleSpinBox,
     QTreeWidgetItem, QTextEdit, QToolBar, QVBoxLayout, QWidget,
 )
 
@@ -34,6 +34,9 @@ class SceneViewport(QWidget):
         self._image_cache = {}
         self._mesh_cache = {}
         self._sprite_started = {}
+        self.active_tool = 'select'
+        self.editor = None
+        self._drag_state = None
         self._animation_timer = QTimer(self)
         self._animation_timer.setInterval(33)
         self._animation_timer.timeout.connect(self.update)
@@ -77,7 +80,7 @@ class SceneViewport(QWidget):
             "d": max(1, num(props.get("z", size.get("z", 60)), 60)),
             "shape": str(props.get("fonction", props.get("famille", "cube"))).lower(),
             "visible": bool(props.get("visible", True)),
-            "rotation": num(props.get("rotationZ", props.get("rotation", 0)), 0),
+            "rotation": num(props.get("rotationZ", props.get("rotation", (transform.properties.get("rotation", {}) if transform else {}).get("z", 0))), 0),
             "color": props.get("couleur", props.get("color", model_props.get("material", {}).get("base_color", "#6b9bd2"))),
             "sprite": sprite_props,
             "model": model_props,
@@ -201,9 +204,90 @@ class SceneViewport(QWidget):
                     painter.setPen(QPen(QColor("#17202a"),1)); painter.setBrush(base.lighter(light))
                     painter.drawPolygon(QPolygonF([points[i] for i in indices]))
                 painter.setPen(QColor("#e8edf4")); painter.drawText(points[0]+QPointF(0,-8),obj.label)
-        painter.setPen(QColor("#e4e9f0")); painter.drawText(18,28,f"VUE SCÈNE · {self.mode}")
+        selected = self.scene.find_object(self.editor.selected_object_id) if self.scene and self.editor and self.editor.selected_object_id else None
+        if selected and selected.active:
+            self._draw_gizmo(painter, selected)
+        painter.setPen(QColor("#e4e9f0")); painter.drawText(18,28,f"VUE SCÈNE · {self.mode} · {self.active_tool.upper()}")
         painter.setPen(QColor("#aab4c2")); painter.drawText(18,self.height()-18,f"{len(self.scene.objects) if self.scene else 0} objet(s) · rendu aperçu")
         painter.end()
+
+    def _object_screen_center(self, obj):
+        from PySide6.QtCore import QPointF
+        d = self._data(obj)
+        return QPointF(self.width()/2 + d["x"]*self.zoom, self.height()/2 + d["y"]*self.zoom)
+
+    def _draw_gizmo(self, painter, obj):
+        from PySide6.QtCore import QPointF
+        center = self._object_screen_center(obj)
+        painter.save()
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor("#f4f6fa"), 1, Qt.PenStyle.DashLine))
+        painter.drawEllipse(center, 12, 12)
+        if self.active_tool == "select":
+            painter.drawRect(center.x()-8, center.y()-8, 16, 16)
+        elif self.active_tool == "move":
+            for end, color in ((QPointF(center.x()+66,center.y()),"#ef5555"),(QPointF(center.x(),center.y()-66),"#55c878"),(QPointF(center.x()+42,center.y()-42),"#5599ee")):
+                painter.setPen(QPen(QColor(color), 3)); painter.drawLine(center,end)
+                painter.setBrush(QColor(color)); painter.drawEllipse(end,5,5)
+        elif self.active_tool == "rotate":
+            painter.setPen(QPen(QColor("#e8b44d"), 3)); painter.drawEllipse(center, 42, 42)
+        elif self.active_tool == "scale":
+            painter.setPen(QPen(QColor("#55c878"), 3)); painter.drawLine(center,QPointF(center.x()+58,center.y()))
+            painter.drawLine(center,QPointF(center.x(),center.y()-58))
+            painter.setBrush(QColor("#55c878")); painter.drawRect(center.x()+52,center.y()-6,12,12)
+            painter.drawRect(center.x()-6,center.y()-64,12,12)
+        painter.restore()
+
+    def _hit_test(self, point):
+        if not self.scene: return None
+        for obj in reversed(self.scene.objects):
+            if not obj.active or not self._data(obj)["visible"]: continue
+            center=self._object_screen_center(obj); d=self._data(obj)
+            if abs(point.x()-center.x()) <= max(10,d["w"]*self.zoom/2) and abs(point.y()-center.y()) <= max(10,d["h"]*self.zoom/2):
+                return obj
+        return None
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton: return super().mousePressEvent(event)
+        point=event.position(); obj=self._hit_test(point)
+        if self.editor: self.editor.select_object(obj.id if obj else None)
+        if obj and self.active_tool != "select":
+            center=self._object_screen_center(obj)
+            import math
+            self._drag_state={"id":obj.id,"start":point,"center":center,"start_angle":math.atan2(point.y()-center.y(),point.x()-center.x()),"tool":self.active_tool}
+        else: self._drag_state=None
+        event.accept()
+
+    def mouseMoveEvent(self, event):
+        if not self._drag_state or not self.scene: return super().mouseMoveEvent(event)
+        obj=self.scene.find_object(self._drag_state["id"])
+        if obj is None: return
+        import math
+        state=self._drag_state; point=event.position()
+        dx,dy=point.x()-state["start"].x(),point.y()-state["start"].y()
+        transform=obj.get_component("Transform")
+        if transform is None:
+            transform=obj.add_component(Component("Transform",{"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}))
+        position=transform.properties.setdefault("position",{"x":0,"y":0,"z":0})
+        rotation=transform.properties.setdefault("rotation",{"x":0,"y":0,"z":0})
+        size=transform.properties.setdefault("size",{"x":80,"y":60,"z":60})
+        if state["tool"] == "move":
+            position["x"]=float(position.get("x",0))+dx/self.zoom
+            position["y"]=float(position.get("y",0))+dy/self.zoom
+        elif state["tool"] == "rotate":
+            angle=math.atan2(point.y()-state["center"].y(),point.x()-state["center"].x())
+            rotation["z"]=float(rotation.get("z",0))+math.degrees(angle-state["start_angle"])
+            state["start_angle"]=angle
+        elif state["tool"] == "scale":
+            size["x"]=max(1.0,float(size.get("x",80))+dx/self.zoom)
+            size["y"]=max(1.0,float(size.get("y",60))+dy/self.zoom)
+        state["start"]=point; self.update(); event.accept()
+
+    def mouseReleaseEvent(self, event):
+        if self._drag_state and self.editor:
+            self.editor.refresh_inspector(); self.editor.log("Transformation appliquée à l'objet sélectionné.")
+        self._drag_state=None
+        super().mouseReleaseEvent(event)
 
 
 class Mo2EditorWindow(QMainWindow):
@@ -244,6 +328,7 @@ class Mo2EditorWindow(QMainWindow):
 
     def _build_center(self):
         self.viewport = SceneViewport(self)
+        self.viewport.editor = self
         self.setCentralWidget(self.viewport)
 
     def _make_dock(self, title: str, widget: QWidget, area) -> QDockWidget:
@@ -302,17 +387,13 @@ class Mo2EditorWindow(QMainWindow):
     def _make_tools_panel(self):
         panel = QWidget()
         layout = QVBoxLayout(panel)
-        for label in ("Sélection", "Déplacement", "Rotation", "Échelle"):
-            button = QPushButton(label)
-            button.setEnabled(label == "Sélection")
-            if label != "Sélection":
-                button.setToolTip("Les gizmos interactifs arrivent en phase 5.")
-            layout.addWidget(button)
+        self.tool_buttons = {}
+        for label, tool, shortcut in (("Sélection","select","Q"),("Déplacement","move","W"),("Rotation","rotate","E"),("Échelle","scale","R")):
+            button=QPushButton(f"{label}  [{shortcut}]"); button.setCheckable(True); button.setChecked(tool=="select")
+            button.clicked.connect(lambda checked,value=tool:self.set_tool(value)); self.tool_buttons[tool]=button; layout.addWidget(button)
         layout.addStretch(1)
-        note = QLabel("Outils de transformation\\nDisponibles en phase 5")
-        note.setWordWrap(True)
-        note.setStyleSheet("color: #9aa6b5;")
-        layout.addWidget(note)
+        note=QLabel("Clique un objet puis manipule son gizmo. Les valeurs sont aussi modifiables dans l'inspecteur.")
+        note.setWordWrap(True); note.setStyleSheet("color: #9aa6b5;"); layout.addWidget(note)
         return panel
 
     def _build_toolbar(self):
@@ -507,6 +588,35 @@ class Mo2EditorWindow(QMainWindow):
         except Exception as error:
             QMessageBox.warning(self, "Ressource impossible à ouvrir", str(error))
 
+    def set_tool(self, tool):
+        if tool not in {"select","move","rotate","scale"}: return
+        self.viewport.active_tool=tool
+        for key,button in self.tool_buttons.items(): button.setChecked(key==tool)
+        self.viewport.update(); self.statusBar().showMessage(f"Outil actif : {tool}")
+
+    def select_object(self, object_id):
+        self.selected_object_id=object_id; self.refresh_hierarchy()
+        if object_id and self.hierarchy.topLevelItemCount():
+            root=self.hierarchy.topLevelItem(0)
+            for i in range(root.childCount()):
+                item=root.child(i)
+                if item.data(0,Qt.ItemDataRole.UserRole)==object_id:
+                    self.hierarchy.setCurrentItem(item); break
+        self.refresh_inspector(); self.viewport.update()
+
+    def keyPressEvent(self,event):
+        shortcuts={Qt.Key.Key_Q:"select",Qt.Key.Key_W:"move",Qt.Key.Key_E:"rotate",Qt.Key.Key_R:"scale"}
+        if event.key() in shortcuts: self.set_tool(shortcuts[event.key()]); event.accept(); return
+        super().keyPressEvent(event)
+
+    def _set_transform_value(self,obj,group,axis,value):
+        transform=obj.get_component("Transform")
+        if transform is None:
+            transform=obj.add_component(Component("Transform",{"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}))
+        defaults={"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}
+        transform.properties.setdefault(group,dict(defaults[group]))[axis]=float(value)
+        self.viewport.update()
+
     def refresh_inspector(self):
         while self.inspector_form.rowCount():
             self.inspector_form.removeRow(0)
@@ -523,6 +633,15 @@ class Mo2EditorWindow(QMainWindow):
         self.inspector_form.addRow("Nom dans l'éditeur", label_edit)
         self.inspector_form.addRow("Identifiant", QLabel(obj.id[:12]))
         self.inspector_form.addRow("Actif", QLabel("Oui" if obj.active else "Non"))
+        transform=obj.get_component("Transform")
+        if transform is None:
+            transform=obj.add_component(Component("Transform",{"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}))
+        for group,title in (("position","Position"),("rotation","Rotation"),("size","Dimensions")):
+            values=transform.properties.setdefault(group,{"x":0,"y":0,"z":0})
+            for axis in ("x","y","z"):
+                field=QDoubleSpinBox(); field.setRange(-1000000,1000000); field.setDecimals(2); field.setSingleStep(1); field.setValue(float(values.get(axis,0)))
+                field.valueChanged.connect(lambda value,target=obj,section=group,coordinate=axis:self._set_transform_value(target,section,coordinate,value))
+                self.inspector_form.addRow(f"{title} · {axis.upper()}",field)
         for component in obj.components:
             properties = ", ".join(component.properties.keys()) or "Aucune propriété"
             self.inspector_form.addRow(component.type, QLabel(properties))
