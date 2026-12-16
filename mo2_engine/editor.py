@@ -228,6 +228,8 @@ class Mo2EditorWindow(QMainWindow):
         self.action_new_object = QAction("Créer un objet", self)
         self.action_new_object.setShortcut("Ctrl+Shift+N")
         self.action_new_object.triggered.connect(self.add_object)
+        self.action_import_assets = QAction("Importer des ressources…", self)
+        self.action_import_assets.triggered.connect(self.import_assets)
         self.action_exit = QAction("Quitter", self)
         self.action_exit.triggered.connect(self.close)
 
@@ -269,6 +271,7 @@ class Mo2EditorWindow(QMainWindow):
 
         self.project_tree = QTreeWidget()
         self.project_tree.setHeaderLabels(["Projet"])
+        self.project_tree.itemDoubleClicked.connect(self._project_item_activated)
         self.project_dock = self._make_dock(
             "Projet", self.project_tree, Qt.DockWidgetArea.BottomDockWidgetArea
         )
@@ -308,7 +311,7 @@ class Mo2EditorWindow(QMainWindow):
         toolbar.setMovable(False)
         self.addToolBar(toolbar)
         for action in (self.action_new_project, self.action_open_project,
-                       self.action_save, self.action_new_object):
+                       self.action_save, self.action_new_object, self.action_import_assets):
             toolbar.addAction(action)
         toolbar.addSeparator()
         for label in ("2D", "3D"):
@@ -333,6 +336,8 @@ class Mo2EditorWindow(QMainWindow):
             file_menu.addAction(action)
         object_menu = self.menuBar().addMenu("Objet")
         object_menu.addAction(self.action_new_object)
+        asset_menu = self.menuBar().addMenu("Ressources")
+        asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock,
                      self.inspector_dock, self.project_dock, self.console_dock):
@@ -387,11 +392,107 @@ class Mo2EditorWindow(QMainWindow):
         if self.session.project is None:
             self.project_tree.addTopLevelItem(QTreeWidgetItem(["Aucun projet ouvert"]))
             return
-        root = QTreeWidgetItem([self.session.project.name])
+        project = self.session.project
+        root = QTreeWidgetItem([project.name])
         self.project_tree.addTopLevelItem(root)
         for folder in ("Scenes", "Assets", "Scripts", "Builds"):
-            root.addChild(QTreeWidgetItem([folder]))
+            folder_item = QTreeWidgetItem([folder])
+            root.addChild(folder_item)
+            if folder == "Assets":
+                assets_root = project.resolve_asset("Assets")
+                for category in ("Images", "Models", "Audio", "Textures"):
+                    category_path = assets_root / category
+                    category_item = QTreeWidgetItem([category])
+                    folder_item.addChild(category_item)
+                    if category_path.exists():
+                        for asset_file in sorted(category_path.iterdir()):
+                            if not asset_file.is_file() or asset_file.name.endswith(".mo2asset"):
+                                continue
+                            relative = asset_file.relative_to(project.root).as_posix()
+                            asset_item = QTreeWidgetItem([asset_file.name])
+                            asset_item.setToolTip(0, relative + " — double-clique pour créer un objet")
+                            asset_item.setData(0, Qt.ItemDataRole.UserRole, relative)
+                            category_item.addChild(asset_item)
+                        category_item.setExpanded(True)
+            folder_item.setExpanded(folder == "Assets")
         root.setExpanded(True)
+
+    def import_assets(self):
+        if self.session.project is None:
+            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d'abord un projet.")
+            return
+        filenames, _ = QFileDialog.getOpenFileNames(
+            self, "Importer des ressources", "",
+            "Ressources (*.png *.jpg *.jpeg *.bmp *.gif *.obj *.glb *.gltf *.fbx *.wav *.ogg *.mp3)"
+        )
+        if not filenames:
+            return
+        columns = rows = 1
+        fps = 12
+        if any(Path(name).suffix.lower() in IMAGE_EXTENSIONS for name in filenames):
+            columns, ok = QInputDialog.getInt(self, "Spritesheet", "Colonnes :", 1, 1, 256)
+            if not ok:
+                return
+            rows, ok = QInputDialog.getInt(self, "Spritesheet", "Lignes :", 1, 1, 256)
+            if not ok:
+                return
+            fps, ok = QInputDialog.getInt(self, "Animation", "Images par seconde :", 12, 1, 240)
+            if not ok:
+                return
+        imported, errors = [], []
+        for filename in filenames:
+            try:
+                if Path(filename).suffix.lower() in IMAGE_EXTENSIONS and QImage(filename).isNull():
+                    raise ValueError("Image illisible ou format invalide.")
+                metadata = import_asset(
+                    self.session.project, filename,
+                    sprite_columns=columns, sprite_rows=rows, sprite_fps=fps
+                )
+                imported.append(metadata["path"])
+            except Exception as error:
+                errors.append(f"{Path(filename).name} : {error}")
+        self.refresh_project()
+        for relative in imported:
+            self.log(f"Ressource importée : {relative}")
+        if errors:
+            QMessageBox.warning(self, "Import partiel", "\n".join(errors))
+        if imported:
+            self.statusBar().showMessage(f"{len(imported)} ressource(s) importée(s)")
+
+    def _project_item_activated(self, item, column):
+        relative = item.data(0, Qt.ItemDataRole.UserRole)
+        if not relative or self.session.project is None:
+            return
+        try:
+            asset_path = self.session.project.resolve_asset(relative)
+            manifest_path = asset_path.with_suffix(asset_path.suffix + ".mo2asset")
+            metadata = __import__("json").loads(manifest_path.read_text(encoding="utf-8"))
+            kind = metadata["kind"]
+            obj = GameObject(label=metadata.get("name", asset_path.stem))
+            obj.add_component(Component("Transform", {
+                "position": {"x": 0, "y": 0, "z": 0},
+                "rotation": {"x": 0, "y": 0, "z": 0},
+                "size": {"x": 80, "y": 80, "z": 60},
+            }))
+            if kind == "image":
+                sheet = metadata.get("spritesheet", {})
+                obj.add_component(Component("SpriteRenderer", {
+                    "asset_path": relative,
+                    "columns": sheet.get("columns", 1),
+                    "rows": sheet.get("rows", 1),
+                    "fps": sheet.get("fps", 12),
+                    "loop": True,
+                }))
+            elif kind == "model3d":
+                obj.add_component(Component("ModelRenderer", {"asset_path": relative}))
+            elif kind == "audio":
+                obj.add_component(Component("AudioSource", {"asset_path": relative, "autoplay": False}))
+            self.session.add_object(obj)
+            self.selected_object_id = obj.id
+            self.refresh_all()
+            self.log(f"Objet créé depuis la ressource : {relative}")
+        except Exception as error:
+            QMessageBox.warning(self, "Ressource impossible à ouvrir", str(error))
 
     def refresh_inspector(self):
         while self.inspector_form.rowCount():
@@ -428,6 +529,7 @@ class Mo2EditorWindow(QMainWindow):
         self.refresh_inspector()
 
     def refresh_all(self):
+        self.viewport.set_project_root(self.session.project.root if self.session.project else None)
         self.viewport.set_scene(self.session.active_scene)
         self.refresh_hierarchy()
         self.refresh_project()
