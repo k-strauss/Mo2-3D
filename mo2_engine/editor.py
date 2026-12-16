@@ -4,10 +4,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QPainter, QPen
+from PySide6.QtCore import Qt, QTimer, QRectF
+from PySide6.QtGui import QAction, QColor, QPainter, QPen, QImage, QPolygonF
 from PySide6.QtWidgets import (
-    QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout,
+    QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget,
     QTreeWidgetItem, QTextEdit, QToolBar, QVBoxLayout, QWidget,
 )
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from .engine import EngineSession
 from .models import Component, GameObject
 from .project import Project
+from .assets import IMAGE_EXTENSIONS, import_asset, load_obj_mesh
 
 
 class SceneViewport(QWidget):
@@ -27,9 +28,18 @@ class SceneViewport(QWidget):
         self.mode = "3D"
         self.scene = None
         self.zoom = 1.0
+        self.project_root = None
+        self._image_cache = {}
+        self._mesh_cache = {}
 
     def set_scene(self, scene):
         self.scene = scene
+        self.update()
+
+    def set_project_root(self, root):
+        self.project_root = Path(root) if root else None
+        self._image_cache.clear()
+        self._mesh_cache.clear()
         self.update()
 
     def set_mode(self, mode: str):
@@ -40,6 +50,10 @@ class SceneViewport(QWidget):
     def _data(obj):
         transform = obj.get_component("Transform")
         source = obj.get_component("Mo2DSource")
+        sprite = obj.get_component("SpriteRenderer")
+        model = obj.get_component("ModelRenderer")
+        sprite_props = sprite.properties if sprite else {}
+        model_props = model.properties if model else {}
         props = source.properties.get("properties", {}) if source else {}
         props = props if isinstance(props, dict) else {}
         pos = transform.properties.get("position", {}) if transform else {}
@@ -58,6 +72,8 @@ class SceneViewport(QWidget):
             "visible": bool(props.get("visible", True)),
             "rotation": num(props.get("rotationZ", props.get("rotation", 0)), 0),
             "color": props.get("couleur", props.get("color", "#6b9bd2")),
+            "sprite": sprite_props,
+            "model": model_props,
         }
 
     @staticmethod
@@ -67,6 +83,42 @@ class SceneViewport(QWidget):
             except (TypeError, ValueError): pass
         color = QColor(str(value))
         return color if color.isValid() else QColor("#6b9bd2")
+
+    def _draw_obj_mesh(self, painter, obj, data):
+        from PySide6.QtCore import QPointF
+        path = self.project_root / data["model"]["asset_path"]
+        key = str(path)
+        mesh = self._mesh_cache.get(key)
+        if mesh is None:
+            try:
+                mesh = load_obj_mesh(path)
+            except (OSError, ValueError):
+                return
+            self._mesh_cache[key] = mesh
+        vertices = mesh["vertices"]
+        mins = [min(v[i] for v in vertices) for i in range(3)]
+        maxs = [max(v[i] for v in vertices) for i in range(3)]
+        center = [(mins[i] + maxs[i]) / 2 for i in range(3)]
+        extent = max(maxs[i] - mins[i] for i in range(3)) or 1.0
+        scale = 100.0 * self.zoom / extent
+        import math
+        angle = math.radians(data["rotation"])
+        cx, cy = self.width() / 2, self.height() / 2
+        projected = []
+        for vertex in vertices:
+            x, y, z = [(vertex[i] - center[i]) * scale for i in range(3)]
+            xr = x * math.cos(angle) - y * math.sin(angle)
+            yr = x * math.sin(angle) + y * math.cos(angle)
+            factor = 500 / max(120, 500 + data["z"] + z)
+            projected.append(QPointF(cx + (data["x"] + xr + z * .35) * factor,
+                                     cy + (data["y"] + yr - z * .22) * factor))
+        base = self._color(data["color"])
+        for face in mesh["faces"]:
+            painter.setPen(QPen(QColor("#17202a"), 1))
+            painter.setBrush(base)
+            painter.drawPolygon(QPolygonF([projected[index] for index in face]))
+        painter.setPen(QColor("#e8edf4"))
+        painter.drawText(int(cx + data["x"]), int(cy + data["y"] - 65), obj.label)
 
     def paintEvent(self, event):
         from PySide6.QtCore import QPointF, QRectF
@@ -92,7 +144,29 @@ class SceneViewport(QWidget):
                 painter.save(); painter.translate(x+w/2, y+h/2); painter.rotate(d["rotation"])
                 color = self._color(d["color"]); painter.setPen(QPen(color.lighter(145), 2)); painter.setBrush(color)
                 rect = QRectF(-w/2, -h/2, w, h)
-                if "circle" in d["shape"] or "oval" in d["shape"]: painter.drawEllipse(rect)
+                if d["sprite"].get("asset_path") and self.project_root:
+                    asset_file = self.project_root / d["sprite"]["asset_path"]
+                    key = str(asset_file)
+                    image = self._image_cache.get(key)
+                    if image is None:
+                        image = QImage(key)
+                        self._image_cache[key] = image
+                    if not image.isNull():
+                        columns = max(1, int(d["sprite"].get("columns", 1)))
+                        rows = max(1, int(d["sprite"].get("rows", 1)))
+                        fps = max(1, int(d["sprite"].get("fps", 12)))
+                        total = columns * rows
+                        import time
+                        frame = int(time.monotonic() * fps) % total
+                        frame_w, frame_h = image.width() // columns, image.height() // rows
+                        if frame_w > 0 and frame_h > 0:
+                            source_rect = QRectF((frame % columns) * frame_w, (frame // columns) * frame_h, frame_w, frame_h)
+                            painter.drawImage(rect, image, source_rect)
+                        else:
+                            painter.drawRoundedRect(rect, 3, 3)
+                    else:
+                        painter.drawRoundedRect(rect, 3, 3)
+                elif "circle" in d["shape"] or "oval" in d["shape"]: painter.drawEllipse(rect)
                 elif "triangle" in d["shape"]:
                     painter.drawPolygon(QPolygonF([QPointF(0,-h/2), QPointF(w/2,h/2), QPointF(-w/2,h/2)]))
                 else: painter.drawRoundedRect(rect, 3, 3)
@@ -101,6 +175,10 @@ class SceneViewport(QWidget):
             for obj in sorted(objects, key=lambda o: self._data(o)["z"], reverse=True):
                 d = self._data(obj)
                 if not d["visible"]: continue
+                model_path = d["model"].get("asset_path")
+                if model_path and str(model_path).lower().endswith(".obj") and self.project_root:
+                    self._draw_obj_mesh(painter, obj, d)
+                    continue
                 w,h,z = d["w"]*self.zoom/2, d["h"]*self.zoom/2, d["d"]*self.zoom/2
                 vertices=[(-w,-h,-z),(w,-h,-z),(w,h,-z),(-w,h,-z),(-w,-h,z),(w,-h,z),(w,h,z),(-w,h,z)]
                 angle=math.radians(d["rotation"])
