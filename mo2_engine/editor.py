@@ -19,6 +19,8 @@ from .models import Component, GameObject
 from .project import Project
 from .assets import IMAGE_EXTENSIONS, import_asset, load_obj_mesh
 from .physics import ensure_physics_components
+from .animation import ensure_animator
+from .behaviors import ensure_behavior
 
 
 class SceneViewport(QWidget):
@@ -170,7 +172,8 @@ class SceneViewport(QWidget):
                         import time
                         started = self._sprite_started.setdefault(obj.id, time.monotonic())
                         current_frame = int(max(0.0, time.monotonic() - started) * fps)
-                        frame = current_frame % total if d["sprite"].get("loop", True) else min(total - 1, current_frame)
+                        frame = int(d["sprite"].get("frame", current_frame))
+                        frame = frame % total if d["sprite"].get("loop", True) else min(total - 1, frame)
                         frame_w, frame_h = image.width() // columns, image.height() // rows
                         if frame_w > 0 and frame_h > 0:
                             source_rect = QRectF((frame % columns) * frame_w, (frame // columns) * frame_h, frame_w, frame_h)
@@ -304,6 +307,9 @@ class Mo2EditorWindow(QMainWindow):
         self.physics_timer = QTimer(self)
         self.physics_timer.setInterval(16)
         self.physics_timer.timeout.connect(self._physics_tick)
+        self.runtime_timer = QTimer(self)
+        self.runtime_timer.setInterval(16)
+        self.runtime_timer.timeout.connect(self._runtime_tick)
         self._build_actions()
         self._build_center()
         self._build_docks()
@@ -388,6 +394,14 @@ class Mo2EditorWindow(QMainWindow):
         self.physics_dock = self._make_dock(
             "Physique", self._make_physics_panel(), Qt.DockWidgetArea.RightDockWidgetArea
         )
+        self.animation_dock = self._make_dock(
+            "Animations", self._make_animation_panel(), Qt.DockWidgetArea.BottomDockWidgetArea
+        )
+        self.behavior_dock = self._make_dock(
+            "Comportements", self._make_behavior_panel(), Qt.DockWidgetArea.LeftDockWidgetArea
+        )
+        self.tabifyDockWidget(self.project_dock, self.animation_dock)
+        self.tabifyDockWidget(self.hierarchy_dock, self.behavior_dock)
         self.tabifyDockWidget(self.hierarchy_dock, self.tools_dock)
         self.hierarchy_dock.raise_()
 
@@ -455,6 +469,124 @@ class Mo2EditorWindow(QMainWindow):
         else:
             self.physics_status.setText("Simulation active · aucun contact")
 
+    def _selected_object(self):
+        return next((obj for obj in self.session.active_scene.objects
+                     if obj.id == self.selected_object_id), None)
+
+    def _make_animation_panel(self):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        self.animation_info = QLabel("Sélectionne un objet pour créer une animation.")
+        self.animation_info.setWordWrap(True)
+        layout.addWidget(self.animation_info)
+        create = QPushButton("＋ Créer une animation de déplacement")
+        create.clicked.connect(self.create_sample_animation)
+        layout.addWidget(create)
+        play = QPushButton("▶ Lire l'animation sélectionnée")
+        play.clicked.connect(self.play_selected_animation)
+        layout.addWidget(play)
+        stop = QPushButton("■ Arrêter l'animation")
+        stop.clicked.connect(self.stop_selected_animation)
+        layout.addWidget(stop)
+        layout.addStretch(1)
+        return panel
+
+    def create_sample_animation(self):
+        obj = self._selected_object()
+        if obj is None:
+            self.log("Sélectionne un objet avant de créer une animation.")
+            return
+        transform = obj.get_component("Transform")
+        if transform is None:
+            transform = obj.add_component(Component("Transform", {
+                "position": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "rotation": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "size": {"x": 1.0, "y": 1.0, "z": 1.0},
+            }))
+        x = float(transform.properties.setdefault("position", {}).get("x", 0.0))
+        animator = ensure_animator(obj)
+        animator.properties.setdefault("clips", {})["Déplacement"] = {
+            "duration": 1.0, "loop": True,
+            "tracks": [{"path": "position.x", "keys": [
+                {"time": 0.0, "value": x}, {"time": 1.0, "value": x + 100.0}
+            ]}]
+        }
+        self.animation_info.setText("Animation « Déplacement » : position X sur 1 seconde.")
+        self.log(f"Animation créée pour {obj.label}.")
+
+    def play_selected_animation(self):
+        obj = self._selected_object()
+        if obj is None:
+            self.log("Sélectionne un objet avant de lire une animation.")
+            return
+        animator = ensure_animator(obj)
+        clips = animator.properties.setdefault("clips", {})
+        if not clips:
+            self.create_sample_animation()
+            clips = animator.properties.setdefault("clips", {})
+        name = next(iter(clips))
+        try:
+            self.session.animations.play(obj, name)
+            self.animation_info.setText(f"Animation en lecture : {name}")
+            self.log(f"Lecture de l'animation {name} sur {obj.label}.")
+        except (KeyError, ValueError) as error:
+            self.log(f"Animation impossible : {error}")
+
+    def stop_selected_animation(self):
+        obj = self._selected_object()
+        if obj is not None:
+            self.session.animations.stop(obj)
+            self.animation_info.setText("Animation arrêtée.")
+            self.log(f"Animation arrêtée : {obj.label}.")
+
+    def _make_behavior_panel(self):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        note = QLabel("Ajoute des actions simples à l'objet sélectionné.")
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        move = QPushButton("＋ Déplacement automatique")
+        move.clicked.connect(lambda: self.add_behavior_action({
+            "type": "move", "velocity": {"x": 40.0, "y": 0.0, "z": 0.0}
+        }))
+        layout.addWidget(move)
+        rotate = QPushButton("＋ Rotation automatique")
+        rotate.clicked.connect(lambda: self.add_behavior_action({
+            "type": "rotate", "speed": 90.0
+        }))
+        layout.addWidget(rotate)
+        self.behavior_info = QLabel("Aucun comportement ajouté.")
+        self.behavior_info.setWordWrap(True)
+        layout.addWidget(self.behavior_info)
+        layout.addStretch(1)
+        return panel
+
+    def add_behavior_action(self, action):
+        obj = self._selected_object()
+        if obj is None:
+            self.log("Sélectionne un objet avant d'ajouter un comportement.")
+            return
+        behavior = ensure_behavior(obj)
+        actions = behavior.properties.setdefault("on_update", [])
+        actions.append(action)
+        self.behavior_info.setText(f"{len(actions)} action(s) active(s) sur {obj.label}.")
+        self.log(f"Comportement ajouté à {obj.label} : {action['type']}.")
+
+    def _toggle_runtime(self, enabled):
+        if enabled:
+            self.runtime_timer.start()
+            self.play_button.setText("■ Arrêter")
+            self.log("Aperçu des animations et comportements démarré.")
+        else:
+            self.runtime_timer.stop()
+            self.play_button.setText("▶ Jouer")
+            self.log("Aperçu arrêté.")
+
+    def _runtime_tick(self):
+        self.session.animations.update(self.session.active_scene, 1.0 / 60.0)
+        self.session.behaviors.update(self.session.active_scene, 1.0 / 60.0)
+        self.viewport.set_scene(self.session.active_scene)
+
     def _build_toolbar(self):
         toolbar = QToolBar("Principal", self)
         toolbar.setMovable(False)
@@ -472,10 +604,9 @@ class Mo2EditorWindow(QMainWindow):
             toolbar.addWidget(button)
         toolbar.addSeparator()
         self.play_button = QPushButton("▶ Jouer")
-        self.play_button.setToolTip("L'exécution du jeu sera raccordée aux phases moteur suivantes.")
-        self.play_button.clicked.connect(
-            lambda: self.log("Le lancement du jeu complet sera raccordé pendant la phase runtime.")
-        )
+        self.play_button.setCheckable(True)
+        self.play_button.setToolTip("Démarrer ou arrêter l'aperçu des animations et comportements.")
+        self.play_button.toggled.connect(self._toggle_runtime)
         toolbar.addWidget(self.play_button)
 
     def _build_menus(self):
@@ -489,7 +620,8 @@ class Mo2EditorWindow(QMainWindow):
         asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock, self.physics_dock,
-                     self.inspector_dock, self.project_dock, self.console_dock):
+                     self.animation_dock, self.behavior_dock, self.inspector_dock,
+                     self.project_dock, self.console_dock):
             view_menu.addAction(dock.toggleViewAction())
         help_menu = self.menuBar().addMenu("Aide")
         about = QAction("À propos de Mo2-3D Engine", self)
