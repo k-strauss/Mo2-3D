@@ -392,6 +392,10 @@ jobs:
           print("Tests Mo2-3D V1.0.4 : OK")
           PY
 
+      - name: Tester les fondations de Mo2-3D Engine
+        run: |
+          python -m unittest discover -s tests -v
+
       - name: Compiler Mo2-3D.exe
         run: |
           pyinstaller --noconfirm --clean --onefile --collect-all pygame --name Mo2-3D interpreteur.py
