@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QRectF
 from PySide6.QtGui import QAction, QColor, QPainter, QPen, QImage, QPolygonF
 from PySide6.QtWidgets import (
-    QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
+    QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QCheckBox,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget, QDoubleSpinBox,
     QTreeWidgetItem, QTextEdit, QToolBar, QVBoxLayout, QWidget,
 )
@@ -18,6 +18,7 @@ from .engine import EngineSession
 from .models import Component, GameObject
 from .project import Project
 from .assets import IMAGE_EXTENSIONS, import_asset, load_obj_mesh
+from .physics import ensure_physics_components
 
 
 class SceneViewport(QWidget):
@@ -300,6 +301,9 @@ class Mo2EditorWindow(QMainWindow):
         self.setWindowTitle("Mo2-3D Engine")
         self.resize(1440, 900)
         self.setMinimumSize(980, 640)
+        self.physics_timer = QTimer(self)
+        self.physics_timer.setInterval(16)
+        self.physics_timer.timeout.connect(self._physics_tick)
         self._build_actions()
         self._build_center()
         self._build_docks()
@@ -381,6 +385,9 @@ class Mo2EditorWindow(QMainWindow):
         self.tools_dock = self._make_dock(
             "Outils", self._make_tools_panel(), Qt.DockWidgetArea.LeftDockWidgetArea
         )
+        self.physics_dock = self._make_dock(
+            "Physique", self._make_physics_panel(), Qt.DockWidgetArea.RightDockWidgetArea
+        )
         self.tabifyDockWidget(self.hierarchy_dock, self.tools_dock)
         self.hierarchy_dock.raise_()
 
@@ -395,6 +402,58 @@ class Mo2EditorWindow(QMainWindow):
         note=QLabel("Clique un objet puis manipule son gizmo. Les valeurs sont aussi modifiables dans l'inspecteur.")
         note.setWordWrap(True); note.setStyleSheet("color: #9aa6b5;"); layout.addWidget(note)
         return panel
+
+
+    def _make_physics_panel(self):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        self.physics_toggle = QPushButton("▶ Démarrer la simulation")
+        self.physics_toggle.setCheckable(True)
+        self.physics_toggle.toggled.connect(self._toggle_physics)
+        layout.addWidget(self.physics_toggle)
+        gravity_form = QFormLayout()
+        self.gravity_fields = {}
+        for axis, value in (("x", 0.0), ("y", 9.81), ("z", 0.0)):
+            field = QDoubleSpinBox()
+            field.setRange(-10000, 10000)
+            field.setDecimals(2)
+            field.setValue(value)
+            field.valueChanged.connect(self._update_gravity)
+            self.gravity_fields[axis] = field
+            gravity_form.addRow(f"Gravité {axis.upper()}", field)
+        layout.addLayout(gravity_form)
+        self.physics_status = QLabel("Simulation arrêtée")
+        self.physics_status.setWordWrap(True)
+        self.physics_status.setStyleSheet("color: #9aa6b5;")
+        layout.addWidget(self.physics_status)
+        layout.addStretch(1)
+        return panel
+
+    def _update_gravity(self, _value=None):
+        self.session.physics.gravity = tuple(
+            self.gravity_fields[axis].value() for axis in ("x", "y", "z")
+        )
+
+    def _toggle_physics(self, enabled):
+        if enabled:
+            self._update_gravity()
+            self.physics_timer.start()
+            self.physics_toggle.setText("■ Arrêter la simulation")
+            self.physics_status.setText("Simulation active · gravité et collisions en temps réel")
+            self.log("Simulation physique démarrée.")
+        else:
+            self.physics_timer.stop()
+            self.physics_toggle.setText("▶ Démarrer la simulation")
+            self.physics_status.setText("Simulation arrêtée")
+            self.log("Simulation physique arrêtée.")
+
+    def _physics_tick(self):
+        events = self.session.step_physics(1.0 / 60.0)
+        self.viewport.set_scene(self.session.active_scene)
+        if events:
+            self.physics_status.setText(f"Simulation active · {len(events)} contact(s) détecté(s)")
+        else:
+            self.physics_status.setText("Simulation active · aucun contact")
 
     def _build_toolbar(self):
         toolbar = QToolBar("Principal", self)
@@ -429,7 +488,7 @@ class Mo2EditorWindow(QMainWindow):
         asset_menu = self.menuBar().addMenu("Ressources")
         asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
-        for dock in (self.hierarchy_dock, self.tools_dock,
+        for dock in (self.hierarchy_dock, self.tools_dock, self.physics_dock,
                      self.inspector_dock, self.project_dock, self.console_dock):
             view_menu.addAction(dock.toggleViewAction())
         help_menu = self.menuBar().addMenu("Aide")
@@ -581,6 +640,7 @@ class Mo2EditorWindow(QMainWindow):
                 }))
             elif kind == "audio":
                 obj.add_component(Component("AudioSource", {"asset_path": relative, "autoplay": False}))
+            ensure_physics_components(obj)
             self.session.add_object(obj)
             self.selected_object_id = obj.id
             self.refresh_all()
@@ -642,6 +702,30 @@ class Mo2EditorWindow(QMainWindow):
                 field=QDoubleSpinBox(); field.setRange(-1000000,1000000); field.setDecimals(2); field.setSingleStep(1); field.setValue(float(values.get(axis,0)))
                 field.valueChanged.connect(lambda value,target=obj,section=group,coordinate=axis:self._set_transform_value(target,section,coordinate,value))
                 self.inspector_form.addRow(f"{title} · {axis.upper()}",field)
+
+        body, collider = ensure_physics_components(obj)
+        body_props = body.properties
+        for key, label, default in (
+            ("mass", "Masse", 1.0), ("friction", "Frottement", 0.15),
+            ("restitution", "Rebond", 0.0), ("drag", "Résistance", 0.0),
+        ):
+            field = QDoubleSpinBox()
+            field.setRange(0.0, 100000.0)
+            field.setDecimals(3)
+            field.setValue(float(body_props.get(key, default)))
+            field.valueChanged.connect(lambda value, props=body_props, name=key: props.__setitem__(name, value))
+            self.inspector_form.addRow(f"Physique · {label}", field)
+        for key, label in (("use_gravity", "Gravité active"), ("is_static", "Objet statique")):
+            check = QCheckBox()
+            check.setChecked(bool(body_props.get(key, key == "use_gravity")))
+            check.toggled.connect(lambda value, props=body_props, name=key: props.__setitem__(name, value))
+            self.inspector_form.addRow(label, check)
+        for key, label in (("enabled", "Collision active"), ("is_trigger", "Déclencheur (sans blocage)")):
+            check = QCheckBox()
+            check.setChecked(bool(collider.properties.get(key, key == "enabled")))
+            check.toggled.connect(lambda value, props=collider.properties, name=key: props.__setitem__(name, value))
+            self.inspector_form.addRow(label, check)
+
         for component in obj.components:
             properties = ", ".join(component.properties.keys()) or "Aucune propriété"
             self.inspector_form.addRow(component.type, QLabel(properties))
@@ -675,6 +759,7 @@ class Mo2EditorWindow(QMainWindow):
             "rotation": {"x": 0, "y": 0, "z": 0},
             "size": {"x": 1, "y": 1, "z": 1},
         }))
+        ensure_physics_components(obj)
         self.session.add_object(obj)
         self.viewport.set_scene(self.session.active_scene)
         self.selected_object_id = obj.id
