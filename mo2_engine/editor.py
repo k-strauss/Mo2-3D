@@ -161,8 +161,7 @@ class Mo2EditorWindow(QMainWindow):
                 button.setToolTip("Les gizmos interactifs arrivent en phase 5.")
             layout.addWidget(button)
         layout.addStretch(1)
-        note = QLabel("Outils de transformation
-Disponibles en phase 5")
+        note = QLabel("Outils de transformation\\nDisponibles en phase 5")
         note.setWordWrap(True)
         note.setStyleSheet("color: #9aa6b5;")
         layout.addWidget(note)
