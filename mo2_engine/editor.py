@@ -1,4 +1,4 @@
-"""Éditeur visuel intégré Mo2-3D Engine — phases 2, 3 et 4."""
+"""Éditeur visuel intégré Mo2-3D Engine — phases 2 à 7."""
 from __future__ import annotations
 
 import json
