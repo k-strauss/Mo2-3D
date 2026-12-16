@@ -39,6 +39,3 @@ class EditorWindowTests(unittest.TestCase):
         self.assertEqual(window.inspector_title.text(), "Objet 1")
         window.close()
 
-
-if(!filesExist){
-}
