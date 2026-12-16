@@ -472,7 +472,8 @@ PROCEDES_CONNUS = {
     "value","max","target","vx","vy","vz","speed","with","keys","power","key","gravity",
     "action","follow","direction","bounce","friction","mass","zoom","time","file",
     "volume","loop","score","life","sound","seconds","condition","times","count",
-    "from","to","step","start","end","variable","spread","attach","endColor","endSize","endOpacity"
+    "from","to","step","start","end","variable","spread","attach","endColor","endSize","endOpacity",
+    "animation","frame","scale","collision","collisionType","solid"
 }
 
 
@@ -1048,16 +1049,53 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
         if texte.startswith("show"):
             _show_mo2d(texte, memoire)
             return
-        import_match = re.fullmatch(r"import\s+([^\s;]+)\s*;", texte)
+        import_match = re.fullmatch(r"import\s+([^\s<>;]+)(?:\s*<\s*(.*?)\s*>)?\s*;", texte)
         if import_match:
-            fichier_import = import_match.group(1)
+            fichier_import, texte_procedes = import_match.groups()
             extension = os.path.splitext(fichier_import)[1].lower()
             if extension not in EXTENSIONS_IMPORT:
                 raise ErreurMo2D(ligne, "format de fichier non pris en charge : " + extension, "utilise PNG/JPG, WAV/OGG/MP3, JSON, OBJ/GLB/GLTF ou FBX")
+            procedes_import = {}
+            if texte_procedes is not None:
+                for morceau in separer_procedes(texte_procedes):
+                    if not morceau or "=" not in morceau:
+                        raise ErreurMo2D(ligne, "procédé d'import invalide : " + morceau, "écris procédé=valeur entre < et >")
+                    nom, valeur = morceau.split("=", 1)
+                    nom = nom.strip()
+                    if nom in procedes_import:
+                        raise ErreurMo2D(ligne, "procédé répété : " + nom)
+                    if nom not in PROCEDES_CONNUS or nom == "name":
+                        raise ErreurMo2D(ligne, "procédé d'import inconnu ou interdit : " + nom, "name n'est pas un procédé d'import de personnage")
+                    procedes_import[nom] = valeur_procede(valeur)
+            genre = EXTENSIONS_IMPORT[extension]
+            est_personnage = genre in ("image", "model3d")
+            est_3d = genre == "model3d"
+            obligatoires = ("px","py","pz","x","y","z") if est_3d else ("px","py","x","y")
+            facultatifs = {"opacity","rotation","rotationX","rotationY","rotationZ","visible","layer","shadow",
+                           "speed","vx","vy","vz","gravity","mass","friction","bounce",
+                           "animation","frame","fps","loop","scale","collision","collisionType","solid"}
+            if est_personnage:
+                for nom in obligatoires:
+                    if nom not in procedes_import:
+                        raise ErreurMo2D(ligne, "procédé obligatoire manquant : " + nom,
+                                         "personnage 3D : px, py, pz, x, y, z ; personnage 2D : px, py, x, y")
+                for nom in procedes_import:
+                    if nom not in set(obligatoires) | facultatifs:
+                        raise ErreurMo2D(ligne, "le procédé " + nom + " n'est pas autorisé pour un personnage importé")
+                if any(isinstance(procedes_import[n], bool) or not isinstance(procedes_import[n], (int,float)) for n in obligatoires):
+                    raise ErreurMo2D(ligne, "les positions et dimensions du personnage doivent être numériques")
+                if any(float(procedes_import[n]) <= 0 for n in (("x","y","z") if est_3d else ("x","y"))):
+                    raise ErreurMo2D(ligne, "les dimensions du personnage doivent être supérieures à zéro")
+                if float(procedes_import.get("scale",1)) <= 0:
+                    raise ErreurMo2D(ligne, "scale doit être supérieur à zéro")
+                for nom in ("visible","shadow","loop","collision","solid"):
+                    if nom in procedes_import and not isinstance(procedes_import[nom],bool):
+                        raise ErreurMo2D(ligne, nom + " accepte true ou false")
+                if "collisionType" in procedes_import and procedes_import["collisionType"] not in ("rectangle","circle"):
+                    raise ErreurMo2D(ligne, "collisionType accepte rectangle ou circle")
             chemin_import = os.path.abspath(os.path.join(DOSSIER_JEU_ACTUEL, fichier_import))
             if not os.path.isfile(chemin_import):
                 raise ErreurMo2D(ligne, "fichier importé introuvable : " + fichier_import, "place le fichier à côté de mon_jeu.txt ou indique son sous-dossier")
-            genre = EXTENSIONS_IMPORT[extension]
             try:
                 if genre == "image":
                     data = pygame.image.load(chemin_import)
@@ -1068,10 +1106,28 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
                     data = chemin_import
             except Exception as exc:
                 raise ErreurMo2D(ligne, "impossible de charger " + fichier_import + " : " + str(exc), "vérifie que le fichier n'est pas endommagé")
-            IMPORTS_RESSOURCES[fichier_import] = {"file":fichier_import,"path":chemin_import,"type":genre,"extension":extension,"data":data}
+            ressource = {"file":fichier_import,"path":chemin_import,"type":genre,"extension":extension,"data":data}
+            if est_personnage:
+                defaults = {"opacity":100,"rotation":0,"rotationX":0,"rotationY":0,"rotationZ":0,"visible":True,
+                            "layer":0,"shadow":False,"speed":0,"vx":0,"vy":0,"vz":0,"gravity":0,
+                            "mass":1,"friction":0,"bounce":0,"animation":None,"frame":0,"fps":12,
+                            "loop":True,"scale":1,"collision":True,"collisionType":"rectangle","solid":True}
+                defaults.update(procedes_import)
+                for nom in ("px","py","pz","x","y","z"):
+                    if nom in procedes_import: defaults[nom] = float(procedes_import[nom])
+                for nom in ("opacity","rotation","rotationX","rotationY","rotationZ","layer","speed","vx","vy","vz","gravity","mass","friction","bounce","frame","fps","scale"):
+                    defaults[nom] = float(defaults[nom])
+                if not 0 <= defaults["opacity"] <= 100: raise ErreurMo2D(ligne,"opacity doit être entre 0 et 100")
+                if defaults["mass"] <= 0 or defaults["fps"] < 0: raise ErreurMo2D(ligne,"mass doit être positive et fps ne peut pas être négatif")
+                ressource.update({"character":True,"dimension":"3D" if est_3d else "2D","procedures":defaults,"line":ligne})
+                obj = {"fonction":"import","famille":"personnage3d" if est_3d else "personnage2d",
+                       "file":fichier_import,"path":chemin_import,"data":data,**defaults}
+                obj["couleur"] = convertir_couleur("white")
+                objets.append(obj)
+            IMPORTS_RESSOURCES[fichier_import] = ressource
             return
         if texte.startswith("import"):
-            raise ErreurMo2D(ligne, "syntaxe import incorrecte", "écris import nom_du_fichier.ext;")
+            raise ErreurMo2D(ligne, "syntaxe import incorrecte", "écris import fichier.ext; ou import fichier.ext<px=..., py=..., x=..., y=...>;")
         appel_avec_procedes = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", texte)
         if appel_avec_procedes and appel_avec_procedes.group(1) in FONCTIONS_APPEL:
             nom_fonction = appel_avec_procedes.group(1)
@@ -1870,6 +1926,20 @@ def dessiner_objet(surface, objet):
     if not objet.get("visible", True) or objet.get("opacity", 100) <= 0:
         return
     couche = pygame.Surface((LARGEUR, HAUTEUR), pygame.SRCALPHA)
+    if objet["famille"] == "personnage2d":
+        image = objet.get("data")
+        if image is None: return
+        largeur = max(1, int(float(objet["x"]) * float(objet.get("scale",1))))
+        hauteur = max(1, int(float(objet["y"]) * float(objet.get("scale",1))))
+        sprite = pygame.transform.smoothscale(image, (largeur, hauteur))
+        if objet.get("rotation",0): sprite = pygame.transform.rotate(sprite, -float(objet["rotation"]))
+        if objet.get("opacity",100) < 100: sprite.set_alpha(int(255*max(0,float(objet.get("opacity",100)))/100))
+        surface.blit(sprite, (int(objet["px"]), int(objet["py"])))
+        return
+    if objet["famille"] == "personnage3d":
+        # Le fichier de modèle est conservé comme ressource 3D ; le moteur
+        # actuel ne décode pas encore les maillages OBJ/GLB/GLTF/FBX.
+        return
     if objet["famille"] == "plane":
         dessiner_figure_plane(couche, objet)
     else:
