@@ -5,8 +5,12 @@ from .models import Component, GameObject, Scene
 from .project import Project
 from .scene import SceneManager
 from .physics import CollisionEvent, PhysicsWorld, ensure_physics_components
+from .animation import AnimationSystem, ensure_animator
+from .behaviors import BehaviorSystem, ensure_behavior
 
 __all__ = [
+    "AnimationSystem",
+    "BehaviorSystem",
     "Component",
     "CollisionEvent",
     "EngineSession",
@@ -16,4 +20,6 @@ __all__ = [
     "Scene",
     "SceneManager",
     "ensure_physics_components",
+    "ensure_animator",
+    "ensure_behavior",
 ]
