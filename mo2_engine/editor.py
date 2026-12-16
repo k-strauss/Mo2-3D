@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QColor, QPainter, QPen, QImageReader
+from PySide6.QtGui import QAction, QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication, QDockWidget, QFileDialog, QFormLayout, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QPushButton, QTreeWidget,
@@ -18,46 +18,108 @@ from PySide6.QtWidgets import (
 
 from .engine import EngineSession
 from .models import Component, GameObject
-from .project import Project\nfrom .assets import import_asset, IMAGE_EXTENSIONS
+from .project import Project
 
 
 class SceneViewport(QWidget):
-    """Aperçu de scène avec grille, en attendant le moteur graphique de phase 3."""
-
+    """Vue de scène 2D/3D avec rendu des objets de la scène active."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setMinimumSize(420, 300)
         self.setObjectName("sceneViewport")
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.mode = "3D"
+        self.scene = None
+        self.zoom = 1.0
 
-    def set_mode(self, mode: str) -> None:
+    def set_scene(self, scene):
+        self.scene = scene
+        self.update()
+
+    def set_mode(self, mode: str):
         self.mode = mode.upper()
         self.update()
 
+    @staticmethod
+    def _data(obj):
+        transform = obj.get_component("Transform")
+        source = obj.get_component("Mo2DSource")
+        props = source.properties.get("properties", {}) if source else {}
+        props = props if isinstance(props, dict) else {}
+        pos = transform.properties.get("position", {}) if transform else {}
+        size = transform.properties.get("size", {}) if transform else {}
+        def num(value, default):
+            try: return float(value)
+            except (TypeError, ValueError): return float(default)
+        return {
+            "x": num(props.get("px", pos.get("x", 0)), 0),
+            "y": num(props.get("py", pos.get("y", 0)), 0),
+            "z": num(props.get("pz", pos.get("z", 0)), 0),
+            "w": max(1, num(props.get("x", size.get("x", 80)), 80)),
+            "h": max(1, num(props.get("y", size.get("y", 60)), 60)),
+            "d": max(1, num(props.get("z", size.get("z", 60)), 60)),
+            "shape": str(props.get("fonction", props.get("famille", "cube"))).lower(),
+            "visible": bool(props.get("visible", True)),
+            "rotation": num(props.get("rotationZ", props.get("rotation", 0)), 0),
+            "color": props.get("couleur", props.get("color", "#6b9bd2")),
+        }
+
+    @staticmethod
+    def _color(value):
+        if isinstance(value, (tuple, list)) and len(value) >= 3:
+            try: return QColor(*(max(0, min(255, int(v))) for v in value[:3]))
+            except (TypeError, ValueError): pass
+        color = QColor(str(value))
+        return color if color.isValid() else QColor("#6b9bd2")
+
     def paintEvent(self, event):
+        from PySide6.QtCore import QPointF, QRectF
+        from PySide6.QtGui import QPolygonF
+        import math
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#20252d"))
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        step = 24
-        pen = QPen(QColor("#303945"), 1)
-        painter.setPen(pen)
-        for x in range(0, self.width(), step):
-            painter.drawLine(x, 0, x, self.height())
-        for y in range(0, self.height(), step):
-            painter.drawLine(0, y, self.width(), y)
-
+        painter.fillRect(self.rect(), QColor("#20252d"))
+        step = max(12, int(24 * self.zoom))
+        painter.setPen(QPen(QColor("#303945"), 1))
+        for x in range(0, self.width(), step): painter.drawLine(x, 0, x, self.height())
+        for y in range(0, self.height(), step): painter.drawLine(0, y, self.width(), y)
         cx, cy = self.width() // 2, self.height() // 2
-        painter.setPen(QPen(QColor("#a94f55"), 2))
-        painter.drawLine(cx, 0, cx, self.height())
-        painter.setPen(QPen(QColor("#55a879"), 2))
-        painter.drawLine(0, cy, self.width(), cy)
-
-        painter.setPen(QColor("#e4e9f0"))
-        painter.drawText(18, 28, f"VUE SCÈNE  ·  {self.mode}")
-        painter.setPen(QColor("#aab4c2"))
-        painter.drawText(18, self.height() - 18,
-                         "Grille de travail — rendu des objets prévu en phase 3")
+        painter.setPen(QPen(QColor("#a94f55"), 2)); painter.drawLine(cx, 0, cx, self.height())
+        painter.setPen(QPen(QColor("#55a879"), 2)); painter.drawLine(0, cy, self.width(), cy)
+        objects = [o for o in self.scene.objects if o.active] if self.scene else []
+        if self.mode == "2D":
+            for obj in objects:
+                d = self._data(obj)
+                if not d["visible"]: continue
+                w, h = d["w"] * self.zoom, d["h"] * self.zoom
+                x, y = cx + d["x"] * self.zoom - w/2, cy + d["y"] * self.zoom - h/2
+                painter.save(); painter.translate(x+w/2, y+h/2); painter.rotate(d["rotation"])
+                color = self._color(d["color"]); painter.setPen(QPen(color.lighter(145), 2)); painter.setBrush(color)
+                rect = QRectF(-w/2, -h/2, w, h)
+                if "circle" in d["shape"] or "oval" in d["shape"]: painter.drawEllipse(rect)
+                elif "triangle" in d["shape"]:
+                    painter.drawPolygon(QPolygonF([QPointF(0,-h/2), QPointF(w/2,h/2), QPointF(-w/2,h/2)]))
+                else: painter.drawRoundedRect(rect, 3, 3)
+                painter.restore(); painter.setPen(QColor("#e8edf4")); painter.drawText(int(x), int(y-5), obj.label)
+        else:
+            for obj in sorted(objects, key=lambda o: self._data(o)["z"], reverse=True):
+                d = self._data(obj)
+                if not d["visible"]: continue
+                w,h,z = d["w"]*self.zoom/2, d["h"]*self.zoom/2, d["d"]*self.zoom/2
+                vertices=[(-w,-h,-z),(w,-h,-z),(w,h,-z),(-w,h,-z),(-w,-h,z),(w,-h,z),(w,h,z),(-w,h,z)]
+                angle=math.radians(d["rotation"])
+                def project(v):
+                    x,y,zz=v; xr=x*math.cos(angle)-y*math.sin(angle); yr=x*math.sin(angle)+y*math.cos(angle)
+                    factor=500/max(120,500+d["z"]+zz)
+                    return QPointF(cx+(d["x"]+xr+zz*.35)*factor, cy+(d["y"]+yr-zz*.22)*factor)
+                points=[project(v) for v in vertices]; base=self._color(d["color"])
+                faces=[((0,1,2,3),78),((4,5,6,7),112),((0,1,5,4),95),((1,2,6,5),68),((2,3,7,6),62),((3,0,4,7),84)]
+                for indices,light in faces:
+                    painter.setPen(QPen(QColor("#17202a"),1)); painter.setBrush(base.lighter(light))
+                    painter.drawPolygon(QPolygonF([points[i] for i in indices]))
+                painter.setPen(QColor("#e8edf4")); painter.drawText(points[0]+QPointF(0,-8),obj.label)
+        painter.setPen(QColor("#e4e9f0")); painter.drawText(18,28,f"VUE SCÈNE · {self.mode}")
+        painter.setPen(QColor("#aab4c2")); painter.drawText(18,self.height()-18,f"{len(self.scene.objects) if self.scene else 0} objet(s) · rendu aperçu")
         painter.end()
 
 
@@ -91,7 +153,7 @@ class Mo2EditorWindow(QMainWindow):
         self.action_save.triggered.connect(self.save_project)
         self.action_new_object = QAction("Créer un objet", self)
         self.action_new_object.setShortcut("Ctrl+Shift+N")
-        self.action_new_object.triggered.connect(self.add_object)\n        self.action_import_assets = QAction("Importer des ressources…", self)\n        self.action_import_assets.triggered.connect(self.import_assets)
+        self.action_new_object.triggered.connect(self.add_object)
         self.action_exit = QAction("Quitter", self)
         self.action_exit.triggered.connect(self.close)
 
@@ -292,6 +354,7 @@ class Mo2EditorWindow(QMainWindow):
         self.refresh_inspector()
 
     def refresh_all(self):
+        self.viewport.set_scene(self.session.active_scene)
         self.refresh_hierarchy()
         self.refresh_project()
         self.refresh_inspector()
@@ -305,6 +368,7 @@ class Mo2EditorWindow(QMainWindow):
             "size": {"x": 1, "y": 1, "z": 1},
         }))
         self.session.add_object(obj)
+        self.viewport.set_scene(self.session.active_scene)
         self.selected_object_id = obj.id
         self.refresh_all()
         self.log(f"Objet créé : {obj.label}")
