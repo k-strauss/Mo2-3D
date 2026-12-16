@@ -5,6 +5,10 @@ Mo2-3D V1.0.2 — exemple : fonctions d'appel, retour et score.
 # Import de ressources (décommente seulement si le fichier existe à côté de mon_jeu.txt)
 # import images/personnage.png;
 # import donnees.json;
+# Personnage 2D : les procédés px, py, x et y sont obligatoires.
+# import images/heros.png<px=100, py=200, x=64, y=64, speed=5, gravity=0.5, animation=marche, fps=12, loop=true, collision=true>;
+# Personnage 3D : les procédés px, py, pz, x, y et z sont obligatoires.
+# import modeles/monstre.glb<px=200, py=100, pz=0, x=2, y=2, z=2, rotationY=90, scale=1, visible=true>;
 
 window : x=800, y=600, title=Mon_Jeu, color=white;
 background : color=blue;
