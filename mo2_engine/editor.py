@@ -248,7 +248,7 @@ class Mo2EditorWindow(QMainWindow):
         self.play_button = QPushButton("▶ Jouer")
         self.play_button.setToolTip("L'exécution du jeu sera raccordée aux phases moteur suivantes.")
         self.play_button.clicked.connect(
-            lambda: self.log("Le lancement du jeu sera activé après le raccordement du moteur (phase 3/7).")
+            lambda: self.log("Le lancement du jeu complet sera raccordé pendant la phase runtime.")
         )
         toolbar.addWidget(self.play_button)
 
@@ -372,47 +372,6 @@ class Mo2EditorWindow(QMainWindow):
         self.selected_object_id = obj.id
         self.refresh_all()
         self.log(f"Objet créé : {obj.label}")
-
-    def import_assets(self):
-        if self.session.project is None:
-            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d’abord un projet.")
-            return
-        filenames, _ = QFileDialog.getOpenFileNames(
-            self, "Importer des ressources", "",
-            "Ressources (*.png *.jpg *.jpeg *.bmp *.gif *.obj *.glb *.gltf *.fbx *.wav *.ogg *.mp3)"
-        )
-        if not filenames:
-            return
-        columns, ok = QInputDialog.getInt(self, "Spritesheet", "Colonnes (images seulement) :", 1, 1, 256)
-        if not ok:
-            return
-        rows, ok = QInputDialog.getInt(self, "Spritesheet", "Lignes (images seulement) :", 1, 1, 256)
-        if not ok:
-            return
-        fps, ok = QInputDialog.getInt(self, "Animation", "Images par seconde :", 12, 1, 240)
-        if not ok:
-            return
-        imported, errors = [], []
-        for filename in filenames:
-            try:
-                if Path(filename).suffix.lower() in IMAGE_EXTENSIONS:
-                    reader = QImageReader(filename)
-                    if not reader.canRead():
-                        raise ValueError(reader.errorString() or "Image illisible.")
-                metadata = import_asset(
-                    self.session.project, filename,
-                    sprite_columns=columns, sprite_rows=rows, sprite_fps=fps
-                )
-                imported.append(metadata["path"])
-            except Exception as error:
-                errors.append(f"{Path(filename).name} : {error}")
-        self.refresh_project()
-        for item in imported:
-            self.log(f"Ressource importée : {item}")
-        if errors:
-            QMessageBox.warning(self, "Import partiel", "\n".join(errors))
-        if imported:
-            self.statusBar().showMessage(f"{len(imported)} ressource(s) importée(s)")
 
     def new_project(self):
         directory = QFileDialog.getExistingDirectory(self, "Dossier du nouveau projet")
