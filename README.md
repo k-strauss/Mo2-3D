@@ -696,3 +696,23 @@ Règles :
 - Le chemin est relatif au dossier de `mon_jeu.txt`. Les sous-dossiers sont acceptés.
 
 **Limite 3D actuelle :** les données et procédés du personnage 3D sont importés et conservés, mais le moteur ne décode pas encore les maillages externes OBJ/GLB/GLTF/FBX pour les dessiner. Les personnages 2D issus d'images sont affichés comme sprites. Les procédés de mouvement, d'animation et de collision sont enregistrés comme paramètres ; ils ne constituent pas encore tous des systèmes runtime dédiés.
+
+## Mo2-3D Engine — fondations en cours
+
+Le dépôt contient maintenant les fondations de la future édition visuelle intégrée, sans remplacer l'interpréteur V1.0.4.
+
+La phase 1 ajoute :
+- un modèle de données indépendant pour les scènes, objets et composants ;
+- un gestionnaire de scènes avec scène active ;
+- le format de projet versionné `.mo2proj` et le format de scène `.mo2scene` ;
+- la création automatique d'une scène vide dans une session moteur ;
+- un adaptateur qui conserve les données de l'interpréteur sans inventer de procédé `name=` ;
+- des tests automatisés de ces fondations.
+
+La fenêtre de type Unity, le rendu 2D/3D, les gizmos et la physique ne sont pas encore inclus. Ils arriveront dans les phases suivantes. Voir [la documentation de la phase 1](docs/PHASE_1_ARCHITECTURE.md).
+
+Pour exécuter les tests des fondations depuis la racine du dépôt :
+
+```bash
+python -m unittest discover -s tests -v
+```
