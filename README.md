@@ -752,3 +752,12 @@ La vue de scène propose maintenant quatre outils : sélection (Q), déplacement
 L'inspecteur permet aussi de modifier précisément les coordonnées X/Y/Z de la position, de la rotation et des dimensions. Les valeurs sont enregistrées dans le composant `Transform` et sauvegardées avec la scène `.mo2scene`.
 
 **Limites actuelles :** le glisser-déposer agit sur X/Y pour le déplacement et l'échelle, et sur Z pour la rotation. Les axes X/Y/Z complets restent accessibles dans l'inspecteur. Les manipulateurs 3D contraints par axe, la caméra orbitale et les transformations runtime restent à développer. Voir [la documentation de la phase 5](docs/PHASE_5_TRANSFORMS.md).
+
+
+## Mo2-3D Engine — phase 6 : physique et collisions
+
+Le moteur intègre maintenant un système physique logiciel avec composants `Rigidbody` et `BoxCollider`. Les corps gèrent la masse, la vitesse linéaire X/Y/Z, la gravité, le frottement, la restitution, la résistance et le mode statique. Les boîtes de collision détectent les contacts, résolvent les chevauchements et prennent en charge les déclencheurs sans blocage.
+
+Dans l'éditeur, le panneau **Physique** permet de démarrer/arrêter la simulation et de régler la gravité sur les trois axes. L'inspecteur expose les paramètres physiques et les options de collision. Les composants sont sérialisés avec la scène.
+
+**Limites :** colliders AABB uniquement, pas de formes tournées, joints, CCD ou corps souples. Le moteur physique runtime et les événements de gameplay seront développés ultérieurement. Voir [la documentation de la phase 6](docs/PHASE_6_PHYSICS.md).
