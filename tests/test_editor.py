@@ -8,7 +8,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PySide6.QtWidgets import QApplication, QTreeWidgetItem
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import Qt, QPoint
+    from PySide6.QtTest import QTest
     from PySide6.QtGui import QPixmap, QImage
     from mo2_engine.editor import Mo2EditorWindow, SceneViewport
     from mo2_engine.models import Component, GameObject, Scene
@@ -66,6 +67,26 @@ class EditorWindowTests(unittest.TestCase):
         image = QPixmap(viewport.size())
         viewport.render(image)
         self.assertFalse(image.isNull())
+
+    def test_transform_tools_move_object_and_update_inspector_values(self):
+        window = Mo2EditorWindow()
+        window.resize(1100, 700)
+        window.show()
+        window.add_object()
+        window.viewport.resize(600, 400)
+        window.set_tool("move")
+        QTest.mousePress(window.viewport, Qt.MouseButton.LeftButton, pos=QPoint(300, 200))
+        QTest.mouseMove(window.viewport, QPoint(320, 215), 20)
+        QTest.mouseRelease(window.viewport, Qt.MouseButton.LeftButton, pos=QPoint(320, 215))
+        transform = window.session.active_scene.objects[0].get_component("Transform")
+        self.assertAlmostEqual(transform.properties["position"]["x"], 20.0, delta=2.0)
+        self.assertAlmostEqual(transform.properties["position"]["y"], 15.0, delta=2.0)
+        self.assertEqual(window.viewport.active_tool, "move")
+        window.set_tool("rotate")
+        self.assertEqual(window.viewport.active_tool, "rotate")
+        window.set_tool("scale")
+        self.assertEqual(window.viewport.active_tool, "scale")
+        window.close()
 
     def test_sprite_and_model_components_are_read_by_viewport(self):
         obj = GameObject(label="Hero")
