@@ -2,7 +2,7 @@
 from pathlib import Path
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QLabel, QPushButton, QDoubleSpinBox, QLineEdit, QFileDialog)
+    QLabel, QPushButton, QDoubleSpinBox, QLineEdit, QFileDialog, QCheckBox)
 from .advanced import (ensure_audio_source, ensure_light, ensure_material,
     ensure_particle_emitter)
 from .assets import import_asset
@@ -26,6 +26,9 @@ class AdvancedPanel(QWidget):
         self.volume = self.spin(0, 100, 80, 1)
         self.volume.valueChanged.connect(self.set_volume)
         layout.addWidget(QLabel("Volume (%)")); layout.addWidget(self.volume)
+        self.loop = QCheckBox("Lecture en boucle")
+        self.loop.toggled.connect(self.set_loop)
+        layout.addWidget(self.loop)
         layout.addWidget(QLabel("ÉCLAIRAGE"))
         row = QHBoxLayout()
         point = QPushButton("＋ Lumière ponctuelle"); point.clicked.connect(lambda: self.add_component(ensure_light))
@@ -34,6 +37,17 @@ class AdvancedPanel(QWidget):
         self.ambient = self.spin(0, 1, 0.35, 0.05)
         self.ambient.valueChanged.connect(self.set_ambient)
         layout.addWidget(QLabel("Lumière ambiante")); layout.addWidget(self.ambient)
+        self.light_intensity = self.spin(0, 20, 1, 0.1)
+        self.light_range = self.spin(1, 5000, 250, 10)
+        self.light_color = QLineEdit("#fff0c2")
+        self.light_intensity.valueChanged.connect(lambda v: self.set_light("intensity", v))
+        self.light_range.valueChanged.connect(lambda v: self.set_light("range", v))
+        self.light_color.editingFinished.connect(self.set_light_color)
+        form = QFormLayout()
+        form.addRow("Intensité", self.light_intensity)
+        form.addRow("Portée", self.light_range)
+        form.addRow("Couleur", self.light_color)
+        layout.addLayout(form)
         layout.addWidget(QLabel("MATÉRIAUX"))
         material = QPushButton("＋ Ajouter un matériau"); material.clicked.connect(lambda: self.add_component(ensure_material))
         layout.addWidget(material)
@@ -51,7 +65,11 @@ class AdvancedPanel(QWidget):
         self.rate.valueChanged.connect(lambda v: self.set_particle("rate", v))
         self.life.valueChanged.connect(lambda v: self.set_particle("lifetime", v))
         self.size.valueChanged.connect(lambda v: self.set_particle("size", v))
-        form = QFormLayout(); form.addRow("Particules / seconde", self.rate); form.addRow("Durée de vie (s)", self.life); form.addRow("Taille", self.size); layout.addLayout(form)
+        self.particle_speed = self.spin(0, 2000, 45, 1)
+        self.particle_color = QLineEdit("#ff9b38")
+        self.particle_speed.valueChanged.connect(lambda v: self.set_particle("speed", v))
+        self.particle_color.editingFinished.connect(self.set_particle_color)
+        form = QFormLayout(); form.addRow("Particules / seconde", self.rate); form.addRow("Durée de vie (s)", self.life); form.addRow("Taille", self.size); form.addRow("Vitesse", self.particle_speed); form.addRow("Couleur", self.particle_color); layout.addLayout(form)
         layout.addStretch(1)
 
     @staticmethod
@@ -89,6 +107,26 @@ class AdvancedPanel(QWidget):
     def set_particle(self, key, value):
         obj = self.selected()
         if obj: ensure_particle_emitter(obj).properties[key] = float(value)
+
+    def set_particle_color(self):
+        obj = self.selected(); value = self.particle_color.text().strip()
+        if obj and QColor(value).isValid():
+            ensure_particle_emitter(obj).properties["color"] = value
+        elif obj: self.status.setText("Couleur de particule invalide.")
+
+    def set_light(self, key, value):
+        obj = self.selected()
+        if obj: ensure_light(obj).properties[key] = float(value); self.editor.viewport.update()
+
+    def set_light_color(self):
+        obj = self.selected(); value = self.light_color.text().strip()
+        if obj and QColor(value).isValid():
+            ensure_light(obj).properties["color"] = value; self.editor.viewport.update()
+        elif obj: self.status.setText("Couleur de lumière invalide.")
+
+    def set_loop(self, value):
+        obj = self.selected()
+        if obj: ensure_audio_source(obj).properties["loop"] = bool(value)
 
     def choose_texture(self):
         obj = self.selected(); project = self.editor.session.project
