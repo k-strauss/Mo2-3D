@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from .project import Project
+from .hardening import inspect_zip_archive, resolve_safe_path
 
 
 _ASSET_KEYS = {"asset_path", "texture_path", "file_path", "source_path"}
@@ -65,14 +66,22 @@ def export_project(project: Project, destination: str | Path) -> Path:
     try:
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED) as archive:
             for path in sorted(project.root.rglob("*")):
-                if not path.is_file():
+                if path.is_symlink() or not path.is_file():
                     continue
                 relative = path.relative_to(project.root)
+                # Refuse les liens ou chemins résolus hors du projet.
+                try:
+                    safe_path = resolve_safe_path(project.root, relative.as_posix(), must_exist=True)
+                except (ValueError, OSError):
+                    continue
+                if safe_path != path.resolve():
+                    continue
                 if any(part in _IGNORED_PARTS for part in relative.parts):
                     continue
                 if path.suffix in {".pyc", ".tmp"} or path.resolve() == target:
                     continue
                 archive.write(path, relative.as_posix())
+        inspect_zip_archive(temporary)
         os.replace(temporary, target)
     finally:
         if temporary.exists():
