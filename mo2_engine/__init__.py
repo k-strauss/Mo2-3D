@@ -9,6 +9,7 @@ from .scene import SceneManager
 from .physics import CollisionEvent, PhysicsWorld, ensure_physics_components
 from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
+from .ui import UIElement, UIEvent, UIDocument, UIRect, UISystem
 from .export import export_project, validate_project
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
@@ -36,6 +37,11 @@ __all__ = [
     "ensure_physics_components",
     "ensure_animator",
     "ensure_behavior",
+    "UIElement",
+    "UIEvent",
+    "UIDocument",
+    "UIRect",
+    "UISystem",
     "export_project",
     "validate_project",
     "CompileError",
