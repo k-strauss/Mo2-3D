@@ -1,3 +1,4 @@
+from .advanced import AudioSystem, LightingSystem, ParticleSystem, ensure_audio_source, ensure_light, ensure_material, ensure_particle_emitter
 """Fondations indépendantes de l'éditeur Mo2-3D Engine."""
 
 from .engine import EngineSession
@@ -9,6 +10,13 @@ from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
 
 __all__ = [
+    "AudioSystem",
+    "LightingSystem",
+    "ParticleSystem",
+    "ensure_audio_source",
+    "ensure_light",
+    "ensure_material",
+    "ensure_particle_emitter",
     "AnimationSystem",
     "BehaviorSystem",
     "Component",
