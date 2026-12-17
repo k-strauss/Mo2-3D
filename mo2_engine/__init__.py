@@ -12,6 +12,7 @@ from .behaviors import BehaviorSystem, ensure_behavior
 from .ui import UIElement, UIEvent, UIDocument, UIRect, UISystem
 from .network import MultiplayerSession, NetworkClient, NetworkError, NetworkEvent, NetworkServer
 from .plugins import PluginContext, PluginError, PluginInfo, PluginManager, PluginManifest
+from .diagnostics import Breakpoint, Debugger, Profiler
 from .export import export_project, validate_project
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
@@ -54,6 +55,9 @@ __all__ = [
     "PluginInfo",
     "PluginManager",
     "PluginManifest",
+    "Breakpoint",
+    "Debugger",
+    "Profiler",
     "export_project",
     "validate_project",
     "CompileError",
