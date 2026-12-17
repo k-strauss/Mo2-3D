@@ -84,7 +84,6 @@ class AssetIndex:
         ".bmp": "Images", ".gif": "Images", ".webp": "Images",
         ".obj": "Models", ".fbx": "Models", ".gltf": "Models", ".glb": "Models",
         ".wav": "Audio", ".ogg": "Audio", ".mp3": "Audio",
-        ".png": "Textures", ".jpg": "Textures", ".jpeg": "Textures",
     }
 
     def __init__(self, root: str | Path) -> None:
@@ -99,7 +98,7 @@ class AssetIndex:
             if not path.is_file() or path.name.endswith(".mo2asset"):
                 continue
             extension = path.suffix.casefold()
-            kind = self.CATEGORIES.get(extension, "Other")
+            kind = "Textures" if "textures" in {part.casefold() for part in path.parts} else self.CATEGORIES.get(extension, "Other")
             if category and kind != category:
                 continue
             if needle and needle not in path.name.casefold():
