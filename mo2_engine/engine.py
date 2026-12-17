@@ -21,6 +21,7 @@ from .network import MultiplayerSession
 from .plugins import PluginManager
 from .diagnostics import Debugger, Profiler
 from .hardening import EngineLimits, FrameMetrics, clamp_delta_time, validate_scene_budget
+from .version import ENGINE_VERSION
 
 
 class EngineSession:
@@ -52,6 +53,48 @@ class EngineSession:
     @property
     def active_scene(self) -> Scene:
         return self.scenes.active_scene
+
+    def start(self) -> dict:
+        """Marque la session comme active et renvoie son état de démarrage."""
+        self.running = True
+        return self.status_report()
+
+    def status_report(self) -> dict:
+        """Retourne un instantané JSON-compatible de l'état des systèmes moteur."""
+        return {
+            "engine_version": ENGINE_VERSION,
+            "running": self.running,
+            "project": self.project.name if self.project is not None else None,
+            "active_scene": self.active_scene.name,
+            "scene_count": len(self.scenes.scenes),
+            "object_count": len(self.active_scene.objects),
+            "csharp_running": bool(self.csharp_runtime and self.csharp_runtime.running),
+            "loaded_plugins": [item.id for item in self.plugins.loaded_plugins()],
+            "network_hosting": self.multiplayer.server is not None,
+            "network_connected": self.multiplayer.client is not None,
+            "frame_metrics": self.frame_metrics.snapshot(),
+        }
+
+    def close(self) -> None:
+        """Arrête les runtimes externes, plugins et connexions réseau."""
+        errors = []
+        for cleanup in (self.stop_csharp_runtime, self.close_plugins, self.close_multiplayer):
+            try:
+                cleanup()
+            except Exception as exc:
+                errors.append(exc)
+        self.running = False
+        if errors:
+            details = "; ".join(str(error) for error in errors)
+            raise RuntimeError(f"Fermeture de la session avec erreurs : {details}") from errors[0]
+
+    def __enter__(self):
+        self.start()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False
 
     def create_project(
         self,
