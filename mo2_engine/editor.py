@@ -22,6 +22,7 @@ from .physics import ensure_physics_components
 from .animation import ensure_animator
 from .behaviors import ensure_behavior
 from .advanced_ui import AdvancedPanel
+from .export import export_project, validate_project
 
 
 class SceneViewport(QWidget):
@@ -398,6 +399,8 @@ class Mo2EditorWindow(QMainWindow):
         self.action_new_object.triggered.connect(self.add_object)
         self.action_import_assets = QAction("Importer des ressources…", self)
         self.action_import_assets.triggered.connect(self.import_assets)
+        self.action_export_project = QAction("Exporter le projet…", self)
+        self.action_export_project.triggered.connect(self.export_current_project)
         self.action_exit = QAction("Quitter", self)
         self.action_exit.triggered.connect(self.close)
 
@@ -1004,6 +1007,39 @@ class Mo2EditorWindow(QMainWindow):
             self.log(f"Projet ouvert : {filename}")
         except Exception as error:
             QMessageBox.critical(self, "Ouverture impossible", str(error))
+
+    def export_current_project(self):
+        project = self.session.project
+        if project is None:
+            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d'abord un projet.")
+            return
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Exporter le projet Mo2-3D",
+            str(project.root.parent / f"{project.name}-export.zip"),
+            "Archive ZIP (*.zip)",
+        )
+        if not filename:
+            return
+        if not filename.lower().endswith(".zip"):
+            filename += ".zip"
+        try:
+            project.save()
+            self.session.save_active_scene()
+            problems = validate_project(project)
+            if problems:
+                QMessageBox.warning(
+                    self, "Projet à corriger",
+                    "L'export a été annulé :\\n\\n" + "\\n".join(f"• {item}" for item in problems),
+                )
+                self.log(f"Validation du projet : {len(problems)} problème(s).")
+                return
+            archive = export_project(project, filename)
+            self.log(f"Projet exporté : {archive}")
+            self.statusBar().showMessage(f"Export terminé : {archive.name}")
+            QMessageBox.information(self, "Export terminé", f"Archive créée :\\n{archive}")
+        except Exception as error:
+            QMessageBox.critical(self, "Export impossible", str(error))
+            self.log(f"Erreur d'export : {error}")
 
     def save_project(self):
         if self.session.project is None:
