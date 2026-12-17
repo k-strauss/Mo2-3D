@@ -54,6 +54,22 @@ class ProjectExportTests(unittest.TestCase):
             self.assertTrue(any("Scène principale introuvable" in error
                                 for error in validate_project(project)))
 
+    def test_export_skips_external_symlink(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Game"
+            project = Project.create(root, "Game")
+            outside = Path(temp) / "private.txt"
+            outside.write_text("private", encoding="utf-8")
+            link = root / "Assets" / "Textures" / "outside.txt"
+            try:
+                link.symlink_to(outside)
+            except (OSError, NotImplementedError):
+                self.skipTest("Les liens symboliques ne sont pas disponibles ici.")
+            destination = Path(temp) / "Game-safe.zip"
+            export_project(project, destination)
+            with ZipFile(destination) as archive:
+                self.assertNotIn("Assets/Textures/outside.txt", archive.namelist())
+
     def test_export_requires_zip_extension(self):
         with tempfile.TemporaryDirectory() as temp:
             project = Project.create(temp, "Game")
