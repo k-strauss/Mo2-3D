@@ -17,6 +17,7 @@ from .behaviors import BehaviorSystem
 from .advanced import AudioSystem, LightingSystem, ParticleSystem
 from .ui import UIDocument, UISystem
 from .network import MultiplayerSession
+from .plugins import PluginManager
 
 
 class EngineSession:
@@ -39,6 +40,7 @@ class EngineSession:
         self.particles = ParticleSystem()
         self.ui = UISystem()
         self.multiplayer = MultiplayerSession()
+        self.plugins = PluginManager()
 
     @property
     def active_scene(self) -> Scene:
@@ -59,11 +61,25 @@ class EngineSession:
 
     def open_project(self, project_file: str | Path) -> Project:
         self.stop_csharp_runtime()
+        self.plugins.close()
         project = Project.load(project_file)
         scene = project.load_scene()
         self.project = project
         self.scenes = SceneManager(scene)
+        self.plugins.add_search_path(project.root / "Plugins")
+        self.plugins.discover()
         return project
+
+    def load_plugins(self):
+        """Charge explicitement les plugins activés du projet ouvert."""
+        if self.project is None:
+            raise RuntimeError("Aucun projet ouvert pour charger les plugins.")
+        self.plugins.add_search_path(self.project.root / "Plugins")
+        self.plugins.discover()
+        return self.plugins.load_all()
+
+    def close_plugins(self) -> None:
+        self.plugins.unload_all()
 
     def create_empty_scene(self, name: str = "Main") -> Scene:
         return self.scenes.create_scene(name)
@@ -82,6 +98,7 @@ class EngineSession:
     def step_runtime(self, delta_time: float):
         """Avance les systèmes Python et les scripts C# attachés."""
         collisions = self.physics.step(self.active_scene, delta_time)
+        self.plugins.dispatch_event("game.update", {"delta_time": delta_time, "collisions": collisions})
         self.animations.update(self.active_scene, delta_time)
         self.behaviors.update(self.active_scene, delta_time, collisions)
         self.particles.update(self.active_scene, delta_time)
