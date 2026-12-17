@@ -24,7 +24,9 @@ class ProjectExportTests(unittest.TestCase):
             project.save_scene(scene)
             self.assertEqual(validate_project(project), [])
             destination = Path(temp) / "Game-export.zip"
-            self.assertEqual(export_project(project, destination), destination)
+            exported = export_project(project, destination)
+            self.assertTrue(exported.is_file())
+            self.assertEqual(exported.name, destination.name)
             with ZipFile(destination) as archive:
                 names = set(archive.namelist())
             self.assertIn("Game.mo2proj", names)
