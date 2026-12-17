@@ -1,4 +1,4 @@
-"""Éditeur visuel intégré Mo2-3D Engine — phases 2 à 7."""
+"""Éditeur visuel intégré Mo2-3D Engine — phases 2 à 8."""
 from __future__ import annotations
 
 import json
@@ -21,6 +21,7 @@ from .assets import IMAGE_EXTENSIONS, import_asset, load_obj_mesh
 from .physics import ensure_physics_components
 from .animation import ensure_animator
 from .behaviors import ensure_behavior
+from .advanced_ui import AdvancedPanel
 
 
 class SceneViewport(QWidget):
@@ -65,8 +66,14 @@ class SceneViewport(QWidget):
         source = obj.get_component("Mo2DSource")
         sprite = obj.get_component("SpriteRenderer")
         model = obj.get_component("ModelRenderer")
+        material = obj.get_component("Material")
+        light = obj.get_component("Light")
+        emitter = obj.get_component("ParticleEmitter")
         sprite_props = sprite.properties if sprite else {}
         model_props = model.properties if model else {}
+        material_props = material.properties if material else {}
+        light_props = light.properties if light else {}
+        emitter_props = emitter.properties if emitter else {}
         props = source.properties.get("properties", {}) if source else {}
         props = props if isinstance(props, dict) else {}
         pos = transform.properties.get("position", {}) if transform else {}
@@ -84,9 +91,12 @@ class SceneViewport(QWidget):
             "shape": str(props.get("fonction", props.get("famille", "cube"))).lower(),
             "visible": bool(props.get("visible", True)),
             "rotation": num(props.get("rotationZ", props.get("rotation", (transform.properties.get("rotation", {}) if transform else {}).get("z", 0))), 0),
-            "color": props.get("couleur", props.get("color", model_props.get("material", {}).get("base_color", "#6b9bd2"))),
+            "color": props.get("couleur", props.get("color", material_props.get("base_color", model_props.get("material", {}).get("base_color", "#6b9bd2")))),
             "sprite": sprite_props,
             "model": model_props,
+            "material": material_props,
+            "light": light_props,
+            "emitter": emitter_props,
         }
 
     @staticmethod
@@ -400,7 +410,12 @@ class Mo2EditorWindow(QMainWindow):
         self.behavior_dock = self._make_dock(
             "Comportements", self._make_behavior_panel(), Qt.DockWidgetArea.LeftDockWidgetArea
         )
+        self.advanced_dock = self._make_dock(
+            "Audio · Lumières · Matériaux · Particules",
+            AdvancedPanel(self), Qt.DockWidgetArea.BottomDockWidgetArea
+        )
         self.tabifyDockWidget(self.project_dock, self.animation_dock)
+        self.tabifyDockWidget(self.project_dock, self.advanced_dock)
         self.tabifyDockWidget(self.hierarchy_dock, self.behavior_dock)
         self.tabifyDockWidget(self.hierarchy_dock, self.tools_dock)
         self.hierarchy_dock.raise_()
@@ -621,8 +636,8 @@ class Mo2EditorWindow(QMainWindow):
         asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock, self.physics_dock,
-                     self.animation_dock, self.behavior_dock, self.inspector_dock,
-                     self.project_dock, self.console_dock):
+                     self.animation_dock, self.behavior_dock, self.advanced_dock,
+                     self.inspector_dock, self.project_dock, self.console_dock):
             view_menu.addAction(dock.toggleViewAction())
         help_menu = self.menuBar().addMenu("Aide")
         about = QAction("À propos de Mo2-3D Engine", self)
