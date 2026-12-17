@@ -157,19 +157,23 @@ class ParticleSystem:
         active_ids = set()
         for obj in scene.objects:
             component = obj.get_component("ParticleEmitter")
-            if not obj.active or component is None or not component.enabled:
-                continue
-            props = component.properties
-            if not props.get("enabled", True):
+            if not obj.active or component is None:
                 continue
             active_ids.add(obj.id)
+            props = component.properties
             particles = self._particles.setdefault(obj.id, [])
             lifetime = max(0.01, float(props.get("lifetime", 1.5)))
             rate = max(0.0, float(props.get("rate", 20.0)))
             limit = max(1, min(5000, int(props.get("max_particles", 300))))
-            self._carry[obj.id] = self._carry.get(obj.id, 0.0) + rate * dt
-            count = min(int(self._carry[obj.id]), max(0, limit - len(particles)))
-            self._carry[obj.id] -= count
+            emitting = component.enabled and bool(props.get("enabled", True))
+            if emitting:
+                self._carry[obj.id] = min(
+                    float(limit), self._carry.get(obj.id, 0.0) + rate * dt
+                )
+                count = min(int(self._carry[obj.id]), max(0, limit - len(particles)))
+                self._carry[obj.id] -= count
+            else:
+                count = 0
             for _ in range(count):
                 angle = self._random.uniform(-math.pi, math.pi)
                 speed = max(0.0, float(props.get("speed", 45.0)))
