@@ -235,6 +235,17 @@ class SceneViewport(QWidget):
                             painter.drawRoundedRect(rect, 3, 3)
                     else:
                         painter.drawRoundedRect(rect, 3, 3)
+                elif d["material"].get("texture_path") and self.project_root:
+                    texture_path = self.project_root / d["material"]["texture_path"]
+                    texture_key = str(texture_path)
+                    texture = self._image_cache.get(texture_key)
+                    if texture is None:
+                        texture = QImage(texture_key)
+                        self._image_cache[texture_key] = texture
+                    if not texture.isNull():
+                        painter.drawImage(rect, texture)
+                    else:
+                        painter.drawRoundedRect(rect, 3, 3)
                 elif "circle" in d["shape"] or "oval" in d["shape"]: painter.drawEllipse(rect)
                 elif "triangle" in d["shape"]:
                     painter.drawPolygon(QPolygonF([QPointF(0,-h/2), QPointF(w/2,h/2), QPointF(-w/2,h/2)]))
