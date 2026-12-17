@@ -6,6 +6,7 @@ reste autoritaire : les messages reçus sont des événements à valider par le 
 from __future__ import annotations
 
 import json
+import hmac
 import socket
 import socketserver
 import threading
@@ -50,7 +51,7 @@ def _decode(raw: bytes) -> dict[str, Any]:
         raise NetworkError("Version de protocole ou format de message incompatible.")
     kind = value.get("type")
     payload = value.get("payload", {})
-    if not isinstance(kind, str) or not isinstance(payload, dict):
+    if not isinstance(kind, str) or not kind or len(kind) > 64 or not isinstance(payload, dict):
         raise NetworkError("Structure de message réseau invalide.")
     return value
 
@@ -63,10 +64,14 @@ class _ThreadingServer(socketserver.ThreadingTCPServer):
 class NetworkServer:
     """Serveur TCP multi-clients. Les événements sont consommés via poll_events()."""
 
-    def __init__(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16):
+    def __init__(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16,
+                 auth_token: str | None = None):
         if not 1 <= max_clients <= 256:
             raise ValueError("max_clients doit être compris entre 1 et 256.")
+        if auth_token is not None and (not isinstance(auth_token, str) or len(auth_token) < 16):
+            raise ValueError("Le jeton d'authentification doit contenir au moins 16 caractères.")
         self.host, self.port, self.max_clients = host, int(port), max_clients
+        self.auth_token = auth_token
         self.server: _ThreadingServer | None = None
         self._thread: threading.Thread | None = None
         self._clients: dict[str, socket.socket] = {}
@@ -101,7 +106,9 @@ class NetworkServer:
                             pass
                         return
                     owner._clients[peer_id] = self.request
-                owner._events.put(NetworkEvent("connected", peer_id))
+                authenticated = owner.auth_token is None
+                if authenticated:
+                    owner._events.put(NetworkEvent("connected", peer_id))
                 buffer = self.request.makefile("rb")
                 try:
                     while True:
@@ -118,6 +125,21 @@ class NetworkServer:
                             owner._events.put(NetworkEvent("protocol_error", peer_id,
                                 {"reason": str(exc)}))
                             break
+                        if not authenticated:
+                            supplied = message["payload"].get("token", "")
+                            if (message["type"] != "authenticate"
+                                    or not isinstance(supplied, str)
+                                    or not hmac.compare_digest(supplied, owner.auth_token)):
+                                try:
+                                    self.request.sendall(_encode({"protocol": PROTOCOL_VERSION,
+                                        "type": "error", "payload": {"reason": "authentication_failed"}}))
+                                except OSError:
+                                    pass
+                                owner._events.put(NetworkEvent("authentication_failed", peer_id))
+                                break
+                            authenticated = True
+                            owner._events.put(NetworkEvent("connected", peer_id))
+                            continue
                         owner._events.put(NetworkEvent(message["type"], peer_id, message["payload"]))
                 finally:
                     buffer.close()
@@ -210,12 +232,22 @@ class NetworkClient:
     def connected(self) -> bool:
         return self.socket is not None and not self._stop.is_set()
 
-    def connect(self, host: str, port: int, *, timeout: float = 5.0) -> None:
+    def connect(self, host: str, port: int, *, timeout: float = 5.0,
+                auth_token: str | None = None) -> None:
         if self.socket is not None:
             raise NetworkError("Le client est déjà connecté.")
         if not 0 < int(port) < 65536 or timeout <= 0:
             raise ValueError("Port ou délai de connexion invalide.")
+        if auth_token is not None and not isinstance(auth_token, str):
+            raise ValueError("Le jeton d'authentification doit être un texte.")
         sock = socket.create_connection((host, int(port)), timeout=timeout)
+        if auth_token is not None:
+            try:
+                sock.sendall(_encode({"protocol": PROTOCOL_VERSION, "type": "authenticate",
+                                      "payload": {"token": auth_token}}))
+            except OSError:
+                sock.close()
+                raise
         sock.settimeout(None)
         self.socket = sock
         self._stop.clear()
@@ -295,15 +327,17 @@ class MultiplayerSession:
         self.client: NetworkClient | None = None
         self.last_state: dict[str, Any] | None = None
 
-    def host(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16):
+    def host(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16,
+             auth_token: str | None = None):
         self.close()
-        self.server = NetworkServer(host, port, max_clients=max_clients)
+        self.server = NetworkServer(host, port, max_clients=max_clients, auth_token=auth_token)
         return self.server.start()
 
-    def join(self, host: str, port: int, *, timeout: float = 5.0):
+    def join(self, host: str, port: int, *, timeout: float = 5.0,
+             auth_token: str | None = None):
         self.close()
         self.client = NetworkClient()
-        self.client.connect(host, port, timeout=timeout)
+        self.client.connect(host, port, timeout=timeout, auth_token=auth_token)
 
     def send_input(self, action: str, data: dict[str, Any] | None = None) -> None:
         if not action or len(action) > 128:
