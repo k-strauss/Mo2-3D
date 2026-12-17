@@ -30,7 +30,7 @@ public:
     bool unload(const std::string& plugin_id, std::string& error);
     void unload_all() noexcept;
 
-    const std::vector<PluginInfo>& loaded_plugins() const noexcept;
+    std::vector<PluginInfo> loaded_plugins() const;
     std::vector<std::string> component_types() const;
 
 private:
