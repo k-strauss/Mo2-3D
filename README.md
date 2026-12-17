@@ -870,3 +870,12 @@ Le renderer natif introduit les structures `PbrMaterial`, `TextureData` et `GpuT
 **Limites :** aucun décodeur d'image PNG/JPEG n'est encore embarqué : les pixels RGBA8 doivent être fournis par l'appelant. Le shader est une première approximation PBR, sans IBL, ombres, tone mapping ni pipeline complet Cook-Torrance. Les matériaux importés depuis glTF/FBX/MTL ne sont pas encore automatiquement associés aux maillages. Le backend natif n'est pas encore connecté à l'éditeur Qt/Python. La compilation et les tests natifs sont réservés à la fin du projet.
 
 Documentation : [Phase 14 — Matériaux PBR, textures et shaders](docs/PHASE_14_MATERIALS_PBR_TEXTURES.md).
+
+
+## Phase 15 — Éclairage dynamique et ombres
+
+Le moteur natif introduit `DirectionalLight`, `PointLight`, `LightingEnvironment` et `ShadowMap`. Le renderer OpenGL gère jusqu'à 4 lumières directionnelles et 8 lumières ponctuelles par dessin, une lumière ambiante, l'atténuation des sources ponctuelles et une contribution spéculaire liée à la rugosité. Le shader peut recevoir une shadow map de profondeur et appliquer une comparaison de profondeur avec filtrage PCF 3×3.
+
+**Limites :** la réception des ombres est implémentée, mais la génération de la shadow map (framebuffer et passe de profondeur) doit encore être fournie par l'application hôte. Les lumières et ombres ne sont pas encore raccordées à l'inspecteur Qt/Python ni aux composants de scène. Les tests sont ajoutés mais non exécutés ; la compilation reste reportée à la fin du projet.
+
+Documentation : [Phase 15 — Éclairage dynamique et ombres](docs/PHASE_15_DYNAMIC_LIGHTING_SHADOWS.md).
