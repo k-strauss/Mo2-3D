@@ -31,7 +31,7 @@ jobs:
 
       - name: Verifier la syntaxe Python
         run: |
-          python -m py_compile interpreteur.py mo2_compiler.py mo2_engine/compiler.py
+          python -m py_compile interpreteur.py mo2_compiler.py mo2_engine/compiler.py mo2_engine/csharp.py mo2_engine/engine.py
       - name: Tester les fonctions du langage V1.0.3
         shell: bash
         run: |
@@ -418,3 +418,17 @@ jobs:
             dist/mon_jeu.txt
           if-no-files-found: error
           retention-days: 30
+
+  csharp-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+      - name: Installer .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Construire le host C#
+        run: dotnet build integrations/csharp/Mo2.Host/Mo2.Host.csproj --configuration Release
+      - name: Construire le script exemple
+        run: dotnet build integrations/csharp/SampleGame/SampleGame.csproj --configuration Release
