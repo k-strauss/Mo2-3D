@@ -75,7 +75,7 @@ bool Skeleton::valid() const noexcept {
     for(std::size_t i=0;i<bones.size();++i){
         const auto& bone=bones[i];
         if(bone.name.empty() || !names.insert(bone.name).second ||
-           bone.parent_index>=static_cast<int>(bones.size()) ||
+           bone.parent_index < -1 || bone.parent_index>=static_cast<int>(bones.size()) ||
            bone.parent_index==static_cast<int>(i) ||
            !finite_vec(bone.bind_translation)||!finite_vec(bone.bind_scale)||
            !std::isfinite(bone.bind_rotation.length())) return false;
