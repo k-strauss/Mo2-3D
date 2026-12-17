@@ -18,5 +18,6 @@
 
 ## Limites de sécurité
 - Les plugins Python et extensions C++ s'exécutent dans le processus hôte et ne sont pas sandboxés.
-- L'authentification TCP facultative ne chiffre pas les échanges. Pour Internet ou un réseau non fiable, utiliser une couche TLS/VPN et ne pas exposer un serveur non protégé.
+- Jeton d'authentification facultatif sur le serveur TCP ; le client doit fournir le même jeton (minimum 16 caractères).
+- Le jeton d'authentification ne chiffre pas les échanges. Pour Internet ou un réseau non fiable, utiliser une couche TLS/VPN et ne pas exposer un serveur non protégé.
 - Les seuils sont configurables et doivent être adaptés aux jeux et plateformes visés.
