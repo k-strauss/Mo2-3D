@@ -48,8 +48,8 @@ class CompilerV2Tests(unittest.TestCase):
             source = Path(folder) / "game.txt"
             output = Path(folder) / "game.mo2c"
             source.write_text(
-                "score << 6;\\n!double : {\\n return $score * 2;\\n}\\n"
-                "resultat << double;\\n",
+                "score << 6;\n!double : {\n return $score * 2;\n}\n"
+                "resultat << double;\n",
                 encoding="utf-8",
             )
             compile_file(source, output)
