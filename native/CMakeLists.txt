@@ -1,5 +1,6 @@
 add_library(mo2_native_core
     src/scene.cpp
+    src/opengl_renderer.cpp
 )
 target_include_directories(mo2_native_core PUBLIC include)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
