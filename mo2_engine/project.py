@@ -74,6 +74,7 @@ class Project:
             "Assets/Audio",
             "Scripts",
             "Builds",
+            "Plugins",
         ):
             (root / relative).mkdir(parents=True, exist_ok=True)
 
@@ -115,7 +116,7 @@ class Project:
             "name": self.name,
             "settings": self.settings,
             "default_scene": self.default_scene,
-            "folders": ["Scenes", "Assets", "Scripts", "Builds"],
+            "folders": ["Scenes", "Assets", "Scripts", "Builds", "Plugins"],
         }
 
     def save(self) -> None:
