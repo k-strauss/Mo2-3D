@@ -107,6 +107,49 @@ class SceneViewport(QWidget):
         color = QColor(str(value))
         return color if color.isValid() else QColor("#6b9bd2")
 
+    def _lit_color(self, color, obj):
+        if not self.scene or not self.editor:
+            return color
+        lights = self.editor.session.lighting.lights(self.scene)
+        if not lights:
+            return color
+        factor = self.editor.session.lighting.intensity_at(self.scene, obj)
+        return QColor(min(255, int(color.red() * factor)),
+                      min(255, int(color.green() * factor)),
+                      min(255, int(color.blue() * factor)), color.alpha())
+
+    def _draw_effects(self, painter, objects):
+        if not self.editor:
+            return
+        from PySide6.QtCore import QPointF
+        for obj in objects:
+            data = self._data(obj)
+            center = self._object_screen_center(obj)
+            light = data.get("light", {})
+            if light and light.get("enabled", True):
+                painter.save()
+                painter.setPen(QPen(QColor(light.get("color", "#fff0c2")), 2))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                radius = max(8, min(80, float(light.get("range", 250)) * self.zoom * 0.15))
+                painter.drawEllipse(center, radius, radius)
+                painter.setBrush(QColor(light.get("color", "#fff0c2")))
+                painter.drawEllipse(center, 5, 5)
+                painter.restore()
+            emitter = obj.get_component("ParticleEmitter")
+            if emitter and emitter.enabled:
+                props = data.get("emitter", {})
+                base = QColor(props.get("color", "#ff9b38"))
+                for particle in self.editor.session.particles.particles_for(obj.id):
+                    alpha = max(0, min(255, int(255 * (1 - particle["age"] / max(0.01, particle["life"])))))
+                    color = QColor(base)
+                    color.setAlpha(alpha)
+                    diameter = max(1.0, float(props.get("size", 4.0)) * (1 - particle["age"] / particle["life"]))
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(color)
+                    painter.drawEllipse(QPointF(center.x() + particle["x"] * self.zoom,
+                                                center.y() + particle["y"] * self.zoom),
+                                        diameter, diameter)
+
     def _draw_obj_mesh(self, painter, obj, data):
         from PySide6.QtCore import QPointF
         path = self.project_root / data["model"]["asset_path"]
@@ -135,7 +178,7 @@ class SceneViewport(QWidget):
             factor = 500 / max(120, 500 + data["z"] + z)
             projected.append(QPointF(cx + (data["x"] + xr + z * .35) * factor,
                                      cy + (data["y"] + yr - z * .22) * factor))
-        base = self._color(data["color"])
+        base = self._lit_color(self._color(data["color"]), obj)
         for face in mesh["faces"]:
             painter.setPen(QPen(QColor("#17202a"), 1))
             painter.setBrush(base)
@@ -165,7 +208,7 @@ class SceneViewport(QWidget):
                 w, h = d["w"] * self.zoom, d["h"] * self.zoom
                 x, y = cx + d["x"] * self.zoom - w/2, cy + d["y"] * self.zoom - h/2
                 painter.save(); painter.translate(x+w/2, y+h/2); painter.rotate(d["rotation"])
-                color = self._color(d["color"]); painter.setPen(QPen(color.lighter(145), 2)); painter.setBrush(color)
+                color = self._lit_color(self._color(d["color"]), obj); painter.setPen(QPen(color.lighter(145), 2)); painter.setBrush(color)
                 rect = QRectF(-w/2, -h/2, w, h)
                 if d["sprite"].get("asset_path") and self.project_root:
                     asset_file = self.project_root / d["sprite"]["asset_path"]
@@ -212,12 +255,13 @@ class SceneViewport(QWidget):
                     x,y,zz=v; xr=x*math.cos(angle)-y*math.sin(angle); yr=x*math.sin(angle)+y*math.cos(angle)
                     factor=500/max(120,500+d["z"]+zz)
                     return QPointF(cx+(d["x"]+xr+zz*.35)*factor, cy+(d["y"]+yr-zz*.22)*factor)
-                points=[project(v) for v in vertices]; base=self._color(d["color"])
+                points=[project(v) for v in vertices]; base=self._lit_color(self._color(d["color"]), obj)
                 faces=[((0,1,2,3),78),((4,5,6,7),112),((0,1,5,4),95),((1,2,6,5),68),((2,3,7,6),62),((3,0,4,7),84)]
                 for indices,light in faces:
                     painter.setPen(QPen(QColor("#17202a"),1)); painter.setBrush(base.lighter(light))
                     painter.drawPolygon(QPolygonF([points[i] for i in indices]))
                 painter.setPen(QColor("#e8edf4")); painter.drawText(points[0]+QPointF(0,-8),obj.label)
+        self._draw_effects(painter, objects)
         selected = self.scene.find_object(self.editor.selected_object_id) if self.scene and self.editor and self.editor.selected_object_id else None
         if selected and selected.active:
             self._draw_gizmo(painter, selected)
