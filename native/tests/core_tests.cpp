@@ -1,23 +1,57 @@
+#include "mo2/core/camera.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 
 #include <cassert>
+#include <cmath>
+
+namespace {
+bool near(float a, float b, float epsilon=0.0001F) {
+    return std::fabs(a-b) <= epsilon;
+}
+}
 
 int main() {
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
     assert((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F});
+    assert(near(mo2::Vec3::dot({1,0,0},{0,1,0}),0.0F));
+    assert(mo2::Vec3::cross({1,0,0},{0,1,0}) == mo2::Vec3{0,0,1});
+
+    mo2::Transform transform;
+    transform.position={3.0F,4.0F,5.0F};
+    transform.rotation={0.0F,0.0F,90.0F};
+    transform.scale={2.0F,3.0F,4.0F};
+    const auto world=transform.matrix();
+    assert(near(world.at(0,3),3.0F) && near(world.at(1,3),4.0F) && near(world.at(2,3),5.0F));
+    assert(near(world.at(0,0),0.0F) && near(world.at(1,0),2.0F));
+
+    const auto perspective=mo2::Mat4::perspective(60.0F,16.0F/9.0F,0.1F,1000.0F);
+    assert(perspective.at(0,0)>0.0F && near(perspective.at(3,2),-1.0F));
+    const auto ortho=mo2::Mat4::orthographic(-5,5,-5,5,0.1F,100.0F);
+    assert(near(ortho.at(0,0),0.2F));
+
+    mo2::Camera camera;
+    assert(camera.set_viewport(1280,720));
+    assert(near(camera.aspect_ratio,1280.0F/720.0F));
+    assert(camera.forward()==mo2::Vec3{0.0F,0.0F,-1.0F});
+    assert(camera.view_projection_matrix().at(3,3)!=0.0F);
+    mo2::Ray ray;
+    assert(camera.screen_point_to_ray(640,360,1280,720,ray));
+    assert(near(ray.direction.x,0.0F) && near(ray.direction.y,0.0F) && near(ray.direction.z,-1.0F));
+    assert(!camera.screen_point_to_ray(-1,20,1280,720,ray));
+    camera.projection=mo2::ProjectionType::Orthographic;
+    assert(camera.screen_point_to_ray(640,360,1280,720,ray));
+    assert(near(ray.direction.z,-1.0F));
 
     mo2::Scene scene;
     const auto player = scene.create_entity("Joueur");
     assert(scene.entity_count() == 1);
-
     auto* entity = scene.find_entity(player);
     assert(entity != nullptr);
     assert(entity->name == "Joueur");
     entity->transform.position = {10.0F, 0.0F, 5.0F};
     assert(scene.find_entity(player)->transform.position.x == 10.0F);
-
     assert(scene.destroy_entity(player));
     assert(!scene.destroy_entity(player));
     assert(scene.find_entity(player) == nullptr);
