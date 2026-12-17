@@ -1029,3 +1029,22 @@ Le moteur inclut maintenant un premier transport multijoueur TCP client/serveur 
 Documentation : [Phase 25 — Multijoueur et réseau](docs/PHASE_25_MULTIPLAYER_NETWORK.md).
 
 **Sécurité :** les actions reçues sont des demandes à valider côté serveur, jamais des modifications de scène appliquées automatiquement. TLS, authentification, matchmaking, prédiction réseau et réplication delta restent à développer. Ne pas exposer ce prototype sur Internet sans protections supplémentaires.
+
+
+## Phase 26 — Système de plugins et extensions
+
+Mo2-3D Engine dispose maintenant d'un gestionnaire de plugins Python en complément du chargeur natif C++ de la phase 23 :
+
+- Découverte des extensions dans le dossier Plugins de chaque projet.
+- Manifeste plugin.json avec identifiant, version, API, point d'entrée, dépendances et activation.
+- Cycle de vie on_load, on_enable, on_disable et on_unload.
+- Dépendances avec vérification de version exacte, détection des cycles et protection au déchargement.
+- API PluginContext pour enregistrer des commandes, des types de composants et des événements.
+- Dossier de données propre à chaque plugin.
+- Menu Extensions dans l'éditeur : chargement explicite, liste et déchargement des extensions.
+- Exemple prêt à adapter dans examples/plugins/hello_world.
+- Tests dans tests/test_plugins.py.
+
+Le chargement est volontairement explicite : ouvrir un projet n'exécute pas automatiquement le code tiers. Les plugins Python et C++ ne sont pas isolés et doivent provenir de sources fiables. Le catalogue, les signatures, l'installation/mise à jour automatique, les permissions granulaires et les plages de versions semver restent à développer.
+
+Documentation : [Phase 26 — Système de plugins et extensions](docs/PHASE_26_PLUGIN_SYSTEM.md).
