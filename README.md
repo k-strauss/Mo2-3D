@@ -861,3 +861,12 @@ Le cœur C++ dispose maintenant d'une API d'importation de modèles compatible a
 **Important :** OBJ fonctionne sans dépendance supplémentaire. Pour lire réellement glTF, GLB et FBX, Assimp doit être présent dans l'environnement de compilation. Sans Assimp, le moteur indique clairement que ces trois formats ne sont pas activés. Le pipeline natif n'est pas encore relié au menu d'import et à la vue de l'éditeur Qt/Python : cette intégration reste à réaliser. Le renderer actuel n'utilise encore que positions et couleurs ; normales, UV, textures et matériaux complets arrivent dans les phases 14 et 15. Les rigs/animations de modèles sont prévus en phase 17.
 
 Documentation : [Phase 13 — Importation des modèles 3D](docs/PHASE_13_MODEL_IMPORT.md).
+
+
+## Phase 14 — Matériaux PBR, textures et shaders
+
+Le renderer natif introduit les structures `PbrMaterial`, `TextureData` et `GpuTexture`. Les sommets contiennent maintenant des normales et coordonnées UV. Le backend OpenGL peut envoyer une texture RGBA8 au GPU et dessiner un maillage avec couleur de base, metallicité, rugosité, émission, opacité et texture albedo. Le shader GLSL combine ces propriétés avec un éclairage directionnel simple. L'importeur Assimp préserve désormais les normales et le premier canal UV des modèles.
+
+**Limites :** aucun décodeur d'image PNG/JPEG n'est encore embarqué : les pixels RGBA8 doivent être fournis par l'appelant. Le shader est une première approximation PBR, sans IBL, ombres, tone mapping ni pipeline complet Cook-Torrance. Les matériaux importés depuis glTF/FBX/MTL ne sont pas encore automatiquement associés aux maillages. Le backend natif n'est pas encore connecté à l'éditeur Qt/Python. La compilation et les tests natifs sont réservés à la fin du projet.
+
+Documentation : [Phase 14 — Matériaux PBR, textures et shaders](docs/PHASE_14_MATERIALS_PBR_TEXTURES.md).
