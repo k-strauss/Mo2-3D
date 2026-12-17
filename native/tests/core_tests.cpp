@@ -73,6 +73,21 @@ int main() {
     mo2::GpuMesh empty_gpu_mesh;
     assert(!empty_gpu_mesh.valid());
 
+    mo2::PbrMaterial pbr;
+    assert(mo2::is_valid_material(pbr));
+    pbr.metallic = 1.0F;
+    pbr.roughness = 0.04F;
+    pbr.emissive[1] = 2.0F;
+    assert(mo2::is_valid_material(pbr));
+    pbr.roughness = 0.0F;
+    assert(!mo2::is_valid_material(pbr));
+    mo2::TextureData pixel_texture{1, 1, {255, 128, 64, 255}};
+    assert(mo2::is_valid_texture(pixel_texture));
+    pixel_texture.rgba.pop_back();
+    assert(!mo2::is_valid_texture(pixel_texture));
+    mo2::GpuTexture empty_texture;
+    assert(!empty_texture.valid());
+
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
         std::ofstream obj(obj_path);
