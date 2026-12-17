@@ -48,7 +48,7 @@ Les exécutables doivent être construits sur leur système cible ; les biblioth
 - Limitation du delta de temps et du nombre d'objets avant la mise à jour des systèmes.
 - Mesures CPU bornées avec moyenne, maximum, percentile 95 et dépassements du budget de frame.
 - Les extensions Python et bibliothèques natives restent du code de confiance exécuté dans le processus hôte ; ces contrôles ne constituent pas une sandbox.
-- L'authentification réseau optionnelle protège l'accès au serveur mais le transport TCP n'est pas chiffré : utiliser TLS/VPN pour un réseau non fiable.
+- Jeton d'authentification réseau facultatif (16 caractères minimum) ; TCP reste non chiffré, utiliser TLS/VPN sur un réseau non fiable.
 
 ## Grammaire du langage
 
