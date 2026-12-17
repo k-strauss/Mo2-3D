@@ -7,6 +7,7 @@
 #include "mo2/animation/skeletal_animation.hpp"
 #include "mo2/ai/navigation.hpp"
 #include "mo2/audio/audio_engine.hpp"
+#include "mo2/plugins/plugin_manager.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -29,7 +30,7 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 }
 
-int main() {
+int main(int argc, char** argv) {
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
     assert((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F});
@@ -289,5 +290,28 @@ int main() {
     const std::filesystem::path glb_path("example.glb");
     assert(mo2::model_format_supported(glb_path));
     assert(mo2::model_format_requires_assimp(glb_path));
+
+    // Phase 23: load a real native extension, validate ABI and unload its registrations.
+    if (argc > 1) {
+        std::vector<std::string> plugin_logs;
+        mo2::plugins::PluginManager plugins(
+            [&plugin_logs](int, const std::string& message) { plugin_logs.push_back(message); });
+        std::string plugin_error;
+        assert(plugins.load(argv[1], plugin_error));
+        const auto loaded = plugins.loaded_plugins();
+        assert(loaded.size() == 1);
+        assert(loaded.front().id == "mo2.sample.extension");
+        assert(loaded.front().version == "1.0.0");
+        const auto component_types = plugins.component_types();
+        assert(component_types.size() == 1);
+        assert(component_types.front() == "SampleExtensionComponent");
+        assert(!plugin_logs.empty());
+        assert(!plugins.load(argv[1], plugin_error)); // Duplicate plugin id is rejected.
+        assert(plugins.unload("mo2.sample.extension", plugin_error));
+        assert(plugins.loaded_plugins().empty());
+        assert(plugins.component_types().empty());
+        assert(!plugins.unload("mo2.sample.extension", plugin_error));
+    }
+
     return 0;
 }
