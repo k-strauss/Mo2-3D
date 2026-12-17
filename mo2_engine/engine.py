@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import logging
+from time import perf_counter
 
 from .csharp import CSharpRuntime, CSharpRuntimeError
 from .models import Component
@@ -19,6 +20,7 @@ from .ui import UIDocument, UISystem
 from .network import MultiplayerSession
 from .plugins import PluginManager
 from .diagnostics import Debugger, Profiler
+from .hardening import EngineLimits, FrameMetrics, clamp_delta_time, validate_scene_budget
 
 
 class EngineSession:
@@ -44,6 +46,8 @@ class EngineSession:
         self.plugins = PluginManager()
         self.debugger = Debugger()
         self.profiler = Profiler()
+        self.limits = EngineLimits()
+        self.frame_metrics = FrameMetrics()
 
     @property
     def active_scene(self) -> Scene:
@@ -102,6 +106,9 @@ class EngineSession:
         """Avance les systèmes Python et les scripts C# attachés, si non suspendus."""
         if not self.debugger.before_frame():
             return []
+        delta_time = clamp_delta_time(delta_time, limits=self.limits)
+        validate_scene_budget(self.active_scene, limits=self.limits)
+        frame_started = perf_counter()
         self.profiler.begin_frame()
         try:
             with self.profiler.measure("physics"):
@@ -123,6 +130,7 @@ class EngineSession:
             return collisions
         finally:
             self.profiler.end_frame()
+            self.frame_metrics.record((perf_counter() - frame_started) * 1000.0)
             self.debugger.after_frame()
 
 
