@@ -140,6 +140,15 @@ ModelImportResult import_assimp(const std::filesystem::path& path) {
             RenderVertex vertex;
             const auto& p=source->mVertices[i];
             vertex.position[0]=p.x; vertex.position[1]=p.y; vertex.position[2]=p.z;
+            if(source->HasNormals()) {
+                vertex.normal[0]=source->mNormals[i].x;
+                vertex.normal[1]=source->mNormals[i].y;
+                vertex.normal[2]=source->mNormals[i].z;
+            }
+            if(source->HasTextureCoords(0)) {
+                vertex.uv[0]=source->mTextureCoords[0][i].x;
+                vertex.uv[1]=source->mTextureCoords[0][i].y;
+            }
             if(source->HasVertexColors(0)) {
                 const auto& color=source->mColors[0][i];
                 vertex.color[0]=color.r; vertex.color[1]=color.g;
