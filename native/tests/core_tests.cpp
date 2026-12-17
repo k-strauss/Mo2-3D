@@ -33,7 +33,7 @@ bool near(float a, float b, float epsilon=0.0001F) {
 int main(int argc, char** argv) {
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
-    assert((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F});
+    assert(((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F}));
     assert(near(mo2::Vec3::dot({1,0,0},{0,1,0}),0.0F));
     assert((mo2::Vec3::cross({1,0,0},{0,1,0}) == mo2::Vec3{0,0,1}));
 
