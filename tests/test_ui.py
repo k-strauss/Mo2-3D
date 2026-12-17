@@ -73,7 +73,7 @@ class UISystemTests(unittest.TestCase):
         second = root.add(UIElement(kind="button", name="Two", preferred_size=(100, 30)))
         system = UISystem()
         system.add_document(UIDocument(root=root))
-        rects = system.layout(400, 300)
+        rects = system.layout(1280, 720)
         self.assertEqual(rects[first.id].y, 10)
         self.assertEqual(rects[second.id].y, 35)
 
