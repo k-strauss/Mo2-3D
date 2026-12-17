@@ -996,3 +996,21 @@ ctest --test-dir build --build-config Release --output-on-failure
 ```
 
 **Sécurité :** les plugins C++ s'exécutent avec les permissions du moteur. Une ABI versionnée ne constitue pas un bac à sable. Ne charger que des extensions fiables. Les bibliothèques doivent être compilées pour le système et l'architecture ciblés.
+
+
+## Phase 24 — Interface utilisateur et systèmes de jeu
+
+Le système `mo2_engine.ui` fournit des documents d'interface 2D et des contrôles interactifs :
+
+- Canvas et éléments panel, button, label, image, slider, toggle, progress et input.
+- Rectangles, ancres, pivots et mise à l'échelle responsive.
+- Layout groups horizontaux/verticaux avec padding et espacement.
+- Interactions pointeur, focus clavier et saisie de texte.
+- Événements click, change et focus récupérables via `drain_events()`.
+- Intégration dans `EngineSession` et mise à jour dans la boucle du jeu.
+
+Exemple : construire un canvas avec `UIElement`, l'enregistrer avec `EngineSession.add_ui_document()`, puis lire les événements UI pendant le jeu.
+
+Documentation : [Phase 24 — Interface utilisateur et systèmes de jeu](docs/PHASE_24_UI_GAME_SYSTEMS.md).
+
+**Limites :** ce jalon fournit la structure, le layout et les interactions, pas encore le rendu graphique des widgets dans le viewport. Le système de polices, les transitions, les thèmes avancés, le HUD visuel et l'éditeur UI seront ajoutés ultérieurement.
