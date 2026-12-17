@@ -38,6 +38,16 @@ constexpr GLenum GL_UNSIGNED_INT = 0x1405;
 constexpr GLenum GL_COLOR_BUFFER_BIT = 0x00004000;
 constexpr GLenum GL_DEPTH_BUFFER_BIT = 0x00000100;
 constexpr GLenum GL_DEPTH_TEST = 0x0B71;
+constexpr GLenum GL_TEXTURE_2D = 0x0DE1;
+constexpr GLenum GL_TEXTURE0 = 0x84C0;
+constexpr GLenum GL_RGBA = 0x1908;
+constexpr GLenum GL_UNSIGNED_BYTE = 0x1401;
+constexpr GLenum GL_TEXTURE_MIN_FILTER = 0x2801;
+constexpr GLenum GL_TEXTURE_MAG_FILTER = 0x2800;
+constexpr GLenum GL_LINEAR = 0x2601;
+constexpr GLenum GL_TEXTURE_WRAP_S = 0x2802;
+constexpr GLenum GL_TEXTURE_WRAP_T = 0x2803;
+constexpr GLenum GL_REPEAT = 0x2901;
 
 template <typename Function>
 bool load_function(Function& target, OpenGLRenderer::ProcAddressLoader loader,
@@ -50,20 +60,47 @@ const char* vertex_shader_source = R"GLSL(
 #version 330 core
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec4 aColor;
+layout(location = 2) in vec3 aNormal;
+layout(location = 3) in vec2 aUv;
 uniform mat4 uMvp;
 out vec4 vertexColor;
+out vec3 vertexNormal;
+out vec2 vertexUv;
 void main() {
     gl_Position = uMvp * vec4(aPosition, 1.0);
     vertexColor = aColor;
+    vertexNormal = aNormal;
+    vertexUv = aUv;
 }
 )GLSL";
 
 const char* fragment_shader_source = R"GLSL(
 #version 330 core
 in vec4 vertexColor;
+in vec3 vertexNormal;
+in vec2 vertexUv;
+uniform vec4 uBaseColor;
+uniform float uMetallic;
+uniform float uRoughness;
+uniform vec3 uEmissive;
+uniform float uOpacity;
+uniform int uHasAlbedoTexture;
+uniform sampler2D uAlbedoTexture;
 out vec4 fragmentColor;
 void main() {
-    fragmentColor = vertexColor;
+    vec4 albedo = uBaseColor * vertexColor;
+    if (uHasAlbedoTexture == 1) albedo *= texture(uAlbedoTexture, vertexUv);
+    vec3 n = normalize(vertexNormal);
+    vec3 lightDir = normalize(vec3(0.35, 0.8, 0.45));
+    float ndotl = max(dot(n, lightDir), 0.0);
+    vec3 viewDir = vec3(0.0, 0.0, 1.0);
+    vec3 halfDir = normalize(lightDir + viewDir);
+    float specPower = mix(128.0, 4.0, uRoughness);
+    float specular = pow(max(dot(n, halfDir), 0.0), specPower);
+    vec3 f0 = mix(vec3(0.04), albedo.rgb, uMetallic);
+    vec3 diffuse = albedo.rgb * (1.0 - uMetallic) * (0.18 + 0.82 * ndotl);
+    vec3 lit = diffuse + f0 * specular * (1.0 - 0.5 * uRoughness) + uEmissive;
+    fragmentColor = vec4(lit, albedo.a * uOpacity);
 }
 )GLSL";
 
@@ -84,6 +121,16 @@ struct OpenGLRenderer::Api {
     void (MO2_GL_CALL *DeleteProgram)(GLuint){};
     GLint (MO2_GL_CALL *GetUniformLocation)(GLuint, const GLchar*){};
     void (MO2_GL_CALL *UniformMatrix4fv)(GLint, GLsizei, GLboolean, const GLfloat*){};
+    void (MO2_GL_CALL *Uniform4fv)(GLint, GLsizei, const GLfloat*){};
+    void (MO2_GL_CALL *Uniform3fv)(GLint, GLsizei, const GLfloat*){};
+    void (MO2_GL_CALL *Uniform1f)(GLint, GLfloat){};
+    void (MO2_GL_CALL *Uniform1i)(GLint, GLint){};
+    void (MO2_GL_CALL *GenTextures)(GLsizei, GLuint*){};
+    void (MO2_GL_CALL *BindTexture)(GLenum, GLuint){};
+    void (MO2_GL_CALL *DeleteTextures)(GLsizei, const GLuint*){};
+    void (MO2_GL_CALL *TexImage2D)(GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void*){};
+    void (MO2_GL_CALL *TexParameteri)(GLenum, GLenum, GLint){};
+    void (MO2_GL_CALL *ActiveTexture)(GLenum){};
     void (MO2_GL_CALL *GenVertexArrays)(GLsizei, GLuint*){};
     void (MO2_GL_CALL *BindVertexArray)(GLuint){};
     void (MO2_GL_CALL *DeleteVertexArrays)(GLsizei, const GLuint*){};
@@ -157,6 +204,16 @@ bool OpenGLRenderer::initialize(ProcAddressLoader loader, std::string* error) {
     MO2_LOAD_GL(DeleteProgram, DeleteProgram)
     MO2_LOAD_GL(GetUniformLocation, GetUniformLocation)
     MO2_LOAD_GL(UniformMatrix4fv, UniformMatrix4fv)
+    MO2_LOAD_GL(Uniform4fv, Uniform4fv)
+    MO2_LOAD_GL(Uniform3fv, Uniform3fv)
+    MO2_LOAD_GL(Uniform1f, Uniform1f)
+    MO2_LOAD_GL(Uniform1i, Uniform1i)
+    MO2_LOAD_GL(GenTextures, GenTextures)
+    MO2_LOAD_GL(BindTexture, BindTexture)
+    MO2_LOAD_GL(DeleteTextures, DeleteTextures)
+    MO2_LOAD_GL(TexImage2D, TexImage2D)
+    MO2_LOAD_GL(TexParameteri, TexParameteri)
+    MO2_LOAD_GL(ActiveTexture, ActiveTexture)
     MO2_LOAD_GL(GenVertexArrays, GenVertexArrays)
     MO2_LOAD_GL(BindVertexArray, BindVertexArray)
     MO2_LOAD_GL(DeleteVertexArrays, DeleteVertexArrays)
@@ -225,7 +282,14 @@ bool OpenGLRenderer::initialize(ProcAddressLoader loader, std::string* error) {
     }
 
     mvp_location_ = api_->GetUniformLocation(program_, "uMvp");
-    if (mvp_location_ < 0) {
+    base_color_location_ = api_->GetUniformLocation(program_, "uBaseColor");
+    metallic_location_ = api_->GetUniformLocation(program_, "uMetallic");
+    roughness_location_ = api_->GetUniformLocation(program_, "uRoughness");
+    emissive_location_ = api_->GetUniformLocation(program_, "uEmissive");
+    opacity_location_ = api_->GetUniformLocation(program_, "uOpacity");
+    has_texture_location_ = api_->GetUniformLocation(program_, "uHasAlbedoTexture");
+    albedo_sampler_location_ = api_->GetUniformLocation(program_, "uAlbedoTexture");
+    if (mvp_location_ < 0 || base_color_location_ < 0 || metallic_location_ < 0 || roughness_location_ < 0 || emissive_location_ < 0 || opacity_location_ < 0 || has_texture_location_ < 0 || albedo_sampler_location_ < 0) {
         if (error) *error = "Uniforme uMvp introuvable dans le shader.";
         shutdown();
         return false;
@@ -291,6 +355,10 @@ bool OpenGLRenderer::upload_mesh(const MeshData& source, GpuMesh& destination,
     api_->VertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE,
         static_cast<GLsizei>(sizeof(RenderVertex)),
         reinterpret_cast<const void*>(offsetof(RenderVertex, color)));
+    api_->EnableVertexAttribArray(2);
+    api_->VertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(RenderVertex)), reinterpret_cast<const void*>(offsetof(RenderVertex, normal)));
+    api_->EnableVertexAttribArray(3);
+    api_->VertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(RenderVertex)), reinterpret_cast<const void*>(offsetof(RenderVertex, uv)));
     api_->BindVertexArray(0);
 
     destination = {vao, vbo, ebo,
@@ -298,20 +366,52 @@ bool OpenGLRenderer::upload_mesh(const MeshData& source, GpuMesh& destination,
     return true;
 }
 
-bool OpenGLRenderer::draw_mesh(const GpuMesh& mesh,
-                               const std::array<float, 16>& mvp) const {
-    if (!initialized() || !mesh.valid() ||
-        mesh.index_count > static_cast<std::uint32_t>(
-            std::numeric_limits<GLsizei>::max())) {
-        return false;
-    }
+bool OpenGLRenderer::upload_texture(const TextureData& source, GpuTexture& destination,
+                                   std::string* error) {
+    if (!initialized()) { if (error) *error = "Le renderer OpenGL n'est pas initialisé."; return false; }
+    if (!is_valid_texture(source)) { if (error) *error = "Texture RGBA invalide."; return false; }
+    if (destination.valid()) release_texture(destination);
+    GLuint texture = 0;
+    api_->GenTextures(1, &texture);
+    if (!texture) { if (error) *error = "Création de texture OpenGL impossible."; return false; }
+    api_->BindTexture(GL_TEXTURE_2D, texture);
+    api_->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    api_->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    api_->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    api_->TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    api_->TexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(GL_RGBA), static_cast<GLsizei>(source.width), static_cast<GLsizei>(source.height), 0, GL_RGBA, GL_UNSIGNED_BYTE, source.rgba.data());
+    destination = {texture, source.width, source.height};
+    return true;
+}
+
+bool OpenGLRenderer::draw_mesh(const GpuMesh& mesh, const std::array<float, 16>& mvp) const {
+    return draw_mesh(mesh, mvp, PbrMaterial{}, nullptr);
+}
+
+bool OpenGLRenderer::draw_mesh(const GpuMesh& mesh, const std::array<float, 16>& mvp,
+                               const PbrMaterial& material, const GpuTexture* albedo) const {
+    if (!initialized() || !mesh.valid() || !is_valid_material(material) ||
+        mesh.index_count > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max())) return false;
+    const bool use_texture = material.use_albedo_texture && albedo && albedo->valid();
     api_->UseProgram(program_);
     api_->UniformMatrix4fv(mvp_location_, 1, GL_FALSE, mvp.data());
+    api_->Uniform4fv(base_color_location_, 1, material.base_color);
+    api_->Uniform1f(metallic_location_, material.metallic);
+    api_->Uniform1f(roughness_location_, material.roughness);
+    api_->Uniform3fv(emissive_location_, 1, material.emissive);
+    api_->Uniform1f(opacity_location_, material.opacity);
+    api_->Uniform1i(has_texture_location_, use_texture ? 1 : 0);
+    api_->Uniform1i(albedo_sampler_location_, 0);
+    if (use_texture) { api_->ActiveTexture(GL_TEXTURE0); api_->BindTexture(GL_TEXTURE_2D, albedo->handle); }
     api_->BindVertexArray(mesh.vertex_array);
-    api_->DrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.index_count),
-                       GL_UNSIGNED_INT, nullptr);
+    api_->DrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.index_count), GL_UNSIGNED_INT, nullptr);
     api_->BindVertexArray(0);
     return true;
+}
+
+void OpenGLRenderer::release_texture(GpuTexture& texture) noexcept {
+    if (api_ && texture.handle) api_->DeleteTextures(1, &texture.handle);
+    texture = {};
 }
 
 void OpenGLRenderer::release_mesh(GpuMesh& mesh) noexcept {
@@ -333,6 +433,9 @@ void OpenGLRenderer::shutdown() noexcept {
     }
     program_ = 0;
     mvp_location_ = -1;
+    base_color_location_ = metallic_location_ = roughness_location_ = -1;
+    emissive_location_ = opacity_location_ = has_texture_location_ = -1;
+    albedo_sampler_location_ = -1;
 }
 
 } // namespace mo2
