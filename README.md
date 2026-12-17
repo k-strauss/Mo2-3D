@@ -28,6 +28,19 @@ Sur un ordinateur avec Python 3.12 installé :
 
 L'interpréteur lit automatiquement le fichier `mon_jeu.txt` placé dans le même dossier. Si ce fichier manque, il affiche une erreur et s'arrête.
 
+## Phase 27 — Compilation multiplateforme
+
+Le workflow `Multiplateforme Mo2-3D` prépare et vérifie les versions Windows, Linux et macOS :
+
+- Matrice de construction sur Windows, Ubuntu et macOS.
+- Installation des dépendances Python et vérification de toute la suite de tests.
+- Configuration, compilation et tests C++ natifs avec CMake/CTest sur les trois systèmes.
+- Construction des paquets de l'éditeur et de l'interpréteur avec PyInstaller sur chaque système.
+- Publication d'un artefact distinct par système d'exploitation.
+- Construction du host C# et de l'exemple .NET 8 sur Ubuntu.
+
+Les exécutables doivent être construits sur leur système cible ; les bibliothèques et dépendances système peuvent varier.
+
 ## Grammaire du langage
 
 Chaque instruction occupe une ligne et suit cette forme :
