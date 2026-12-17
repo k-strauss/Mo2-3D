@@ -43,6 +43,7 @@ class SceneViewport(QWidget):
         self.active_tool = 'select'
         self.editor = None
         self._drag_state = None
+        self._ui_pointer_active = False
         self._animation_timer = QTimer(self)
         self._animation_timer.setInterval(33)
         self._animation_timer.timeout.connect(self.update)
@@ -280,7 +281,69 @@ class SceneViewport(QWidget):
             self._draw_gizmo(painter, selected)
         painter.setPen(QColor("#e4e9f0")); painter.drawText(18,28,f"VUE SCÈNE · {self.mode} · {self.active_tool.upper()}")
         painter.setPen(QColor("#aab4c2")); painter.drawText(18,self.height()-18,f"{len(self.scene.objects) if self.scene else 0} objet(s) · rendu aperçu")
+        self._draw_ui_overlay(painter)
         painter.end()
+
+    def _draw_ui_overlay(self, painter):
+        if not self.editor:
+            return
+        ui = self.editor.session.ui
+        rects = ui.layout(max(1, self.width()), max(1, self.height()))
+
+        def draw(element):
+            if not element.visible:
+                return
+            rect = rects.get(element.id)
+            if rect is not None:
+                from PySide6.QtCore import QRectF
+                from PySide6.QtGui import QFont
+                area = QRectF(rect.x, rect.y, rect.width, rect.height)
+                style = element.style
+                background = style.get("background")
+                if background is None and element.kind in {"panel", "button", "input"}:
+                    background = {"panel": "#202b3acc", "button": "#3269a8", "input": "#111923"}.get(element.kind)
+                if background:
+                    painter.setBrush(QColor(background))
+                    painter.setPen(QPen(QColor(style.get("border", "#8294aa")), 1))
+                    painter.drawRoundedRect(area, float(style.get("radius", 5)), float(style.get("radius", 5)))
+                if element.kind == "image" and element.image and self.project_root:
+                    key = str(self.project_root / element.image)
+                    image = self._image_cache.get(key)
+                    if image is None:
+                        image = QImage(key)
+                        self._image_cache[key] = image
+                    if not image.isNull():
+                        painter.drawImage(area, image)
+                elif element.kind in {"label", "button", "input"}:
+                    painter.setPen(QColor(style.get("color", "#f3f6fb")))
+                    painter.setFont(QFont(style.get("font", "Arial"), int(style.get("font_size", 12))))
+                    painter.drawText(area.adjusted(8, 2, -8, -2),
+                                     Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                                     element.text)
+                elif element.kind in {"slider", "progress"}:
+                    painter.setPen(Qt.PenStyle.NoPen)
+                    painter.setBrush(QColor(style.get("track", "#536273")))
+                    painter.drawRoundedRect(area, 4, 4)
+                    span = max(0.0, element.maximum - element.minimum)
+                    ratio = 0.0 if span == 0 else min(1.0, max(0.0, (float(element.value) - element.minimum) / span))
+                    fill = QRectF(rect.x, rect.y, rect.width * ratio, rect.height)
+                    painter.setBrush(QColor(style.get("fill", "#4b9be8")))
+                    painter.drawRoundedRect(fill, 4, 4)
+                    if element.kind == "slider":
+                        painter.setBrush(QColor("#f5f7fa"))
+                        painter.drawEllipse(rect.x + rect.width * ratio - 6, rect.y + rect.height / 2 - 6, 12, 12)
+                elif element.kind == "toggle":
+                    painter.setPen(QPen(QColor("#dce4ef"), 1))
+                    painter.setBrush(QColor("#4b9be8") if element.value else QColor("#536273"))
+                    painter.drawRoundedRect(area, 5, 5)
+                    painter.setPen(QColor("#ffffff"))
+                    painter.drawText(area, Qt.AlignmentFlag.AlignCenter, "✓" if element.value else "")
+            for child in element.children:
+                draw(child)
+
+        for document in ui.documents:
+            for element in document.root.children:
+                draw(element)
 
     def _object_screen_center(self, obj):
         from PySide6.QtCore import QPointF
@@ -320,7 +383,13 @@ class SceneViewport(QWidget):
 
     def mousePressEvent(self, event):
         if event.button() != Qt.MouseButton.LeftButton: return super().mousePressEvent(event)
-        point=event.position(); obj=self._hit_test(point)
+        point=event.position()
+        if self.editor and self.editor.session.ui.pointer_down(point.x(), point.y()):
+            self._ui_pointer_active = True
+            self.update()
+            event.accept()
+            return
+        obj=self._hit_test(point)
         if self.editor: self.editor.select_object(obj.id if obj else None)
         if obj and self.active_tool != "select":
             center=self._object_screen_center(obj)
@@ -330,6 +399,12 @@ class SceneViewport(QWidget):
         event.accept()
 
     def mouseMoveEvent(self, event):
+        if self._ui_pointer_active and self.editor:
+            point = event.position()
+            self.editor.session.ui.pointer_move(point.x(), point.y())
+            self.update()
+            event.accept()
+            return
         if not self._drag_state or not self.scene: return super().mouseMoveEvent(event)
         obj=self.scene.find_object(self._drag_state["id"])
         if obj is None: return
@@ -355,6 +430,13 @@ class SceneViewport(QWidget):
         state["start"]=point; self.update(); event.accept()
 
     def mouseReleaseEvent(self, event):
+        if self._ui_pointer_active and self.editor:
+            point = event.position()
+            self.editor.session.ui.pointer_up(point.x(), point.y())
+            self._ui_pointer_active = False
+            self.update()
+            event.accept()
+            return
         if self._drag_state and self.editor:
             self.editor.refresh_inspector(); self.editor.log("Transformation appliquée à l'objet sélectionné.")
         self._drag_state=None
@@ -893,6 +975,13 @@ class Mo2EditorWindow(QMainWindow):
         self.refresh_inspector(); self.viewport.update()
 
     def keyPressEvent(self,event):
+        if self.editor:
+            ui = self.editor.session.ui
+            if event.key() == Qt.Key.Key_Backspace and ui.key_backspace():
+                self.update(); event.accept(); return
+            if event.text() and not (event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)):
+                if ui.text_input(event.text()):
+                    self.update(); event.accept(); return
         shortcuts={Qt.Key.Key_Q:"select",Qt.Key.Key_W:"move",Qt.Key.Key_E:"rotate",Qt.Key.Key_R:"scale"}
         if event.key() in shortcuts: self.set_tool(shortcuts[event.key()]); event.accept(); return
         if event.key() == Qt.Key.Key_Delete:
