@@ -153,12 +153,14 @@ class EngineSession:
                 commands = runtime.stop(objects=self._csharp_scene_snapshot())
                 apply_csharp_commands(self.active_scene, commands)
 
-    def host_multiplayer(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16):
-        """Démarre une session hôte. Le jeu valide les événements input reçus."""
-        return self.multiplayer.host(host, port, max_clients=max_clients)
+    def host_multiplayer(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16,
+                         auth_token: str | None = None):
+        """Démarre une session hôte ; le jeton est facultatif et le jeu valide les entrées."""
+        return self.multiplayer.host(host, port, max_clients=max_clients, auth_token=auth_token)
 
-    def join_multiplayer(self, host: str, port: int, *, timeout: float = 5.0) -> None:
-        self.multiplayer.join(host, port, timeout=timeout)
+    def join_multiplayer(self, host: str, port: int, *, timeout: float = 5.0,
+                         auth_token: str | None = None) -> None:
+        self.multiplayer.join(host, port, timeout=timeout, auth_token=auth_token)
 
     def publish_multiplayer_state(self) -> int:
         """Diffuse un instantané de scène minimal depuis l'hôte."""
