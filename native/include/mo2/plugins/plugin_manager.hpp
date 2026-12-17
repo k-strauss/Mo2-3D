@@ -9,6 +9,12 @@
 
 namespace mo2::plugins {
 
+struct ComponentTypeInfo {
+    std::string name;
+    std::string description;
+    std::string plugin_id;
+};
+
 struct PluginInfo {
     std::string id;
     std::string name;
@@ -32,6 +38,7 @@ public:
 
     std::vector<PluginInfo> loaded_plugins() const;
     std::vector<std::string> component_types() const;
+    std::vector<ComponentTypeInfo> registered_components() const;
 
 private:
     struct LoadedPlugin {
@@ -49,7 +56,7 @@ private:
 
     LogFunction logger_;
     std::vector<LoadedPlugin> plugins_;
-    std::unordered_map<std::string, std::string> component_owners_;
+    std::unordered_map<std::string, ComponentTypeInfo> component_types_;
     std::string loading_plugin_id_;
 };
 
