@@ -301,7 +301,7 @@ class SceneViewport(QWidget):
                 style = element.style
                 background = style.get("background")
                 if background is None and element.kind in {"panel", "button", "input"}:
-                    background = {"panel": "#202b3acc", "button": "#3269a8", "input": "#111923"}.get(element.kind)
+                    background = {"panel": "#202b3a", "button": "#3269a8", "input": "#111923"}.get(element.kind)
                 if background:
                     painter.setBrush(QColor(background))
                     painter.setPen(QPen(QColor(style.get("border", "#8294aa")), 1))
