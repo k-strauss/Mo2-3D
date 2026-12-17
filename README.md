@@ -906,3 +906,8 @@ Documentation : [Phase 17 — Animations squelettiques et personnages](docs/PHAS
 ## Phase 18 — IA, navigation et comportements natifs
 
 Le cœur C++20 comprend maintenant une grille de navigation avec recherche de chemin A*, les comportements de déplacement seek/flee/arrive et des arbres de comportement Sequence/Selector. Voir [la documentation de la phase 18](docs/PHASE_18_AI_NAVIGATION.md). Cette base n'est pas encore reliée à l'éditeur ni aux commandes du langage Mo2-3D ; le navmesh 3D, la perception, l'évitement multi-agents et GOAP restent à venir.
+
+
+## Phase 19 — Audio professionnel natif
+
+Ajout d'un noyau audio C++20 avec sources, voix, bus Master/Music/Sfx/Voice/Ambient, contrôle du volume et mute, spatialisation 3D (atténuation et panoramique), ainsi que paramètres d'effets passe-bas et réverbération exposés au backend. Le backend concret de décodage et de sortie audio reste à intégrer. Voir [la documentation de la phase 19](docs/PHASE_19_PRO_AUDIO.md).
