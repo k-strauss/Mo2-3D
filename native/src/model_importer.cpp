@@ -9,6 +9,8 @@
 #include <sstream>
 #include <string_view>
 #include <utility>
+#include <unordered_map>
+#include <functional>
 
 #ifdef MO2_HAS_ASSIMP
 #include <assimp/Importer.hpp>
@@ -131,6 +133,8 @@ ModelImportResult import_assimp(const std::filesystem::path& path) {
         return result;
     }
     result.meshes.reserve(scene->mNumMeshes);
+    std::unordered_map<std::string,std::uint32_t> bone_indices;
+    std::vector<aiMatrix4x4> inverse_bind;
     for(unsigned int mesh_index=0;mesh_index<scene->mNumMeshes;++mesh_index) {
         const aiMesh* source=scene->mMeshes[mesh_index];
         if(!source || !source->HasPositions()) continue;
@@ -156,12 +160,106 @@ ModelImportResult import_assimp(const std::filesystem::path& path) {
             }
             mesh.vertices.push_back(vertex);
         }
+        for(unsigned int bone_index=0;bone_index<source->mNumBones;++bone_index) {
+            const aiBone* source_bone=source->mBones[bone_index];
+            if(!source_bone) continue;
+            const std::string name=source_bone->mName.C_Str();
+            auto found=bone_indices.find(name);
+            std::uint32_t index=0;
+            if(found==bone_indices.end()) {
+                if(result.skeleton.bones.size()>=256) continue;
+                index=static_cast<std::uint32_t>(result.skeleton.bones.size());
+                bone_indices.emplace(name,index);
+                Bone bone; bone.name=name;
+                result.skeleton.bones.push_back(bone);
+                inverse_bind.push_back(source_bone->mOffsetMatrix);
+            } else index=found->second;
+            for(unsigned int weight_index=0;weight_index<source_bone->mNumWeights;++weight_index) {
+                const auto& weight=source_bone->mWeights[weight_index];
+                if(weight.mVertexId>=mesh.vertices.size()||!std::isfinite(weight.mWeight)||weight.mWeight<=0.0F) continue;
+                auto& vertex=mesh.vertices[weight.mVertexId];
+                int slot=-1;
+                for(int s=0;s<4;++s) if(vertex.bone_weights[s]<=0.0F){slot=s;break;}
+                if(slot<0) {
+                    slot=0;
+                    for(int s=1;s<4;++s) if(vertex.bone_weights[s]<vertex.bone_weights[slot]) slot=s;
+                    if(vertex.bone_weights[slot]>=weight.mWeight) continue;
+                }
+                vertex.bone_indices[slot]=static_cast<std::uint16_t>(index);
+                vertex.bone_weights[slot]=weight.mWeight;
+            }
+        }
+        for(auto& vertex:mesh.vertices) {
+            float total=0.0F; for(float weight:vertex.bone_weights) total+=weight;
+            if(total>0.0F) for(float& weight:vertex.bone_weights) weight/=total;
+        }
         for(unsigned int face_index=0;face_index<source->mNumFaces;++face_index) {
             const aiFace& face=source->mFaces[face_index];
             if(face.mNumIndices!=3) continue;
             for(unsigned int j=0;j<3;++j) mesh.indices.push_back(face.mIndices[j]);
         }
         if(is_valid_mesh(mesh)) result.meshes.push_back(std::move(mesh));
+    }
+
+    auto to_mat4=[](const aiMatrix4x4& a) {
+        Mat4 m{};
+        m.at(0,0)=a.a1;m.at(0,1)=a.a2;m.at(0,2)=a.a3;m.at(0,3)=a.a4;
+        m.at(1,0)=a.b1;m.at(1,1)=a.b2;m.at(1,2)=a.b3;m.at(1,3)=a.b4;
+        m.at(2,0)=a.c1;m.at(2,1)=a.c2;m.at(2,2)=a.c3;m.at(2,3)=a.c4;
+        m.at(3,0)=a.d1;m.at(3,1)=a.d2;m.at(3,2)=a.d3;m.at(3,3)=a.d4;
+        return m;
+    };
+    if(!result.skeleton.bones.empty()) {
+        for(std::size_t i=0;i<result.skeleton.bones.size();++i)
+            result.skeleton.bones[i].inverse_bind_matrix=to_mat4(inverse_bind[i]);
+        std::function<void(const aiNode*,int)> visit=[&](const aiNode* node,int nearest_parent) {
+            if(!node) return;
+            int current_parent=nearest_parent;
+            const auto it=bone_indices.find(node->mName.C_Str());
+            if(it!=bone_indices.end()) {
+                const auto index=it->second;
+                auto& bone=result.skeleton.bones[index];
+                bone.parent_index=nearest_parent;
+                aiVector3D scale,position; aiQuaternion rotation;
+                node->mTransformation.Decompose(scale,rotation,position);
+                bone.bind_translation={position.x,position.y,position.z};
+                bone.bind_rotation={rotation.x,rotation.y,rotation.z,rotation.w};
+                bone.bind_scale={scale.x,scale.y,scale.z};
+                current_parent=static_cast<int>(index);
+            }
+            for(unsigned int child=0;child<node->mNumChildren;++child)
+                visit(node->mChildren[child],current_parent);
+        };
+        visit(scene->mRootNode,-1);
+    }
+    for(unsigned int animation_index=0;animation_index<scene->mNumAnimations;++animation_index) {
+        const aiAnimation* source=scene->mAnimations[animation_index];
+        if(!source) continue;
+        AnimationClip clip;
+        clip.name=source->mName.length?source->mName.C_Str():"Animation_"+std::to_string(animation_index);
+        clip.duration_ticks=source->mDuration;
+        clip.ticks_per_second=source->mTicksPerSecond>0.0?source->mTicksPerSecond:25.0;
+        for(unsigned int channel_index=0;channel_index<source->mNumChannels;++channel_index) {
+            const aiNodeAnim* channel=source->mChannels[channel_index];
+            if(!channel) continue;
+            const auto found=bone_indices.find(channel->mNodeName.C_Str());
+            if(found==bone_indices.end()) continue;
+            BoneAnimationTrack track; track.bone_index=found->second;
+            for(unsigned int k=0;k<channel->mNumPositionKeys;++k) {
+                const auto& key=channel->mPositionKeys[k];
+                track.translations.push_back({key.mTime,{key.mValue.x,key.mValue.y,key.mValue.z}});
+            }
+            for(unsigned int k=0;k<channel->mNumRotationKeys;++k) {
+                const auto& key=channel->mRotationKeys[k];
+                track.rotations.push_back({key.mTime,{key.mValue.x,key.mValue.y,key.mValue.z,key.mValue.w}});
+            }
+            for(unsigned int k=0;k<channel->mNumScalingKeys;++k) {
+                const auto& key=channel->mScalingKeys[k];
+                track.scales.push_back({key.mTime,{key.mValue.x,key.mValue.y,key.mValue.z}});
+            }
+            clip.tracks.push_back(std::move(track));
+        }
+        if(clip.valid(result.skeleton.bones.size())) result.animations.push_back(std::move(clip));
     }
     if(result.meshes.empty()) result.error="Le modèle ne contient aucun maillage triangulé exploitable.";
     return result;
