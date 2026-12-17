@@ -845,3 +845,19 @@ const auto mvp = camera.view_projection_matrix() * object.matrix();
 Documentation : [Phase 12 — Caméras et transformations](docs/PHASE_12_CAMERAS_TRANSFORMS.md).
 
 **Limites restantes :** les matrices ne sont pas encore reliées à la vue de l'éditeur Qt ni à un contexte OpenGL créé par l'application. Il n'y a pas encore de hiérarchie parent/enfant avec propagation des matrices, de contrôleur de caméra orbitale/première personne, de gizmos 3D contraints par axe ni de sélection/picking raccordé à l'interface. Ces intégrations seront développées dans les phases suivantes.
+
+
+## Phase 13 — Importation native des modèles 3D
+
+Le cœur C++ dispose maintenant d'une API d'importation de modèles compatible avec le renderer OpenGL :
+
+- `native/include/mo2/assets/model_importer.hpp` expose `mo2::import_model(path)` et retourne un ou plusieurs `MeshData`.
+- `native/src/model_importer.cpp` contient un lecteur OBJ intégré : sommets, couleurs de sommets facultatives, faces, indices positifs/négatifs et triangulation des polygones.
+- glTF 2.x, GLB 2.x et FBX sont décodés par Assimp lorsque cette bibliothèque est disponible. CMake la détecte automatiquement avec `MO2_ENABLE_ASSIMP=ON`.
+- Les maillages retournés sont directement utilisables par `OpenGLRenderer::upload_mesh()` et `draw_mesh()`.
+- Les erreurs de fichier, de format et de dépendance manquante sont explicites.
+- `native/tests/core_tests.cpp` vérifie l'import OBJ et la triangulation d'une face quadrilatérale.
+
+**Important :** OBJ fonctionne sans dépendance supplémentaire. Pour lire réellement glTF, GLB et FBX, Assimp doit être présent dans l'environnement de compilation. Sans Assimp, le moteur indique clairement que ces trois formats ne sont pas activés. Le pipeline natif n'est pas encore relié au menu d'import et à la vue de l'éditeur Qt/Python : cette intégration reste à réaliser. Le renderer actuel n'utilise encore que positions et couleurs ; normales, UV, textures et matériaux complets arrivent dans les phases 14 et 15. Les rigs/animations de modèles sont prévus en phase 17.
+
+Documentation : [Phase 13 — Importation des modèles 3D](docs/PHASE_13_MODEL_IMPORT.md).
