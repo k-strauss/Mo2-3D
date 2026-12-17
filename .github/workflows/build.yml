@@ -31,7 +31,7 @@ jobs:
 
       - name: Verifier la syntaxe Python
         run: |
-          python -m py_compile interpreteur.py mo2_compiler.py mo2_engine/compiler.py mo2_engine/csharp.py mo2_engine/engine.py
+          python -m py_compile interpreteur.py mo2_compiler.py mo2_engine/compiler.py mo2_engine/csharp.py mo2_engine/engine.py mo2_engine/ui.py mo2_engine/editor.py
       - name: Tester le pont C# Python
         run: python -m unittest discover -s tests -p "test_csharp.py"
       - name: Tester les fonctions du langage V1.0.3
