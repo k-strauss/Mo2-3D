@@ -28,6 +28,13 @@ class HardeningTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolve_safe_path(root, "escape.txt")
 
+    def test_path_rejects_cross_platform_separators_and_drive_prefixes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(ValueError):
+                resolve_safe_path(temp, r"..\\outside.txt")
+            with self.assertRaises(ValueError):
+                resolve_safe_path(temp, "C:/outside.txt")
+
     def test_asset_size_limit(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -71,6 +78,16 @@ class HardeningTests(unittest.TestCase):
         self.assertEqual(validate_scene_budget(scene, limits=EngineLimits(max_scene_objects=2)), 2)
         with self.assertRaises(ValueError):
             validate_scene_budget(scene, limits=EngineLimits(max_scene_objects=1))
+
+    def test_engine_session_applies_runtime_guardrails(self):
+        from mo2_engine import EngineSession
+        engine = EngineSession()
+        engine.step_runtime(2.0)  # grand delta plafonné au seuil de sécurité
+        self.assertEqual(engine.frame_metrics.snapshot()["samples"], 1)
+        with self.assertRaises(ValueError):
+            engine.step_runtime(-0.1)
+        with self.assertRaises(ValueError):
+            engine.step_physics(float("nan"))
 
     def test_frame_metrics_are_bounded_and_report_percentile(self):
         metrics = FrameMetrics(history=3, budget_ms=10)
