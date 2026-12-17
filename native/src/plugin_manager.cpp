@@ -144,14 +144,11 @@ void PluginManager::unload_all() noexcept {
     }
 }
 
-const std::vector<PluginInfo>& PluginManager::loaded_plugins() const noexcept {
-    static const std::vector<PluginInfo> empty;
-    // Keep a stable public view without exposing library handles.
-    thread_local std::vector<PluginInfo> view;
-    view.clear();
-    view.reserve(plugins_.size());
-    for (const auto& plugin : plugins_) view.push_back(plugin.info);
-    return view.empty() ? empty : view;
+std::vector<PluginInfo> PluginManager::loaded_plugins() const {
+    std::vector<PluginInfo> result;
+    result.reserve(plugins_.size());
+    for (const auto& plugin : plugins_) result.push_back(plugin.info);
+    return result;
 }
 
 std::vector<std::string> PluginManager::component_types() const {
