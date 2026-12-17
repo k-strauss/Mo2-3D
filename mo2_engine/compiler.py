@@ -76,6 +76,16 @@ def _validate_tree(nodes, engine):
                 definition_line = definitions.get(node["nom"])
                 if definition_line is None or definition_line > line:
                     raise CompileError(line, f"la fonction d'appel {node['nom']} n'existe pas encore.")
+            if kind == "instruction":
+                import re
+                assignment_call = re.fullmatch(
+                    r"\\s*[A-Za-z_][A-Za-z0-9_]*\\s*<<\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*;",
+                    node["texte"],
+                )
+                if assignment_call and assignment_call.group(1) in definitions:
+                    definition_line = definitions[assignment_call.group(1)]
+                    if definition_line > line:
+                        raise CompileError(line, f"la fonction d'appel {assignment_call.group(1)} n'existe pas encore.")
             if kind == "if":
                 for _, branch, _ in node["branches"]:
                     check(branch, function=function, loop=loop)
@@ -84,6 +94,8 @@ def _validate_tree(nodes, engine):
             elif kind == "every":
                 check(node["corps"], function=function, loop=loop)
             elif kind == "function_def":
+                if function:
+                    raise CompileError(line, "une fonction d'appel ne peut pas être définie à l'intérieur d'un autre bloc.")
                 check(node["corps"], function=True, loop=False)
 
     check(nodes)
