@@ -4,6 +4,7 @@
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
+#include "mo2/animation/skeletal_animation.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -153,6 +154,39 @@ int main() {
     assert(trigger_world.add_body(trigger_b, trigger_static, {}));
     const auto trigger_contacts = trigger_world.step(physics_scene, 1.0F / 60.0F);
     assert(!trigger_contacts.empty() && trigger_contacts.front().is_trigger);
+
+    // Phase 17: skeleton validation, interpolation, playback and CPU skinning.
+    mo2::Skeleton skeleton;
+    mo2::Bone root_bone; root_bone.name="Root";
+    mo2::Bone arm_bone; arm_bone.name="Arm"; arm_bone.parent_index=0;
+    skeleton.bones={root_bone,arm_bone};
+    assert(skeleton.valid());
+    assert(skeleton.find_bone("Arm")==1);
+    mo2::AnimationClip walk;
+    walk.name="Walk"; walk.duration_ticks=10.0; walk.ticks_per_second=10.0;
+    mo2::BoneAnimationTrack root_track; root_track.bone_index=0;
+    root_track.translations={ {0.0,{0,0,0}}, {10.0,{2,0,0}} };
+    mo2::BoneAnimationTrack arm_track; arm_track.bone_index=1;
+    arm_track.rotations={ {0.0,{0,0,0,1}}, {10.0,{0,0.7071067F,0,0.7071067F}} };
+    walk.tracks={root_track,arm_track};
+    assert(walk.valid(skeleton.bones.size()));
+    mo2::SkeletalAnimator animator;
+    assert(animator.set_model(skeleton,{walk}));
+    assert(animator.play("Walk"));
+    animator.update(0.5F);
+    assert(animator.playing());
+    assert(near(animator.pose().skin_matrices[0].at(0,3),1.0F,0.01F));
+    mo2::MeshData skinned_source;
+    skinned_source.vertices.resize(3);
+    skinned_source.indices={0,1,2};
+    for(auto& vertex:skinned_source.vertices){vertex.bone_indices[0]=0;vertex.bone_weights[0]=1.0F;}
+    mo2::MeshData skinned_output;
+    assert(mo2::skin_mesh(skinned_source,animator.pose(),skinned_output));
+    assert(near(skinned_output.vertices[0].position[0],1.0F,0.01F));
+    assert(near(skinned_output.vertices[0].bone_weights[0],0.0F));
+    assert(animator.play("Walk",true,0.2F));
+    animator.update(0.1F);
+    assert(animator.pose().valid());
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
