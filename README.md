@@ -911,3 +911,18 @@ Le cœur C++20 comprend maintenant une grille de navigation avec recherche de ch
 ## Phase 19 — Audio professionnel natif
 
 Ajout d'un noyau audio C++20 avec sources, voix, bus Master/Music/Sfx/Voice/Ambient, contrôle du volume et mute, spatialisation 3D (atténuation et panoramique), ainsi que paramètres d'effets passe-bas et réverbération exposés au backend. Le backend concret de décodage et de sortie audio reste à intégrer. Voir [la documentation de la phase 19](docs/PHASE_19_PRO_AUDIO.md).
+
+
+## Phase 20 — Éditeur professionnel et outils de création
+
+La phase 20 ajoute une base d'outillage pour l'éditeur Qt/Python existant :
+
+- Historique de scène **Annuler / Rétablir** (Ctrl+Z / Ctrl+Y), avec branchement correct après une annulation et limite d'instantanés.
+- Duplication d'objet (Ctrl+D) et suppression (touche Suppr), accessibles depuis le menu Objet.
+- Historisation des créations, suppressions, duplications, renommages et changements de transformation.
+- Module `mo2_engine/editor_tools.py` : index récursif des ressources, filtrage par nom/catégorie, validation structurelle de scène, utilitaire de transformation par axe et préférences locales JSON (thème, grille, snapping).
+- Tests unitaires ajoutés dans `tests/test_editor_tools.py`.
+
+Documentation : [Phase 20 — Éditeur professionnel et outils de création](docs/PHASE_20_EDITOR_PRO_TOOLS.md).
+
+**Limites restantes :** l'historique ne couvre pas encore chaque propriété de chaque panneau (notamment tous les réglages avancés/physiques), les préférences sont fournies comme service mais ne sont pas encore automatiquement reliées à tous les contrôles Qt, et les gizmos 3D avancés, le snapping graphique, la timeline professionnelle et le rendu natif C++ directement intégré au viewport restent à faire. Les tests ne sont pas exécutés et aucune compilation manuelle n'a été lancée, conformément au plan de compilation finale.
