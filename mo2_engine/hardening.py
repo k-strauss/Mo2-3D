@@ -35,7 +35,7 @@ def resolve_safe_path(root: str | Path, relative_path: str, *,
         raise ValueError("Le chemin de ressource doit être un texte non vide.")
     if len(relative_path) > limits.max_path_length:
         raise ValueError("Le chemin de ressource dépasse la longueur autorisée.")
-    if "\\\\" in relative_path or "\\x00" in relative_path or (
+    if "\\" in relative_path or "\x00" in relative_path or (
             len(relative_path) >= 2 and relative_path[1] == ":"):
         raise ValueError("Le chemin de ressource contient un séparateur ou préfixe interdit.")
     candidate = Path(relative_path)
