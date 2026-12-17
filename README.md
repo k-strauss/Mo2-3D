@@ -901,3 +901,8 @@ L'import Assimp des modèles glTF/GLB/FBX récupère désormais les os, les poid
 **Limites :** le skinning est actuellement calculé sur CPU ; le renderer n'a pas encore de skinning GPU par palette d'os. Les animations morph targets/blend shapes, retargeting, IK, ragdolls et éditeur de timeline squelettique ne sont pas inclus. Le système natif n'est pas encore relié à l'éditeur Qt/Python ni à la syntaxe du langage Mo2-3D. L'import riggé glTF/GLB/FBX nécessite Assimp. Les tests sont ajoutés mais restent à exécuter lors de la compilation finale.
 
 Documentation : [Phase 17 — Animations squelettiques et personnages](docs/PHASE_17_SKELETAL_ANIMATION.md).
+
+
+## Phase 18 — IA, navigation et comportements natifs
+
+Le cœur C++20 comprend maintenant une grille de navigation avec recherche de chemin A*, les comportements de déplacement seek/flee/arrive et des arbres de comportement Sequence/Selector. Voir [la documentation de la phase 18](docs/PHASE_18_AI_NAVIGATION.md). Cette base n'est pas encore reliée à l'éditeur ni aux commandes du langage Mo2-3D ; le navmesh 3D, la perception, l'évitement multi-agents et GOAP restent à venir.
