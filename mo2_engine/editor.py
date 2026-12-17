@@ -630,6 +630,9 @@ class Mo2EditorWindow(QMainWindow):
 
     def _debug_step_frame(self):
         self.session.debugger.step_frame()
+        if not self.runtime_timer.isActive():
+            self.session.step_runtime(1.0 / 60.0)
+            self.viewport.set_scene(self.session.active_scene)
         self._refresh_diagnostics()
 
     def _add_debug_breakpoint(self):
