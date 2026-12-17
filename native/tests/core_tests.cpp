@@ -5,6 +5,7 @@
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
+#include "mo2/ai/navigation.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -187,6 +188,39 @@ int main() {
     assert(animator.play("Walk",true,0.2F));
     animator.update(0.1F);
     assert(animator.pose().valid());
+
+    // Phase 18: A* navigation, steering and behavior tree execution.
+    mo2::ai::NavigationGrid nav(8, 8, 1.0F);
+    assert(nav.valid());
+    assert(nav.set_walkable({3, 0}, false));
+    assert(nav.set_walkable({3, 1}, false));
+    const auto path = nav.find_path({0, 0}, {7, 0});
+    assert(!path.empty() && path.front() == mo2::ai::GridCell{0, 0});
+    assert(path.back() == mo2::ai::GridCell{7, 0});
+    assert(nav.find_path({0, 0}, {3, 0}).empty());
+    assert(!nav.set_walkable({-1, 0}, false));
+    mo2::ai::SteeringAgent agent;
+    agent.position = {0, 0, 0};
+    agent.max_speed = 3.0F;
+    agent.max_acceleration = 8.0F;
+    const auto steering = mo2::ai::seek(agent, {10, 0, 0});
+    assert(steering.x > 0.0F && near(steering.y, 0.0F));
+    mo2::ai::integrate(agent, steering, 0.1F);
+    assert(agent.position.x > 0.0F);
+    assert(mo2::ai::flee(agent, {10, 0, 0}).x < 0.0F);
+    assert(mo2::ai::arrive(agent, agent.position).length() <= agent.max_acceleration);
+    int action_count = 0;
+    mo2::ai::Composite sequence(mo2::ai::Composite::Kind::Sequence);
+    sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Success; });
+    sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Running; });
+    assert(sequence.tick(0.016F) == mo2::ai::NodeStatus::Running);
+    sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Success; });
+    assert(sequence.tick(0.016F) == mo2::ai::NodeStatus::Success);
+    assert(action_count == 4);
+    mo2::ai::Composite selector(mo2::ai::Composite::Kind::Selector);
+    selector.add([](float) { return mo2::ai::NodeStatus::Failure; });
+    selector.add([](float) { return mo2::ai::NodeStatus::Success; });
+    assert(selector.tick(0.016F) == mo2::ai::NodeStatus::Success);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
