@@ -18,6 +18,7 @@ from .advanced import AudioSystem, LightingSystem, ParticleSystem
 from .ui import UIDocument, UISystem
 from .network import MultiplayerSession
 from .plugins import PluginManager
+from .diagnostics import Debugger, Profiler
 
 
 class EngineSession:
@@ -41,6 +42,8 @@ class EngineSession:
         self.ui = UISystem()
         self.multiplayer = MultiplayerSession()
         self.plugins = PluginManager()
+        self.debugger = Debugger()
+        self.profiler = Profiler()
 
     @property
     def active_scene(self) -> Scene:
@@ -96,17 +99,32 @@ class EngineSession:
         return self.physics.step(self.active_scene, delta_time)
 
     def step_runtime(self, delta_time: float):
-        """Avance les systèmes Python et les scripts C# attachés."""
-        collisions = self.physics.step(self.active_scene, delta_time)
-        self.plugins.dispatch_event("game.update", {"delta_time": delta_time, "collisions": collisions})
-        self.animations.update(self.active_scene, delta_time)
-        self.behaviors.update(self.active_scene, delta_time, collisions)
-        self.particles.update(self.active_scene, delta_time)
-        self.ui.update(delta_time)
-        if self.csharp_runtime is not None and self.csharp_runtime.running:
-            commands = self.csharp_runtime.update(delta_time, objects=self._csharp_scene_snapshot())
-            apply_csharp_commands(self.active_scene, commands)
-        return collisions
+        """Avance les systèmes Python et les scripts C# attachés, si non suspendus."""
+        if not self.debugger.before_frame():
+            return []
+        self.profiler.begin_frame()
+        try:
+            with self.profiler.measure("physics"):
+                collisions = self.physics.step(self.active_scene, delta_time)
+            with self.profiler.measure("plugins"):
+                self.plugins.dispatch_event("game.update", {"delta_time": delta_time, "collisions": collisions})
+            with self.profiler.measure("animations"):
+                self.animations.update(self.active_scene, delta_time)
+            with self.profiler.measure("behaviors"):
+                self.behaviors.update(self.active_scene, delta_time, collisions)
+            with self.profiler.measure("particles"):
+                self.particles.update(self.active_scene, delta_time)
+            with self.profiler.measure("ui"):
+                self.ui.update(delta_time)
+            if self.csharp_runtime is not None and self.csharp_runtime.running:
+                with self.profiler.measure("csharp"):
+                    commands = self.csharp_runtime.update(delta_time, objects=self._csharp_scene_snapshot())
+                    apply_csharp_commands(self.active_scene, commands)
+            return collisions
+        finally:
+            self.profiler.end_frame()
+            self.debugger.after_frame()
+
 
     def _csharp_scene_snapshot(self) -> list[dict]:
         return [obj.to_dict() for obj in self.active_scene.objects]
