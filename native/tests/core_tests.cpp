@@ -305,6 +305,10 @@ int main(int argc, char** argv) {
         const auto component_types = plugins.component_types();
         assert(component_types.size() == 1);
         assert(component_types.front() == "SampleExtensionComponent");
+        const auto registered = plugins.registered_components();
+        assert(registered.size() == 1);
+        assert(registered.front().description.find("sample native plugin") != std::string::npos);
+        assert(registered.front().plugin_id == "mo2.sample.extension");
         assert(!plugin_logs.empty());
         assert(!plugins.load(argv[1], plugin_error)); // Duplicate plugin id is rejected.
         assert(plugins.unload("mo2.sample.extension", plugin_error));
