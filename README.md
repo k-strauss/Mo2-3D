@@ -772,3 +772,12 @@ Le composant `Behavior` permet d'associer des actions déclaratives aux événem
 Dans l'éditeur, les panneaux **Animations** et **Comportements** permettent de créer/lire un clip de déplacement et d'ajouter des actions simples. Le bouton **Jouer / Arrêter** lance l'aperçu. L'API moteur expose `step_runtime()` et `play_animation()`.
 
 **Limites :** pas encore de timeline complète, courbes avancées, animation squelettique, blending ou éditeur visuel de graphes de comportements. Voir [la documentation de la phase 7](docs/PHASE_7_ANIMATIONS_BEHAVIORS.md).
+
+
+## Mo2-3D Engine — phase 8 : audio, éclairage, matériaux et particules
+
+La phase 8 apporte un système audio via pygame.mixer (WAV/OGG/MP3, lecture/pause/reprise/arrêt/volume), des lumières ponctuelles et directionnelles avec éclairage d'aperçu, des composants de matériaux (couleur, texture, metallicité, rugosité) et un système de particules avec débit, durée de vie et limites configurables.
+
+Le panneau **Audio · Lumières · Matériaux · Particules** de l'éditeur permet d'ajouter et de configurer ces composants. Les textures importées peuvent être affichées sur les objets 2D et les particules sont visibles dans l'aperçu de scène.
+
+**Limites :** pas encore d'ombres calculées, de rendu PBR ou de textures UV sur modèles 3D, de son spatialisé 3D, ni de particules 3D avec collisions. Voir [la documentation de la phase 8](docs/PHASE_8_ADVANCED_FEATURES.md).
