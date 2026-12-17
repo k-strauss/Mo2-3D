@@ -8,6 +8,7 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 #ifdef MO2_HAS_ASSIMP
 #include <assimp/Importer.hpp>
