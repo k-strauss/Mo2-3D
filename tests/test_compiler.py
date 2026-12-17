@@ -43,6 +43,27 @@ class CompilerV2Tests(unittest.TestCase):
             result = execute_bytecode(output)
             self.assertEqual(result["variables"]["score"], 7)
 
+    def test_vm_executes_functions_and_returns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "game.txt"
+            output = Path(folder) / "game.mo2c"
+            source.write_text(
+                "score << 6;\\n!double : {\\n return $score * 2;\\n}\\n"
+                "resultat << double;\\n",
+                encoding="utf-8",
+            )
+            compile_file(source, output)
+            result = execute_bytecode(output)
+            self.assertEqual(result["variables"]["resultat"], 12)
+
+    def test_compile_rejects_nested_function_definition(self):
+        with self.assertRaises(CompileError):
+            compile_source("if : true {\\n !inside : {\\n }\\n}\\n")
+
+    def test_compile_rejects_function_assignment_before_definition(self):
+        with self.assertRaises(CompileError):
+            compile_source("resultat << double;\\n!double : {\\n return 2;\\n}\\n")
+
     def test_bytecode_integrity_check(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "game.txt"
