@@ -79,7 +79,7 @@ def _validate_tree(nodes, engine):
             if kind == "instruction":
                 import re
                 assignment_call = re.fullmatch(
-                    r"\\s*[A-Za-z_][A-Za-z0-9_]*\\s*<<\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*;",
+                    r"\s*[A-Za-z_][A-Za-z0-9_]*\s*<<\s*([A-Za-z_][A-Za-z0-9_]*)\s*;",
                     node["texte"],
                 )
                 if assignment_call and assignment_call.group(1) in definitions:
