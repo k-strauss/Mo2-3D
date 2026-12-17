@@ -2,6 +2,7 @@
 
 #include "mo2/core/math.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
