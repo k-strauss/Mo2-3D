@@ -790,3 +790,16 @@ L'éditeur propose **Fichier → Exporter le projet…**. Avant de créer une ar
 API Python : `validate_project(project)` retourne les problèmes détectés et `export_project(project, destination)` crée l'archive ZIP. L'export ZIP est un paquet de projet éditable, pas encore un jeu Windows autonome.
 
 Documentation : [Phase 9 — Finalisation et export](docs/PHASE_9_FINALISATION_EXPORT.md).
+
+
+## Architecture native — Phase 10
+
+Le dépôt prépare une architecture hybride pour faire évoluer le moteur sans supprimer le langage Mo2-3D ni l'éditeur existant. Python reste provisoirement utilisé pour l'interpréteur et l'éditeur ; un cœur natif C++20 indépendant est amorcé dans `native/`.
+
+- `native/include/mo2/core/math.hpp` : vecteurs 3D et transforms.
+- `native/include/mo2/core/scene.hpp` et `native/src/scene.cpp` : entités et scènes natives.
+- `native/tests/core_tests.cpp` : tests du cœur natif.
+- `CMakeLists.txt` : configuration de construction CMake.
+- `docs/PHASE_10_ARCHITECTURE_NATIVE.md` : décisions, limites et critères de validation.
+
+Cette étape est une fondation technique : elle ne constitue pas encore le nouveau moteur de rendu GPU et n'ajoute pas encore les runtimes C# ou les liaisons Python/C++.
