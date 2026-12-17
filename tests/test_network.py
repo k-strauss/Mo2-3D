@@ -66,6 +66,36 @@ class MultiplayerTests(unittest.TestCase):
             first.close()
             host.close()
 
+    def test_server_accepts_correct_authentication_token(self):
+        host = MultiplayerSession()
+        client = MultiplayerSession()
+        try:
+            address = host.host("127.0.0.1", 0, auth_token="correct-token-123")
+            client.join(*address, auth_token="correct-token-123")
+            events = wait_events(host, "connected")
+            self.assertTrue(any(event.type == "connected" for event in events))
+        finally:
+            client.close()
+            host.close()
+
+    def test_server_rejects_incorrect_authentication_token(self):
+        host = MultiplayerSession()
+        client = MultiplayerSession()
+        try:
+            address = host.host("127.0.0.1", 0, auth_token="correct-token-123")
+            client.join(*address, auth_token="wrong-token-000")
+            events = wait_events(client, "error")
+            self.assertTrue(any(event.payload.get("reason") == "authentication_failed"
+                                for event in events))
+            self.assertFalse(any(event.type == "connected" for event in host.poll_events()))
+        finally:
+            client.close()
+            host.close()
+
+    def test_authentication_token_must_be_long_enough(self):
+        with self.assertRaises(ValueError):
+            NetworkServer(auth_token="short")
+
     def test_invalid_payload_size_is_rejected(self):
         with self.assertRaises(NetworkError):
             _encode({"protocol": 1, "type": "state", "payload": {"data": "x" * 1_100_000}})
