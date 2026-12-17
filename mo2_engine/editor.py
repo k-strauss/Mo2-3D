@@ -1055,6 +1055,8 @@ class Mo2EditorWindow(QMainWindow):
         try:
             self.session.create_project(directory, name)
             self.history.reset(self.session.active_scene)
+            self.action_undo.setEnabled(False)
+            self.action_redo.setEnabled(False)
             self.selected_object_id = None
             self.refresh_all()
             self.statusBar().showMessage(f"Projet ouvert : {name}")
