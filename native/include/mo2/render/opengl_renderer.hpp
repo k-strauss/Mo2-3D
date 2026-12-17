@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "mo2/render/material.hpp"
+#include "mo2/render/lighting.hpp"
 
 namespace mo2 {
 
@@ -62,6 +63,10 @@ public:
     bool draw_mesh(const GpuMesh& mesh, const std::array<float, 16>& mvp,
                    const PbrMaterial& material,
                    const GpuTexture* albedo = nullptr) const;
+    bool draw_mesh(const GpuMesh& mesh, const std::array<float, 16>& mvp,
+                   const PbrMaterial& material, const LightingEnvironment& lighting,
+                   const GpuTexture* albedo = nullptr,
+                   const ShadowMap* shadow = nullptr) const;
     void release_texture(GpuTexture& texture) noexcept;
     void release_mesh(GpuMesh& mesh) noexcept;
     void shutdown() noexcept;
@@ -78,6 +83,17 @@ private:
     int opacity_location_{-1};
     int has_texture_location_{-1};
     int albedo_sampler_location_{-1};
+    int ambient_location_{-1};
+    int directional_count_location_{-1};
+    int point_count_location_{-1};
+    int directional_direction_location_{-1};
+    int directional_color_location_{-1};
+    int point_position_range_location_{-1};
+    int point_color_intensity_location_{-1};
+    int light_mvp_location_{-1};
+    int shadow_sampler_location_{-1};
+    int shadow_enabled_location_{-1};
+    int shadow_bias_location_{-1};
 };
 
 } // namespace mo2
