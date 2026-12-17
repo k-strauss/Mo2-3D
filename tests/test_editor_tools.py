@@ -37,7 +37,7 @@ class EditorToolsTests(unittest.TestCase):
         for label in ("A", "B", "C"):
             scene.objects[0].label = label
             history.commit(scene)
-        self.assertFalse(history.can_undo is False)
+        self.assertTrue(history.can_undo)
         self.assertTrue(history.undo(scene))
         self.assertEqual(scene.objects[0].label, "B")
 
