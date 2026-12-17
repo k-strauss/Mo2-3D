@@ -32,3 +32,8 @@ Mo2-3D reste le langage principal et le runtime Python reste le moteur actuel. C
 - L'exécutable Windows PyInstaller existant n'embarque pas le runtime .NET.
 - L'API C# couvre les commandes de base ; les composants spécialisés, événements physiques, animations, éditeur/inspecteur C# et débogage intégré seront étendus plus tard.
 - Le pont n'est pas encore automatiquement activé pour chaque projet ; l'application choisit explicitement les DLL du host et du script.
+
+
+## Sécurité et limites d'exécution
+
+Le processus séparé évite le partage direct de mémoire avec le moteur, mais ce n'est pas un bac à sable de sécurité : un script C# compilé peut utiliser les permissions du compte qui lance le jeu. Ne charge que des DLL de confiance. La restriction des commandes JSON limite les modifications de scène demandées au moteur, elle ne bloque pas les opérations système effectuées directement par le code .NET.
