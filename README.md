@@ -1013,4 +1013,4 @@ Exemple : construire un canvas avec `UIElement`, l'enregistrer avec `EngineSessi
 
 Documentation : [Phase 24 — Interface utilisateur et systèmes de jeu](docs/PHASE_24_UI_GAME_SYSTEMS.md).
 
-**Limites :** ce jalon fournit la structure, le layout et les interactions, pas encore le rendu graphique des widgets dans le viewport. Le système de polices, les transitions, les thèmes avancés, le HUD visuel et l'éditeur UI seront ajoutés ultérieurement.
+**Aperçu graphique :** le viewport Qt affiche les panels, boutons, textes, images, sliders, toggles et barres de progression, et transmet les interactions au système UI. Le rendu natif GPU du jeu, les transitions, les thèmes avancés, la navigation manette et l'éditeur visuel de HUD restent à développer.
