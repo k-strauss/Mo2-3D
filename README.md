@@ -890,3 +890,14 @@ Les API principales sont `add_body`, `remove_body`, `apply_force`, `apply_impuls
 **Limites :** colliders AABB non orientés, détection O(n²), pas encore de CCD, joints, capsules/sphères, corps souples, dynamique angulaire ni événements enter/stay/exit. Le nouveau monde natif n'est pas encore branché à l'éditeur/interpréteur Python. Les tests sont écrits mais ne sont pas exécutés avant la compilation finale.
 
 Documentation : [Phase 16 — Physique 2D et 3D avancée](docs/PHASE_16_PHYSICS_ADVANCED.md).
+
+
+## Phase 17 — Animations squelettiques et personnages
+
+Le cœur natif reçoit un système de squelettes et d'animations : hiérarchie d'os, transformations locales de repos, matrices inverse-bind, pistes d'animation de position/rotation/échelle, interpolation linéaire et quaternionique (SLERP), lecture en boucle ou non et transition progressive entre deux clips. `SkeletalAnimator` évalue la pose et produit les matrices de skinning. `skin_mesh()` applique ces matrices sur le CPU et renvoie un maillage standard qui peut être envoyé au renderer OpenGL existant.
+
+L'import Assimp des modèles glTF/GLB/FBX récupère désormais les os, les poids (jusqu'à quatre influences par sommet, normalisées), les relations parentales, les matrices inverse-bind et les canaux d'animation. OBJ reste un format statique et ne fournit pas de squelette. Les données de skinning sont conservées dans `RenderVertex`.
+
+**Limites :** le skinning est actuellement calculé sur CPU ; le renderer n'a pas encore de skinning GPU par palette d'os. Les animations morph targets/blend shapes, retargeting, IK, ragdolls et éditeur de timeline squelettique ne sont pas inclus. Le système natif n'est pas encore relié à l'éditeur Qt/Python ni à la syntaxe du langage Mo2-3D. L'import riggé glTF/GLB/FBX nécessite Assimp. Les tests sont ajoutés mais restent à exécuter lors de la compilation finale.
+
+Documentation : [Phase 17 — Animations squelettiques et personnages](docs/PHASE_17_SKELETAL_ANIMATION.md).
