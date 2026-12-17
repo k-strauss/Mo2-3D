@@ -6,6 +6,7 @@
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
 #include "mo2/ai/navigation.hpp"
+#include "mo2/audio/audio_engine.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -13,6 +14,16 @@
 #include <fstream>
 
 namespace {
+
+class TestAudioBackend final : public mo2::audio::AudioBackend {
+public:
+    mo2::audio::VoiceId play(const mo2::audio::AudioSource&, const mo2::audio::VoiceParameters& p) override { last=p; ++plays; return next++; }
+    void stop(mo2::audio::VoiceId) noexcept override { ++stops; }
+    void pause(mo2::audio::VoiceId, bool) noexcept override { ++pauses; }
+    void update(mo2::audio::VoiceId, const mo2::audio::VoiceParameters& p) noexcept override { last=p; ++updates; }
+    mo2::audio::VoiceId next{1}; int plays{0},stops{0},pauses{0},updates{0}; mo2::audio::VoiceParameters last{};
+};
+
 bool near(float a, float b, float epsilon=0.0001F) {
     return std::fabs(a-b) <= epsilon;
 }
@@ -222,6 +233,38 @@ int main() {
     selector.add([](float) { return mo2::ai::NodeStatus::Failure; });
     selector.add([](float) { return mo2::ai::NodeStatus::Success; });
     assert(selector.tick(0.016F) == mo2::ai::NodeStatus::Success);
+
+
+    // Phase 19: native audio source validation, buses, spatial mix and backend contract.
+    TestAudioBackend audio_backend;
+    mo2::audio::AudioEngine audio(&audio_backend);
+    mo2::audio::AudioSource sound;
+    sound.asset = "audio/footstep.ogg";
+    sound.volume = 0.8F;
+    sound.spatial.enabled = true;
+    sound.spatial.min_distance = 1.0F;
+    sound.spatial.max_distance = 20.0F;
+    sound.position = {0, 0, -5};
+    assert(mo2::audio::valid_source(sound));
+    assert(!mo2::audio::valid_source(mo2::audio::AudioSource{}));
+    mo2::audio::BusState sfx_bus; sfx_bus.volume = 0.5F; sfx_bus.reverb_send = 0.2F;
+    assert(audio.set_bus(mo2::audio::Bus::Sfx, sfx_bus));
+    assert(!audio.set_bus(mo2::audio::Bus::Music, mo2::audio::BusState{2.0F,false,20000.0F,0.0F}));
+    const auto spatial = mo2::audio::calculate_spatial({}, sound);
+    assert(spatial.gain > 0.0F && spatial.gain < 1.0F);
+    const auto voice = audio.play(sound);
+    assert(voice != 0 && audio.active_voice_count() == 1 && audio_backend.plays == 1);
+    assert(near(audio_backend.last.gain, sound.volume * spatial.gain * 0.5F));
+    assert(audio.pause(voice, true));
+    audio.update_source_position(voice, {0, 0, -10});
+    assert(audio_backend.updates == 1);
+    assert(audio.stop(voice) && audio.active_voice_count() == 0 && audio_backend.stops == 1);
+    assert(!audio.stop(voice));
+    mo2::audio::BusState master; master.muted = true;
+    assert(audio.set_bus(mo2::audio::Bus::Master, master));
+    const auto muted_voice = audio.play(sound);
+    assert(muted_voice != 0 && near(audio_backend.last.gain, 0.0F));
+    assert(audio.stop(muted_voice));
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
