@@ -16,6 +16,8 @@ struct RenderVertex {
     float color[4]{1.0F, 1.0F, 1.0F, 1.0F};
     float normal[3]{0.0F, 0.0F, 1.0F};
     float uv[2]{0.0F, 0.0F};
+    std::uint16_t bone_indices[4]{};
+    float bone_weights[4]{};
 };
 
 struct MeshData {
