@@ -66,7 +66,7 @@ class EngineSession:
         scene = project.load_scene()
         self.project = project
         self.scenes = SceneManager(scene)
-        self.plugins.add_search_path(project.root / "Plugins")
+        self.plugins.search_paths = [project.root / "Plugins"]
         self.plugins.discover()
         return project
 
@@ -74,7 +74,7 @@ class EngineSession:
         """Charge explicitement les plugins activés du projet ouvert."""
         if self.project is None:
             raise RuntimeError("Aucun projet ouvert pour charger les plugins.")
-        self.plugins.add_search_path(self.project.root / "Plugins")
+        self.plugins.search_paths = [self.project.root / "Plugins"]
         self.plugins.discover()
         return self.plugins.load_all()
 
