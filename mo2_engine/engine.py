@@ -10,6 +10,7 @@ from .scene import SceneManager
 from .physics import PhysicsWorld
 from .animation import AnimationSystem
 from .behaviors import BehaviorSystem
+from .advanced import AudioSystem, LightingSystem, ParticleSystem
 
 
 class EngineSession:
@@ -26,6 +27,9 @@ class EngineSession:
         self.physics = PhysicsWorld()
         self.animations = AnimationSystem()
         self.behaviors = BehaviorSystem()
+        self.audio = AudioSystem()
+        self.lighting = LightingSystem()
+        self.particles = ParticleSystem()
 
     @property
     def active_scene(self) -> Scene:
@@ -70,6 +74,7 @@ class EngineSession:
         collisions = self.physics.step(self.active_scene, delta_time)
         self.animations.update(self.active_scene, delta_time)
         self.behaviors.update(self.active_scene, delta_time, collisions)
+        self.particles.update(self.active_scene, delta_time)
         return collisions
 
     def play_animation(self, object_id: str, clip_name: str, *, loop: bool | None = None) -> None:
