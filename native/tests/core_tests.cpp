@@ -3,6 +3,7 @@
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/lighting.hpp"
+#include "mo2/physics/physics_world.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -111,6 +112,47 @@ int main() {
     shadow.bias = -1.0F;
     assert(!mo2::is_valid_shadow_map(shadow));
 
+
+    // Phase 16: native rigid-body simulation, forces, triggers and 2D mode.
+    mo2::Scene physics_scene;
+    const auto ground_id = physics_scene.create_entity("Ground");
+    const auto box_id = physics_scene.create_entity("Box");
+    physics_scene.find_entity(box_id)->transform.position = {0.0F, 0.4F, 0.0F};
+    mo2::PhysicsWorld physics;
+    mo2::RigidBody ground_body; ground_body.type = mo2::BodyType::Static;
+    assert(physics.add_body(ground_id, ground_body, {{5.0F, 0.5F, 5.0F}}));
+    mo2::RigidBody box_body; box_body.mass = 2.0F; box_body.restitution = 0.5F;
+    assert(physics.add_body(box_id, box_body, {{0.5F, 0.5F, 0.5F}}));
+    assert(physics.apply_force(box_id, {4.0F, 0.0F, 0.0F}));
+    assert(physics.apply_impulse(box_id, {2.0F, 0.0F, 0.0F}));
+    const auto physics_contacts = physics.step(physics_scene, 1.0F / 60.0F);
+    assert(!physics_contacts.empty());
+    assert(physics_contacts.front().entity_a == ground_id);
+    assert(physics_contacts.front().entity_b == box_id);
+    assert(physics.body(box_id) != nullptr);
+    assert(physics.remove_body(box_id));
+    assert(physics.body(box_id) == nullptr);
+
+    mo2::PhysicsSettings two_d_settings;
+    two_d_settings.dimension = mo2::PhysicsDimension::TwoD;
+    two_d_settings.gravity = {0.0F, -10.0F, 0.0F};
+    mo2::PhysicsWorld physics_2d(two_d_settings);
+    const auto sprite_id = physics_scene.create_entity("Sprite");
+    mo2::RigidBody sprite_body;
+    assert(physics_2d.add_body(sprite_id, sprite_body, {{0.5F, 0.5F, 0.5F}}));
+    assert(physics_2d.apply_force(sprite_id, {0.0F, 10.0F, 0.0F}));
+    physics_2d.step(physics_scene, 1.0F / 60.0F);
+    assert(near(physics_scene.find_entity(sprite_id)->transform.position.z, 0.0F));
+
+    const auto trigger_a = physics_scene.create_entity("TriggerA");
+    const auto trigger_b = physics_scene.create_entity("TriggerB");
+    mo2::PhysicsWorld trigger_world;
+    mo2::RigidBody trigger_static; trigger_static.type = mo2::BodyType::Static;
+    mo2::BoxCollider trigger_shape; trigger_shape.is_trigger = true;
+    assert(trigger_world.add_body(trigger_a, trigger_static, trigger_shape));
+    assert(trigger_world.add_body(trigger_b, trigger_static, {}));
+    const auto trigger_contacts = trigger_world.step(physics_scene, 1.0F / 60.0F);
+    assert(!trigger_contacts.empty() && trigger_contacts.front().is_trigger);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
