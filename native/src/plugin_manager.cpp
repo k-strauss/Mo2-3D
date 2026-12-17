@@ -65,7 +65,8 @@ bool PluginManager::load(const std::string& library_path, std::string& error) {
         return false;
     }
 
-    void* library = open_library(library_path);
+    const std::string absolute_path = std::filesystem::absolute(path).string();
+    void* library = open_library(absolute_path);
     if (!library) {
         error = "Unable to load plugin library: " + library_path;
         return false;
@@ -105,7 +106,7 @@ bool PluginManager::load(const std::string& library_path, std::string& error) {
         return false;
     }
 
-    PluginInfo info{id, descriptor->name, descriptor->version, path.string()};
+    PluginInfo info{id, descriptor->name, descriptor->version, absolute_path};
     loading_plugin_id_ = id;
     const Mo2PluginHostApi host{
         sizeof(Mo2PluginHostApi), MO2_PLUGIN_API_VERSION, this,
@@ -121,7 +122,7 @@ bool PluginManager::load(const std::string& library_path, std::string& error) {
 
     if (!started) {
         remove_components(id);
-        error = "Plugin start callback returned failure: " + id;
+        if (error.empty()) error = "Plugin start callback returned failure: " + id;
         close_library(library);
         return false;
     }
@@ -168,9 +169,18 @@ std::vector<PluginInfo> PluginManager::loaded_plugins() const {
 
 std::vector<std::string> PluginManager::component_types() const {
     std::vector<std::string> result;
-    result.reserve(component_owners_.size());
-    for (const auto& item : component_owners_) result.push_back(item.first);
+    result.reserve(component_types_.size());
+    for (const auto& item : component_types_) result.push_back(item.first);
     std::sort(result.begin(), result.end());
+    return result;
+}
+
+std::vector<ComponentTypeInfo> PluginManager::registered_components() const {
+    std::vector<ComponentTypeInfo> result;
+    result.reserve(component_types_.size());
+    for (const auto& item : component_types_) result.push_back(item.second);
+    std::sort(result.begin(), result.end(),
+        [](const ComponentTypeInfo& a, const ComponentTypeInfo& b) { return a.name < b.name; });
     return result;
 }
 
@@ -193,12 +203,13 @@ uint8_t PluginManager::host_register_component(void* context, const char* name,
 
 bool PluginManager::register_component(const char* name, const char* description) {
     if (loading_plugin_id_.empty() || !valid_text(name) || !valid_text(description)) return false;
-    return component_owners_.emplace(name, loading_plugin_id_).second;
+    const std::string key(name);
+    return component_types_.emplace(key, ComponentTypeInfo{key, description, loading_plugin_id_}).second;
 }
 
 void PluginManager::remove_components(const std::string& owner) noexcept {
-    for (auto item = component_owners_.begin(); item != component_owners_.end();) {
-        if (item->second == owner) item = component_owners_.erase(item);
+    for (auto item = component_types_.begin(); item != component_types_.end();) {
+        if (item->second.plugin_id == owner) item = component_types_.erase(item);
         else ++item;
     }
 }
