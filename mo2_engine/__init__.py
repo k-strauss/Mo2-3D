@@ -9,6 +9,7 @@ from .physics import CollisionEvent, PhysicsWorld, ensure_physics_components
 from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
 from .export import export_project, validate_project
+from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
 __all__ = [
     "AudioSystem",
@@ -33,4 +34,9 @@ __all__ = [
     "ensure_behavior",
     "export_project",
     "validate_project",
+    "CompileError",
+    "compile_file",
+    "compile_source",
+    "execute_bytecode",
+    "load_bytecode",
 ]
