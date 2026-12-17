@@ -16,6 +16,8 @@ from .diagnostics import Breakpoint, Debugger, Profiler
 from .export import export_project, validate_project
 from .hardening import EngineLimits, FrameMetrics, clamp_delta_time, inspect_zip_archive, resolve_safe_path, validate_scene_budget
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
+from .release import check_release_readiness
+from .version import ENGINE_VERSION, LANGUAGE_VERSION, RELEASE_CHANNEL
 
 __all__ = [
     "AudioSystem",
@@ -72,4 +74,8 @@ __all__ = [
     "compile_source",
     "execute_bytecode",
     "load_bytecode",
+    "check_release_readiness",
+    "ENGINE_VERSION",
+    "LANGUAGE_VERSION",
+    "RELEASE_CHANNEL",
 ]
