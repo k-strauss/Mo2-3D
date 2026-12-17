@@ -43,6 +43,11 @@ if(MO2_BUILD_NATIVE_TESTS)
 
     add_executable(mo2_native_core_tests tests/core_tests.cpp)
     target_link_libraries(mo2_native_core_tests PRIVATE mo2_native_core)
+    if(MSVC)
+        target_compile_options(mo2_native_core_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_native_core_tests PRIVATE -UNDEBUG)
+    endif()
     add_test(NAME mo2_native_core_tests
         COMMAND mo2_native_core_tests $<TARGET_FILE:mo2_sample_plugin>)
 endif()
