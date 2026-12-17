@@ -23,6 +23,7 @@ from .animation import ensure_animator
 from .behaviors import ensure_behavior
 from .advanced_ui import AdvancedPanel
 from .export import export_project, validate_project
+from .editor_tools import SceneHistory
 
 
 class SceneViewport(QWidget):
@@ -367,6 +368,8 @@ class Mo2EditorWindow(QMainWindow):
         super().__init__()
         self.session = session or EngineSession()
         self.selected_object_id: str | None = None
+        self.history = SceneHistory(limit=100)
+        self.history.reset(self.session.active_scene)
         self.setWindowTitle("Mo2-3D Engine")
         self.resize(1440, 900)
         self.setMinimumSize(980, 640)
@@ -397,12 +400,26 @@ class Mo2EditorWindow(QMainWindow):
         self.action_new_object = QAction("Créer un objet", self)
         self.action_new_object.setShortcut("Ctrl+Shift+N")
         self.action_new_object.triggered.connect(self.add_object)
+        self.action_undo = QAction("Annuler", self)
+        self.action_undo.setShortcut("Ctrl+Z")
+        self.action_undo.triggered.connect(self.undo)
+        self.action_redo = QAction("Rétablir", self)
+        self.action_redo.setShortcut("Ctrl+Y")
+        self.action_redo.triggered.connect(self.redo)
+        self.action_duplicate_object = QAction("Dupliquer l'objet sélectionné", self)
+        self.action_duplicate_object.setShortcut("Ctrl+D")
+        self.action_duplicate_object.triggered.connect(self.duplicate_object)
+        self.action_delete_object = QAction("Supprimer l'objet sélectionné", self)
+        self.action_delete_object.setShortcut("Delete")
+        self.action_delete_object.triggered.connect(self.delete_object)
         self.action_import_assets = QAction("Importer des ressources…", self)
         self.action_import_assets.triggered.connect(self.import_assets)
         self.action_export_project = QAction("Exporter le projet…", self)
         self.action_export_project.triggered.connect(self.export_current_project)
         self.action_exit = QAction("Quitter", self)
         self.action_exit.triggered.connect(self.close)
+        self.action_undo.setEnabled(False)
+        self.action_redo.setEnabled(False)
 
     def _build_center(self):
         self.viewport = SceneViewport(self)
@@ -690,6 +707,11 @@ class Mo2EditorWindow(QMainWindow):
             file_menu.addAction(action)
         object_menu = self.menuBar().addMenu("Objet")
         object_menu.addAction(self.action_new_object)
+        object_menu.addAction(self.action_duplicate_object)
+        object_menu.addAction(self.action_delete_object)
+        edit_menu = self.menuBar().addMenu("Édition")
+        edit_menu.addAction(self.action_undo)
+        edit_menu.addAction(self.action_redo)
         asset_menu = self.menuBar().addMenu("Ressources")
         asset_menu.addAction(self.action_import_assets)
         view_menu = self.menuBar().addMenu("Fenêtre")
@@ -873,6 +895,8 @@ class Mo2EditorWindow(QMainWindow):
     def keyPressEvent(self,event):
         shortcuts={Qt.Key.Key_Q:"select",Qt.Key.Key_W:"move",Qt.Key.Key_E:"rotate",Qt.Key.Key_R:"scale"}
         if event.key() in shortcuts: self.set_tool(shortcuts[event.key()]); event.accept(); return
+        if event.key() == Qt.Key.Key_Delete:
+            self.delete_object(); event.accept(); return
         super().keyPressEvent(event)
 
     def _set_transform_value(self,obj,group,axis,value):
@@ -881,6 +905,7 @@ class Mo2EditorWindow(QMainWindow):
             transform=obj.add_component(Component("Transform",{"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}))
         defaults={"position":{"x":0,"y":0,"z":0},"rotation":{"x":0,"y":0,"z":0},"size":{"x":80,"y":60,"z":60}}
         transform.properties.setdefault(group,dict(defaults[group]))[axis]=float(value)
+        self._record_history()
         self.viewport.update()
 
     def refresh_inspector(self):
@@ -936,9 +961,56 @@ class Mo2EditorWindow(QMainWindow):
             properties = ", ".join(component.properties.keys()) or "Aucune propriété"
             self.inspector_form.addRow(component.type, QLabel(properties))
 
+    def _record_history(self):
+        self.history.commit(self.session.active_scene)
+        self.action_undo.setEnabled(self.history.can_undo)
+        self.action_redo.setEnabled(self.history.can_redo)
+
+    def undo(self):
+        if self.history.undo(self.session.active_scene):
+            self.selected_object_id = None if self.session.active_scene.find_object(self.selected_object_id or "") is None else self.selected_object_id
+            self.refresh_all()
+            self.action_undo.setEnabled(self.history.can_undo)
+            self.action_redo.setEnabled(self.history.can_redo)
+            self.log("Modification annulée.")
+
+    def redo(self):
+        if self.history.redo(self.session.active_scene):
+            self.selected_object_id = None if self.session.active_scene.find_object(self.selected_object_id or "") is None else self.selected_object_id
+            self.refresh_all()
+            self.action_undo.setEnabled(self.history.can_undo)
+            self.action_redo.setEnabled(self.history.can_redo)
+            self.log("Modification rétablie.")
+
+    def duplicate_object(self):
+        source = self.session.active_scene.find_object(self.selected_object_id or "")
+        if source is None:
+            return
+        duplicate = GameObject(label=f"{source.label} (copie)", active=source.active,
+                               components=[Component.from_dict(item.to_dict()) for item in source.components])
+        self.session.add_object(duplicate)
+        self.selected_object_id = duplicate.id
+        self._record_history()
+        self.refresh_all()
+        self.log(f"Objet dupliqué : {duplicate.label}")
+
+    def delete_object(self):
+        object_id = self.selected_object_id
+        if not object_id:
+            return
+        try:
+            removed = self.session.active_scene.remove_object(object_id)
+        except KeyError:
+            return
+        self.selected_object_id = None
+        self._record_history()
+        self.refresh_all()
+        self.log(f"Objet supprimé : {removed.label}")
+
     def _rename_object(self, obj: GameObject, value: str):
-        if value.strip():
+        if value.strip() and value.strip() != obj.label:
             obj.label = value.strip()
+            self._record_history()
             self.refresh_hierarchy()
             self.refresh_inspector()
             self.log(f"Objet renommé : {obj.label}")
@@ -967,6 +1039,7 @@ class Mo2EditorWindow(QMainWindow):
         }))
         ensure_physics_components(obj)
         self.session.add_object(obj)
+        self._record_history()
         self.viewport.set_scene(self.session.active_scene)
         self.selected_object_id = obj.id
         self.refresh_all()
@@ -981,6 +1054,7 @@ class Mo2EditorWindow(QMainWindow):
             return
         try:
             self.session.create_project(directory, name)
+            self.history.reset(self.session.active_scene)
             self.selected_object_id = None
             self.refresh_all()
             self.statusBar().showMessage(f"Projet ouvert : {name}")
@@ -1001,6 +1075,7 @@ class Mo2EditorWindow(QMainWindow):
             return
         try:
             self.session.open_project(filename)
+            self.history.reset(self.session.active_scene)
             self.selected_object_id = None
             self.refresh_all()
             self.statusBar().showMessage(f"Projet ouvert : {Path(filename).name}")
