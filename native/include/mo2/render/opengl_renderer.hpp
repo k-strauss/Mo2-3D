@@ -6,11 +6,15 @@
 #include <string>
 #include <vector>
 
+#include "mo2/render/material.hpp"
+
 namespace mo2 {
 
 struct RenderVertex {
     float position[3]{0.0F, 0.0F, 0.0F};
     float color[4]{1.0F, 1.0F, 1.0F, 1.0F};
+    float normal[3]{0.0F, 0.0F, 1.0F};
+    float uv[2]{0.0F, 0.0F};
 };
 
 struct MeshData {
@@ -60,7 +64,7 @@ private:
     struct Api;
     Api* api_{nullptr};
     std::uint32_t program_{0};
-    int mvp_location_{-1};
+    int mvp_location_{-1};\n    int base_color_location_{-1};\n    int metallic_location_{-1};\n    int roughness_location_{-1};\n    int emissive_location_{-1};\n    int opacity_location_{-1};\n    int has_texture_location_{-1};\n    int albedo_sampler_location_{-1};
 };
 
 } // namespace mo2
