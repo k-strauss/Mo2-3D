@@ -39,7 +39,11 @@ class CSharpRuntime:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, encoding="utf-8", bufsize=1, cwd=str(self.cwd) if self.cwd else None,
         )
-        return self._request("start", 0.0, objects or [])
+        try:
+            return self._request("start", 0.0, objects or [])
+        except Exception:
+            self._close()
+            raise
 
     def update(self, delta_time: float, *,
                objects: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
