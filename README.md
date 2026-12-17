@@ -815,3 +815,33 @@ Le cœur natif reçoit un premier backend de rendu OpenGL 3.3+ dans `native/`. I
 - `docs/PHASE_11_RENDERER_GPU.md` : architecture, utilisation et limites.
 
 Le renderer ne crée pas encore sa fenêtre ni son contexte : l'application hôte doit fournir un contexte OpenGL 3.3+ courant et un chargeur de fonctions (par exemple GLFW). La caméra et les transformations complètes arrivent en phase 12 ; les textures, matériaux PBR, ombres et l'intégration à l'éditeur viendront ensuite. Le moteur Python existant reste inchangé.
+
+
+## Phase 12 — Caméras et transformations 3D
+
+Le cœur natif gère maintenant les transformations complètes et les matrices nécessaires au rendu 3D :
+
+- `Vec3` : produit scalaire, produit vectoriel et normalisation.
+- `Mat4` : matrices 4×4 colonne-major compatibles OpenGL, identité, translation, rotation X/Y/Z, échelle et multiplication.
+- `Transform::matrix()` : construit la matrice monde dans l'ordre translation × rotation Z/Y/X × échelle. Les rotations sont exprimées en degrés.
+- `Camera` : caméra perspective ou orthographique, champ de vision, hauteur orthographique, ratio d'affichage, plans proche/lointain, orientation et matrices vue/projection/MVP.
+- `screen_point_to_ray()` : transforme un point de l'écran en rayon 3D, utile pour sélectionner des objets et préparer le picking.
+
+La caméra regarde vers -Z par défaut, avec Y comme axe vertical. `set_viewport(width, height)` actualise le ratio d'affichage. Le résultat `view_projection_matrix()` peut être combiné avec la matrice monde d'un objet puis transmis à `OpenGLRenderer::draw_mesh()`.
+
+Exemple :
+
+```cpp
+mo2::Camera camera;
+camera.transform.position = {0.0F, 2.0F, 8.0F};
+camera.transform.rotation = {-10.0F, 0.0F, 0.0F};
+camera.set_viewport(1280, 720);
+
+mo2::Transform object;
+object.position = {0.0F, 0.0F, 0.0F};
+const auto mvp = camera.view_projection_matrix() * object.matrix();
+```
+
+Documentation : [Phase 12 — Caméras et transformations](docs/PHASE_12_CAMERAS_TRANSFORMS.md).
+
+**Limites restantes :** les matrices ne sont pas encore reliées à la vue de l'éditeur Qt ni à un contexte OpenGL créé par l'application. Il n'y a pas encore de hiérarchie parent/enfant avec propagation des matrices, de contrôleur de caméra orbitale/première personne, de gizmos 3D contraints par axe ni de sélection/picking raccordé à l'interface. Ces intégrations seront développées dans les phases suivantes.
