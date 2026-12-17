@@ -1,0 +1,9 @@
+{
+  "id": "hello_world",
+  "name": "Hello World",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry_point": "plugin.py",
+  "dependencies": {},
+  "enabled": true
+}
