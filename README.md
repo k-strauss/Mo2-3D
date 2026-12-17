@@ -41,6 +41,15 @@ Le workflow `Multiplateforme Mo2-3D` prépare et vérifie les versions Windows, 
 
 Les exécutables doivent être construits sur leur système cible ; les bibliothèques et dépendances système peuvent varier.
 
+## Phase 29 — Optimisation, sécurité et stabilité
+
+- Garde-fous de chemins de ressources et limites de taille des fichiers.
+- Validation des archives ZIP contre les chemins malveillants, les liens symboliques, les doublons et les ratios de compression anormaux.
+- Limitation du delta de temps et du nombre d'objets avant la mise à jour des systèmes.
+- Mesures CPU bornées avec moyenne, maximum, percentile 95 et dépassements du budget de frame.
+- Les extensions Python et bibliothèques natives restent du code de confiance exécuté dans le processus hôte ; ces contrôles ne constituent pas une sandbox.
+- L'authentification réseau optionnelle protège l'accès au serveur mais le transport TCP n'est pas chiffré : utiliser TLS/VPN pour un réseau non fiable.
+
 ## Grammaire du langage
 
 Chaque instruction occupe une ligne et suit cette forme :
