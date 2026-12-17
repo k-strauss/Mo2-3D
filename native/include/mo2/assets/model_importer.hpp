@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mo2/render/opengl_renderer.hpp"
+#include "mo2/animation/skeletal_animation.hpp"
 
 #include <filesystem>
 #include <string>
@@ -10,6 +11,8 @@ namespace mo2 {
 
 struct ModelImportResult {
     std::vector<MeshData> meshes;
+    Skeleton skeleton;
+    std::vector<AnimationClip> animations;
     std::string format;
     std::string error;
 
