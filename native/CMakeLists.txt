@@ -4,6 +4,7 @@ add_library(mo2_native_core
     src/opengl_renderer.cpp
     src/model_importer.cpp
     src/material.cpp
+    src/lighting.cpp
 )
 target_include_directories(mo2_native_core PUBLIC include)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
