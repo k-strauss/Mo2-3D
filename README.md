@@ -781,3 +781,12 @@ La phase 8 apporte un système audio via pygame.mixer (WAV/OGG/MP3, lecture/paus
 Le panneau **Audio · Lumières · Matériaux · Particules** de l'éditeur permet d'ajouter et de configurer ces composants. Les textures importées peuvent être affichées sur les objets 2D et les particules sont visibles dans l'aperçu de scène.
 
 **Limites :** pas encore d'ombres calculées, de rendu PBR ou de textures UV sur modèles 3D, de son spatialisé 3D, ni de particules 3D avec collisions. Voir [la documentation de la phase 8](docs/PHASE_8_ADVANCED_FEATURES.md).
+
+
+## Phase 9 — Finalisation et export de projet
+
+L'éditeur propose **Fichier → Exporter le projet…**. Avant de créer une archive ZIP, Mo2-3D vérifie le fichier projet, la scène principale et les chemins de ressources référencés. Si un élément manque ou si un chemin sort du projet, l'export est bloqué et l'erreur est affichée. L'archive conserve les scènes, scripts et ressources ; elle exclut les dossiers de compilation et les fichiers temporaires.
+
+API Python : `validate_project(project)` retourne les problèmes détectés et `export_project(project, destination)` crée l'archive ZIP. L'export ZIP est un paquet de projet éditable, pas encore un jeu Windows autonome.
+
+Documentation : [Phase 9 — Finalisation et export](docs/PHASE_9_FINALISATION_EXPORT.md).
