@@ -1,7 +1,8 @@
 from .advanced import AudioSystem, LightingSystem, ParticleSystem, ensure_audio_source, ensure_light, ensure_material, ensure_particle_emitter
 """Fondations indépendantes de l'éditeur Mo2-3D Engine."""
 
-from .engine import EngineSession
+from .engine import EngineSession, apply_csharp_commands
+from .csharp import CSharpRuntime, CSharpRuntimeError
 from .models import Component, GameObject, Scene
 from .project import Project
 from .scene import SceneManager
@@ -24,6 +25,9 @@ __all__ = [
     "Component",
     "CollisionEvent",
     "EngineSession",
+    "CSharpRuntime",
+    "CSharpRuntimeError",
+    "apply_csharp_commands",
     "GameObject",
     "PhysicsWorld",
     "Project",
