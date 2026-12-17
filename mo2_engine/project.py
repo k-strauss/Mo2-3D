@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import Scene
+from .hardening import resolve_safe_path
 
 PROJECT_FORMAT_VERSION = 1
 PROJECT_EXTENSION = ".mo2proj"
@@ -144,8 +145,5 @@ class Project:
         return Scene.from_dict(json.loads(path.read_text(encoding="utf-8")))
 
     def resolve_asset(self, relative_path: str) -> Path:
-        relative = _safe_relative_path(relative_path)
-        result = (self.root / relative).resolve()
-        if self.root != result and self.root not in result.parents:
-            raise ValueError("Le chemin de ressource sort du dossier du projet.")
-        return result
+        _safe_relative_path(relative_path)
+        return resolve_safe_path(self.root, relative_path)
