@@ -80,7 +80,14 @@ bool PluginManager::load(const std::string& library_path, std::string& error) {
         return false;
     }
 
-    const Mo2PluginDescriptor* descriptor = query();
+    const Mo2PluginDescriptor* descriptor = nullptr;
+    try {
+        descriptor = query();
+    } catch (...) {
+        error = "Plugin query callback threw an exception.";
+        close_library(library);
+        return false;
+    }
     if (!descriptor || descriptor->struct_size < sizeof(Mo2PluginDescriptor) ||
         descriptor->api_version != MO2_PLUGIN_API_VERSION ||
         !valid_text(descriptor->id) || !valid_text(descriptor->name) ||
@@ -104,7 +111,12 @@ bool PluginManager::load(const std::string& library_path, std::string& error) {
         sizeof(Mo2PluginHostApi), MO2_PLUGIN_API_VERSION, this,
         &PluginManager::host_log, &PluginManager::host_register_component
     };
-    const bool started = start(&host) != 0;
+    bool started = false;
+    try {
+        started = start(&host) != 0;
+    } catch (...) {
+        error = "Plugin start callback threw an exception: " + id;
+    }
     loading_plugin_id_.clear();
 
     if (!started) {
@@ -128,7 +140,10 @@ bool PluginManager::unload(const std::string& plugin_id, std::string& error) {
         return false;
     }
 
-    if (found->stop) found->stop();
+    if (found->stop) {
+        try { found->stop(); }
+        catch (...) { log(2, "Plugin stop callback threw an exception: " + plugin_id); }
+    }
     remove_components(plugin_id);
     close_library(found->library);
     log(1, "Unloaded plugin: " + plugin_id);
