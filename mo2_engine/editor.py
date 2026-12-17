@@ -461,6 +461,10 @@ class Mo2EditorWindow(QMainWindow):
         self.runtime_timer = QTimer(self)
         self.runtime_timer.setInterval(16)
         self.runtime_timer.timeout.connect(self._runtime_tick)
+        self.diagnostics_timer = QTimer(self)
+        self.diagnostics_timer.setInterval(500)
+        self.diagnostics_timer.timeout.connect(self._refresh_diagnostics)
+        self.diagnostics_timer.start()
         self._build_actions()
         self._build_center()
         self._build_docks()
@@ -558,6 +562,9 @@ class Mo2EditorWindow(QMainWindow):
         self.console_dock = self._make_dock(
             "Console", self.console, Qt.DockWidgetArea.BottomDockWidgetArea
         )
+        self.diagnostics_dock = self._make_dock(
+            "Débogueur · Profiler", self._make_diagnostics_panel(), Qt.DockWidgetArea.BottomDockWidgetArea
+        )
         self.tabifyDockWidget(self.project_dock, self.console_dock)
         self.project_dock.raise_()
 
@@ -582,6 +589,89 @@ class Mo2EditorWindow(QMainWindow):
         self.tabifyDockWidget(self.hierarchy_dock, self.behavior_dock)
         self.tabifyDockWidget(self.hierarchy_dock, self.tools_dock)
         self.hierarchy_dock.raise_()
+
+    def _make_diagnostics_panel(self):
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        controls = QHBoxLayout()
+        pause = QPushButton("⏸ Pause")
+        pause.clicked.connect(lambda: self._set_debug_pause(True))
+        resume = QPushButton("▶ Continuer")
+        resume.clicked.connect(lambda: self._set_debug_pause(False))
+        step = QPushButton("Pas-à-pas")
+        step.clicked.connect(self._debug_step_frame)
+        controls.addWidget(pause)
+        controls.addWidget(resume)
+        controls.addWidget(step)
+        layout.addLayout(controls)
+        self.debug_status = QLabel("Débogueur prêt · exécution autorisée")
+        self.debug_status.setWordWrap(True)
+        layout.addWidget(self.debug_status)
+        breakpoint_row = QHBoxLayout()
+        self.breakpoint_input = QLineEdit()
+        self.breakpoint_input.setPlaceholderText("Chemin/jeu.mo2:ligne")
+        breakpoint_row.addWidget(self.breakpoint_input)
+        add_breakpoint = QPushButton("Ajouter le point d'arrêt")
+        add_breakpoint.clicked.connect(self._add_debug_breakpoint)
+        breakpoint_row.addWidget(add_breakpoint)
+        layout.addLayout(breakpoint_row)
+        self.diagnostics_output = QTextEdit()
+        self.diagnostics_output.setReadOnly(True)
+        self.diagnostics_output.setMinimumHeight(130)
+        layout.addWidget(self.diagnostics_output)
+        return panel
+
+    def _set_debug_pause(self, paused):
+        if paused:
+            self.session.debugger.request_pause("Pause demandée depuis l'éditeur")
+        else:
+            self.session.debugger.resume()
+        self._refresh_diagnostics()
+
+    def _debug_step_frame(self):
+        self.session.debugger.step_frame()
+        self._refresh_diagnostics()
+
+    def _add_debug_breakpoint(self):
+        value = self.breakpoint_input.text().strip()
+        try:
+            source, line_text = value.rsplit(":", 1)
+            item = self.session.debugger.add_breakpoint(source, int(line_text))
+            self.log(f"Point d'arrêt ajouté : {item.source}:{item.line}")
+            self.breakpoint_input.clear()
+            self._refresh_diagnostics()
+        except (ValueError, OSError) as error:
+            QMessageBox.warning(self, "Point d'arrêt invalide",
+                                "Saisis un chemin de fichier suivi de :numéro_de_ligne.\\n" + str(error))
+
+    def _refresh_diagnostics(self):
+        if not hasattr(self, "diagnostics_output"):
+            return
+        debugger = self.session.debugger
+        snapshot = self.session.profiler.snapshot()
+        state = "EN PAUSE" if debugger.paused else "EN EXÉCUTION"
+        reason = f" — {debugger.pause_reason}" if debugger.pause_reason else ""
+        self.debug_status.setText(f"{state}{reason} · frame {debugger.frame_count} · "
+                                  f"{len(debugger.breakpoints)} point(s) d'arrêt")
+        lines = [
+            f"FPS moyen estimé : {snapshot['fps']:.1f}",
+            f"Frame actuelle : {snapshot['frame_ms']:.3f} ms",
+            f"Frame moyenne : {snapshot['average_frame_ms']:.3f} ms",
+            f"Frame maximum : {snapshot['max_frame_ms']:.3f} ms",
+            "",
+            "Temps par système (dernier / moyenne / maximum) :",
+        ]
+        for name, stats in snapshot["systems"].items():
+            lines.append(f"• {name}: {stats['last_ms']:.3f} / "
+                         f"{stats['average_ms']:.3f} / {stats['max_ms']:.3f} ms "
+                         f"({stats['calls']} appels)")
+        if "memory_current_mb" in snapshot:
+            lines.extend(["", f"Mémoire Python : {snapshot['memory_current_mb']:.1f} Mo "
+                           f"(pic {snapshot['memory_peak_mb']:.1f} Mo)"])
+        if debugger.last_source:
+            lines.extend(["", f"Dernier point d'arrêt : {debugger.last_source}:{debugger.last_line}",
+                          f"Variables : {debugger.inspect_variables()}"])
+        self.diagnostics_output.setPlainText("\\n".join(lines))
 
     def _make_tools_panel(self):
         panel = QWidget()
@@ -765,6 +855,7 @@ class Mo2EditorWindow(QMainWindow):
     def _runtime_tick(self):
         self.session.step_runtime(1.0 / 60.0)
         self.viewport.set_scene(self.session.active_scene)
+        self._refresh_diagnostics()
 
     def _build_toolbar(self):
         toolbar = QToolBar("Principal", self)
@@ -809,7 +900,8 @@ class Mo2EditorWindow(QMainWindow):
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock, self.physics_dock,
                      self.animation_dock, self.behavior_dock, self.advanced_dock,
-                     self.inspector_dock, self.project_dock, self.console_dock):
+                     self.inspector_dock, self.project_dock, self.console_dock,
+                     self.diagnostics_dock):
             view_menu.addAction(dock.toggleViewAction())
         help_menu = self.menuBar().addMenu("Aide")
         about = QAction("À propos de Mo2-3D Engine", self)
