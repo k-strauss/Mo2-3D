@@ -10,6 +10,7 @@ from .physics import CollisionEvent, PhysicsWorld, ensure_physics_components
 from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
 from .ui import UIElement, UIEvent, UIDocument, UIRect, UISystem
+from .network import MultiplayerSession, NetworkClient, NetworkError, NetworkEvent, NetworkServer
 from .export import export_project, validate_project
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
@@ -42,6 +43,11 @@ __all__ = [
     "UIDocument",
     "UIRect",
     "UISystem",
+    "MultiplayerSession",
+    "NetworkClient",
+    "NetworkError",
+    "NetworkEvent",
+    "NetworkServer",
     "export_project",
     "validate_project",
     "CompileError",
