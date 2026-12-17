@@ -2,14 +2,14 @@
 import unittest
 
 from mo2_engine.engine import EngineSession
-from mo2_engine.ui import UIElement, UIDocument, UISystem
+from mo2_engine.ui import UIElement, UIDocument, UIRect, UISystem
 
 
 class UISystemTests(unittest.TestCase):
     def make_system(self):
         canvas = UIElement(kind="canvas", name="Canvas")
         button = canvas.add(UIElement(kind="button", name="Start", text="Jouer",
-                                      rect=__import__("mo2_engine.ui", fromlist=["UIRect"]).UIRect(20, 20, 160, 50)))
+                                      rect=UIRect(20, 20, 160, 50)))
         toggle = canvas.add(UIElement(kind="toggle", name="Music", value=False,
                                       rect=__import__("mo2_engine.ui", fromlist=["UIRect"]).UIRect(20, 90, 160, 40)))
         slider = canvas.add(UIElement(kind="slider", name="Volume", value=0.5,
