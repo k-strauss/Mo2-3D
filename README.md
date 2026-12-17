@@ -879,3 +879,14 @@ Le moteur natif introduit `DirectionalLight`, `PointLight`, `LightingEnvironment
 **Limites :** la réception des ombres est implémentée, mais la génération de la shadow map (framebuffer et passe de profondeur) doit encore être fournie par l'application hôte. Les lumières et ombres ne sont pas encore raccordées à l'inspecteur Qt/Python ni aux composants de scène. Les tests sont ajoutés mais non exécutés ; la compilation reste reportée à la fin du projet.
 
 Documentation : [Phase 15 — Éclairage dynamique et ombres](docs/PHASE_15_DYNAMIC_LIGHTING_SHADOWS.md).
+
+
+## Phase 16 — Physique 2D et 3D avancée
+
+Le cœur natif reçoit `mo2::PhysicsWorld`, un solveur physique C++20 lié aux entités de scène. Il gère les corps rigides statiques, dynamiques et cinématiques, la gravité, les forces, les impulsions, la masse, la traînée, la friction, la restitution et les colliders boîte AABB. Le monde fonctionne en 2D (X/Y) ou 3D (X/Y/Z), avec détection des contacts, normales, correction de pénétration, triggers et sous-pas à temps fixe.
+
+Les API principales sont `add_body`, `remove_body`, `apply_force`, `apply_impulse`, `set_gravity` et `step(scene, delta_time)`. Les contacts renvoient les identifiants des deux entités, leur normale, la pénétration et le statut trigger.
+
+**Limites :** colliders AABB non orientés, détection O(n²), pas encore de CCD, joints, capsules/sphères, corps souples, dynamique angulaire ni événements enter/stay/exit. Le nouveau monde natif n'est pas encore branché à l'éditeur/interpréteur Python. Les tests sont écrits mais ne sont pas exécutés avant la compilation finale.
+
+Documentation : [Phase 16 — Physique 2D et 3D avancée](docs/PHASE_16_PHYSICS_ADVANCED.md).
