@@ -36,7 +36,7 @@ for event in session.ui.drain_events():
 
 ## Limites de cette phase
 
-Le module calcule les rectangles et les interactions, mais ne dessine pas encore les widgets dans le viewport natif : le rendu visuel, les polices, les animations/transitions, les thèmes complets, la navigation manette/clavier entre contrôles et l'éditeur visuel de HUD seront approfondis dans les phases suivantes. Les événements sont récupérés par polling via `drain_events()`. Les images utilisent un chemin d'asset et attendent un backend de rendu.
+Le viewport Qt de l'éditeur affiche maintenant un aperçu des panels, boutons, textes, images, sliders, toggles et barres de progression. Les clics, déplacements de slider et saisies dans les champs sont relayés au système UI. Le rendu natif GPU du jeu, les polices avancées, les animations/transitions, les thèmes complets, la navigation manette/clavier entre contrôles et l'éditeur visuel de HUD seront approfondis dans les phases suivantes. Les événements sont récupérés par polling via `drain_events()`. Les images utilisent un chemin d'asset et attendent un backend de rendu.
 
 ## Tests
 
