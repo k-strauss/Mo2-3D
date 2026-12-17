@@ -11,6 +11,7 @@ from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
 from .ui import UIElement, UIEvent, UIDocument, UIRect, UISystem
 from .network import MultiplayerSession, NetworkClient, NetworkError, NetworkEvent, NetworkServer
+from .plugins import PluginContext, PluginError, PluginInfo, PluginManager, PluginManifest
 from .export import export_project, validate_project
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
@@ -48,6 +49,11 @@ __all__ = [
     "NetworkError",
     "NetworkEvent",
     "NetworkServer",
+    "PluginContext",
+    "PluginError",
+    "PluginInfo",
+    "PluginManager",
+    "PluginManifest",
     "export_project",
     "validate_project",
     "CompileError",
