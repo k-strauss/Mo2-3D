@@ -35,7 +35,7 @@ int main() {
     assert(camera.set_viewport(1280,720));
     assert(near(camera.aspect_ratio,1280.0F/720.0F));
     assert(camera.forward()==mo2::Vec3{0.0F,0.0F,-1.0F});
-    assert(camera.view_projection_matrix().at(3,3)!=0.0F);
+    assert(near(camera.view_projection_matrix().at(3,2),-1.0F));
     mo2::Ray ray;
     assert(camera.screen_point_to_ray(640,360,1280,720,ray));
     assert(near(ray.direction.x,0.0F) && near(ray.direction.y,0.0F) && near(ray.direction.z,-1.0F));
