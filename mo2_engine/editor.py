@@ -499,6 +499,12 @@ class Mo2EditorWindow(QMainWindow):
         self.action_export_project = QAction("Exporter le projet…", self)
         self.action_export_project.triggered.connect(self.export_current_project)
         self.action_exit = QAction("Quitter", self)
+        self.action_load_plugins = QAction("Charger les extensions du projet", self)
+        self.action_load_plugins.triggered.connect(self.load_project_plugins)
+        self.action_list_plugins = QAction("Afficher les extensions chargées", self)
+        self.action_list_plugins.triggered.connect(self.show_loaded_plugins)
+        self.action_close_plugins = QAction("Décharger les extensions", self)
+        self.action_close_plugins.triggered.connect(self.close_project_plugins)
         self.action_exit.triggered.connect(self.close)
         self.action_undo.setEnabled(False)
         self.action_redo.setEnabled(False)
@@ -796,6 +802,10 @@ class Mo2EditorWindow(QMainWindow):
         edit_menu.addAction(self.action_redo)
         asset_menu = self.menuBar().addMenu("Ressources")
         asset_menu.addAction(self.action_import_assets)
+        extensions_menu = self.menuBar().addMenu("Extensions")
+        extensions_menu.addAction(self.action_load_plugins)
+        extensions_menu.addAction(self.action_list_plugins)
+        extensions_menu.addAction(self.action_close_plugins)
         view_menu = self.menuBar().addMenu("Fenêtre")
         for dock in (self.hierarchy_dock, self.tools_dock, self.physics_dock,
                      self.animation_dock, self.behavior_dock, self.advanced_dock,
@@ -854,7 +864,7 @@ class Mo2EditorWindow(QMainWindow):
         project = self.session.project
         root = QTreeWidgetItem([project.name])
         self.project_tree.addTopLevelItem(root)
-        for folder in ("Scenes", "Assets", "Scripts", "Builds"):
+        for folder in ("Scenes", "Assets", "Scripts", "Builds", "Plugins"):
             folder_item = QTreeWidgetItem([folder])
             root.addChild(folder_item)
             if folder == "Assets":
@@ -875,6 +885,34 @@ class Mo2EditorWindow(QMainWindow):
                         category_item.setExpanded(True)
             folder_item.setExpanded(folder == "Assets")
         root.setExpanded(True)
+
+    def load_project_plugins(self):
+        if self.session.project is None:
+            QMessageBox.information(self, "Aucun projet", "Crée ou ouvre d'abord un projet.")
+            return
+        try:
+            loaded = self.session.load_plugins()
+            self.log(f"{len(loaded)} extension(s) chargée(s).")
+            QMessageBox.information(self, "Extensions", f"{len(loaded)} extension(s) chargée(s).")
+        except Exception as error:
+            QMessageBox.warning(self, "Erreur d'extension", str(error))
+            self.log(f"Erreur de chargement des extensions : {error}")
+
+    def show_loaded_plugins(self):
+        plugins = self.session.plugins.loaded_plugins()
+        if not plugins:
+            message = "Aucune extension chargée."
+        else:
+            message = "\n".join(
+                f"{item.name} ({item.id}) — v{item.version} — "
+                f"{'active' if item.enabled else 'désactivée'}"
+                for item in plugins
+            )
+        QMessageBox.information(self, "Extensions chargées", message)
+
+    def close_project_plugins(self):
+        self.session.close_plugins()
+        self.log("Toutes les extensions du projet ont été déchargées.")
 
     def import_assets(self):
         if self.session.project is None:
