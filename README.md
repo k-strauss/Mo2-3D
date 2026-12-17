@@ -949,3 +949,25 @@ python mo2_compiler.py mon_jeu.txt --run
 Documentation : [Phase 21 — Langage Mo2-3D V2 et compilateur](docs/PHASE_21_COMPILER_V2.md).
 
 **Limites :** le bytecode est un format intermédiaire JSON, pas encore du code machine natif. Le rendu et les commandes de jeu utilisent toujours le runtime Python/Pygame. La compilation native C++, l'optimisation avancée et l'analyse sémantique complète de tous les procédés restent à faire.
+
+
+## Phase 22 — Intégration de C#
+
+C# devient un langage de script complémentaire, sans remplacer Mo2-3D :
+
+- SDK .NET 8 : `integrations/csharp/Mo2.SDK`, avec `Mo2Script` et `ScriptContext`.
+- Host isolé : `integrations/csharp/Mo2.Host`, charge les scripts compilés en DLL et échange des messages JSON ligne par ligne.
+- Exemple de jeu : `integrations/csharp/SampleGame`.
+- Pont Python : `mo2_engine/csharp.py`, qui démarre le host, transmet les snapshots de scène et récupère les commandes.
+- Intégration `EngineSession` : démarrage/arrêt explicite du runtime et application contrôlée des commandes de journalisation, création/suppression d'objets et propriétés dans le composant `CSharpProperties`.
+- Documentation et tests Python dans `docs/PHASE_22_CSHARP.md`, `integrations/csharp/README.md` et `tests/test_csharp.py`.
+- GitHub Actions construit le host et le script exemple avec .NET 8.
+
+Construction locale :
+
+```bash
+dotnet build integrations/csharp/Mo2.Host/Mo2.Host.csproj -c Release
+dotnet build integrations/csharp/SampleGame/SampleGame.csproj -c Release
+```
+
+**Limites :** .NET 8 doit être installé séparément, les scripts doivent être compilés en DLL et le runtime .NET n'est pas encore embarqué dans l'exécutable Windows. Les commandes spécialisées, l'inspecteur C#, les événements de physique/animation et le débogueur intégré restent à compléter.
