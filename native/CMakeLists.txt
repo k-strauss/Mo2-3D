@@ -13,7 +13,9 @@ add_library(mo2_native_core
 )
 target_include_directories(mo2_native_core PUBLIC include)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
-target_link_libraries(mo2_native_core PRIVATE ${CMAKE_DL_LIBS})
+if(CMAKE_DL_LIBS)
+    target_link_libraries(mo2_native_core PRIVATE ${CMAKE_DL_LIBS})
+endif()
 set_target_properties(mo2_native_core PROPERTIES
     CXX_EXTENSIONS OFF
     POSITION_INDEPENDENT_CODE ON
