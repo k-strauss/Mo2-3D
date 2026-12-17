@@ -195,8 +195,8 @@ int main() {
     assert(nav.set_walkable({3, 0}, false));
     assert(nav.set_walkable({3, 1}, false));
     const auto path = nav.find_path({0, 0}, {7, 0});
-    assert(!path.empty() && path.front() == mo2::ai::GridCell{0, 0});
-    assert(path.back() == mo2::ai::GridCell{7, 0});
+    assert((!path.empty() && path.front() == mo2::ai::GridCell{0, 0}));
+    assert((path.back() == mo2::ai::GridCell{7, 0}));
     assert(nav.find_path({0, 0}, {3, 0}).empty());
     assert(!nav.set_walkable({-1, 0}, false));
     mo2::ai::SteeringAgent agent;
@@ -212,7 +212,8 @@ int main() {
     int action_count = 0;
     mo2::ai::Composite sequence(mo2::ai::Composite::Kind::Sequence);
     sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Success; });
-    sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Running; });
+    int running_ticks = 0;
+    sequence.add([&](float) { ++action_count; return ++running_ticks == 1 ? mo2::ai::NodeStatus::Running : mo2::ai::NodeStatus::Success; });
     assert(sequence.tick(0.016F) == mo2::ai::NodeStatus::Running);
     sequence.add([&](float) { ++action_count; return mo2::ai::NodeStatus::Success; });
     assert(sequence.tick(0.016F) == mo2::ai::NodeStatus::Success);
