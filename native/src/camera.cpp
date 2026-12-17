@@ -36,7 +36,9 @@ Mat4 Camera::view_matrix() const noexcept {
 }
 
 Mat4 Camera::projection_matrix() const noexcept {
+    if (aspect_ratio<=0 || near_plane<=0 || far_plane<=near_plane) return {};
     if (projection==ProjectionType::Orthographic) {
+        if (orthographic_height<=0) return {};
         const float half_h=orthographic_height*0.5F;
         const float half_w=half_h*aspect_ratio;
         return Mat4::orthographic(-half_w,half_w,-half_h,half_h,near_plane,far_plane);
@@ -53,6 +55,9 @@ bool Camera::screen_point_to_ray(float pixel_x, float pixel_y, int width, int he
     if (width<=0 || height<=0 || pixel_x<0 || pixel_y<0 ||
         pixel_x>static_cast<float>(width) || pixel_y>static_cast<float>(height) ||
         aspect_ratio<=0 || near_plane<=0 || far_plane<=near_plane) return false;
+    if (projection==ProjectionType::Orthographic && orthographic_height<=0) return false;
+    if (projection==ProjectionType::Perspective &&
+        (vertical_fov_degrees<=0 || vertical_fov_degrees>=180)) return false;
     const float nx=2.0F*pixel_x/static_cast<float>(width)-1.0F;
     const float ny=1.0F-2.0F*pixel_y/static_cast<float>(height);
     const Vec3 f=forward(), r=right(), u=up();
