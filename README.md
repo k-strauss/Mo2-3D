@@ -1048,3 +1048,15 @@ Mo2-3D Engine dispose maintenant d'un gestionnaire de plugins Python en complém
 Le chargement est volontairement explicite : ouvrir un projet n'exécute pas automatiquement le code tiers. Les plugins Python et C++ ne sont pas isolés et doivent provenir de sources fiables. Le catalogue, les signatures, l'installation/mise à jour automatique, les permissions granulaires et les plages de versions semver restent à développer.
 
 Documentation : [Phase 26 — Système de plugins et extensions](docs/PHASE_26_PLUGIN_SYSTEM.md).
+
+
+## Phase 28 — Débogueur et profiler
+
+- Nouveau module `mo2_engine/diagnostics.py` : contrôleur de débogage, points d'arrêt source, pause/reprise et pas-à-pas frame par frame.
+- Inspection d'un instantané de variables au déclenchement d'un point d'arrêt.
+- Profiler des frames et des systèmes : FPS estimés, temps actuel/moyen/maximal, historique borné et suivi mémoire Python facultatif.
+- Mesures ajoutées dans le runtime pour physique, plugins, animations, comportements, particules, interface et scripts C#.
+- Nouveau dock « Débogueur · Profiler » dans l'éditeur avec commandes de contrôle, ajout de points d'arrêt et statistiques.
+- Tests dédiés dans `tests/test_diagnostics.py` et étapes de vérification dans GitHub Actions.
+
+Le pas-à-pas de l'éditeur porte sur les frames. Le hook des points d'arrêt source est disponible pour les VM, mais le langage Mo2-3D et le runtime C# ne sont pas encore entièrement instrumentés instruction par instruction. Le profiler actuel mesure le CPU Python, pas le GPU.
