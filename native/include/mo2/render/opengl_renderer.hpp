@@ -55,8 +55,14 @@ public:
                      const std::array<float, 4>& clear_color);
     bool upload_mesh(const MeshData& source, GpuMesh& destination,
                      std::string* error = nullptr);
+    bool upload_texture(const TextureData& source, GpuTexture& destination,
+                        std::string* error = nullptr);
     bool draw_mesh(const GpuMesh& mesh,
                    const std::array<float, 16>& mvp) const;
+    bool draw_mesh(const GpuMesh& mesh, const std::array<float, 16>& mvp,
+                   const PbrMaterial& material,
+                   const GpuTexture* albedo = nullptr) const;
+    void release_texture(GpuTexture& texture) noexcept;
     void release_mesh(GpuMesh& mesh) noexcept;
     void shutdown() noexcept;
 
@@ -64,7 +70,14 @@ private:
     struct Api;
     Api* api_{nullptr};
     std::uint32_t program_{0};
-    int mvp_location_{-1};\n    int base_color_location_{-1};\n    int metallic_location_{-1};\n    int roughness_location_{-1};\n    int emissive_location_{-1};\n    int opacity_location_{-1};\n    int has_texture_location_{-1};\n    int albedo_sampler_location_{-1};
+    int mvp_location_{-1};
+    int base_color_location_{-1};
+    int metallic_location_{-1};
+    int roughness_location_{-1};
+    int emissive_location_{-1};
+    int opacity_location_{-1};
+    int has_texture_location_{-1};
+    int albedo_sampler_location_{-1};
 };
 
 } // namespace mo2
