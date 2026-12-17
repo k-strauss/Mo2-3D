@@ -926,3 +926,26 @@ La phase 20 ajoute une base d'outillage pour l'éditeur Qt/Python existant :
 Documentation : [Phase 20 — Éditeur professionnel et outils de création](docs/PHASE_20_EDITOR_PRO_TOOLS.md).
 
 **Limites restantes :** l'historique ne couvre pas encore chaque propriété de chaque panneau (notamment tous les réglages avancés/physiques), les préférences sont fournies comme service mais ne sont pas encore automatiquement reliées à tous les contrôles Qt, et les gizmos 3D avancés, le snapping graphique, la timeline professionnelle et le rendu natif C++ directement intégré au viewport restent à faire. Les tests ne sont pas exécutés et aucune compilation manuelle n'a été lancée, conformément au plan de compilation finale.
+
+
+## Phase 21 — Langage Mo2-3D V2 et compilateur
+
+La V2 conserve la syntaxe Mo2-3D existante et ajoute un compilateur intermédiaire :
+
+- `mo2_engine/compiler.py` transforme le source en bytecode structuré versionné.
+- Les fichiers compilés utilisent l'extension `.mo2c` et embarquent le source, le code intermédiaire, les métadonnées et une empreinte SHA-256.
+- La machine virtuelle initiale relit le bytecode et exécute la logique au moyen du runtime Mo2-3D existant.
+- Les erreurs de fonctions appelées trop tôt, doublons, noms réservés, `return` hors fonction et `break/continue` hors boucle sont détectées à la compilation.
+- Le lanceur `mo2_compiler.py` fournit une interface en ligne de commande.
+
+Exemples :
+
+```bash
+python mo2_compiler.py mon_jeu.txt
+python mo2_compiler.py mon_jeu.txt -o build/mon_jeu.mo2c
+python mo2_compiler.py mon_jeu.txt --run
+```
+
+Documentation : [Phase 21 — Langage Mo2-3D V2 et compilateur](docs/PHASE_21_COMPILER_V2.md).
+
+**Limites :** le bytecode est un format intermédiaire JSON, pas encore du code machine natif. Le rendu et les commandes de jeu utilisent toujours le runtime Python/Pygame. La compilation native C++, l'optimisation avancée et l'analyse sémantique complète de tous les procédés restent à faire.
