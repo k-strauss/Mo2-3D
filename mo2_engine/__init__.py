@@ -8,6 +8,7 @@ from .scene import SceneManager
 from .physics import CollisionEvent, PhysicsWorld, ensure_physics_components
 from .animation import AnimationSystem, ensure_animator
 from .behaviors import BehaviorSystem, ensure_behavior
+from .export import export_project, validate_project
 
 __all__ = [
     "AudioSystem",
@@ -30,4 +31,6 @@ __all__ = [
     "ensure_physics_components",
     "ensure_animator",
     "ensure_behavior",
+    "export_project",
+    "validate_project",
 ]
