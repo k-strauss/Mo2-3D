@@ -14,6 +14,7 @@ from .network import MultiplayerSession, NetworkClient, NetworkError, NetworkEve
 from .plugins import PluginContext, PluginError, PluginInfo, PluginManager, PluginManifest
 from .diagnostics import Breakpoint, Debugger, Profiler
 from .export import export_project, validate_project
+from .hardening import EngineLimits, FrameMetrics, clamp_delta_time, inspect_zip_archive, resolve_safe_path, validate_scene_budget
 from .compiler import CompileError, compile_file, compile_source, execute_bytecode, load_bytecode
 
 __all__ = [
@@ -60,6 +61,12 @@ __all__ = [
     "Profiler",
     "export_project",
     "validate_project",
+    "EngineLimits",
+    "FrameMetrics",
+    "clamp_delta_time",
+    "inspect_zip_archive",
+    "resolve_safe_path",
+    "validate_scene_budget",
     "CompileError",
     "compile_file",
     "compile_source",
