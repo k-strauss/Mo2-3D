@@ -14,7 +14,7 @@ public sealed class ScriptContext
     private readonly JsonArray _objects;
     private readonly JsonArray _commands = new();
 
-    internal ScriptContext(JsonArray objects) => _objects = objects;
+    public ScriptContext(JsonArray objects) => _objects = objects;
 
     public IReadOnlyList<ScriptObject> Objects =>
         _objects.OfType<JsonObject>().Select(item => new ScriptObject(item)).ToArray();
@@ -44,7 +44,7 @@ public sealed class ScriptContext
         _commands.Add(new JsonObject { ["type"] = "destroy", ["object_id"] = objectId });
     }
 
-    internal JsonArray TakeCommands() => (JsonArray)_commands.DeepClone();
+    public JsonArray TakeCommands() => (JsonArray)_commands.DeepClone();
 }
 
 public sealed class ScriptObject
