@@ -686,7 +686,7 @@ class Mo2EditorWindow(QMainWindow):
     def _build_menus(self):
         file_menu = self.menuBar().addMenu("Fichier")
         for action in (self.action_new_project, self.action_open_project,
-                       self.action_save, self.action_exit):
+                       self.action_save, self.action_export_project, self.action_exit):
             file_menu.addAction(action)
         object_menu = self.menuBar().addMenu("Objet")
         object_menu.addAction(self.action_new_object)
