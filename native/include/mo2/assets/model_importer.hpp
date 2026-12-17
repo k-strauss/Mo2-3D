@@ -11,10 +11,10 @@ namespace mo2 {
 
 struct ModelImportResult {
     std::vector<MeshData> meshes;
-    Skeleton skeleton;
-    std::vector<AnimationClip> animations;
     std::string format;
     std::string error;
+    Skeleton skeleton;
+    std::vector<AnimationClip> animations;
 
     bool success() const noexcept { return error.empty() && !meshes.empty(); }
 };
