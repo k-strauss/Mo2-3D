@@ -67,6 +67,7 @@ uniform mat4 uMvp;
 out vec4 vertexColor;
 out vec3 vertexNormal;
 out vec2 vertexUv;
+out vec3 vertexPosition;
 out vec4 shadowPosition;
 uniform mat4 uLightMvp;
 void main() {
@@ -74,6 +75,7 @@ void main() {
     vertexColor = aColor;
     vertexNormal = aNormal;
     vertexUv = aUv;
+    vertexPosition = aPosition;
     shadowPosition = uLightMvp * vec4(aPosition, 1.0);
 }
 )GLSL";
@@ -83,6 +85,7 @@ const char* fragment_shader_source = R"GLSL(
 in vec4 vertexColor;
 in vec3 vertexNormal;
 in vec2 vertexUv;
+in vec3 vertexPosition;
 in vec4 shadowPosition;
 uniform vec4 uBaseColor;
 uniform float uMetallic;
@@ -132,7 +135,7 @@ void main() {
                * uDirectionalColors[i].rgb * uDirectionalColors[i].a;
     }
     for (int i=0; i<uPointCount; ++i) {
-        vec3 delta = uPointPositionsRanges[i].xyz;
+        vec3 delta = uPointPositionsRanges[i].xyz - vertexPosition;
         float range = uPointPositionsRanges[i].w;
         vec3 lvec = delta;
         float distanceToLight = length(lvec);
