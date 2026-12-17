@@ -1,9 +1,12 @@
+#include "mo2/assets/model_importer.hpp"
 #include "mo2/core/camera.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 
 #include <cassert>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 namespace {
 bool near(float a, float b, float epsilon=0.0001F) {
@@ -69,5 +72,29 @@ int main() {
     assert(!mo2::is_valid_mesh(triangle));
     mo2::GpuMesh empty_gpu_mesh;
     assert(!empty_gpu_mesh.valid());
+
+    const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
+    {
+        std::ofstream obj(obj_path);
+        obj << "v 0 0 0 1 0 0\n"
+               "v 1 0 0 0 1 0\n"
+               "v 1 1 0 0 0 1\n"
+               "v 0 1 0\n"
+               "f 1 2 3 4\n";
+    }
+    assert(mo2::model_format_supported(obj_path));
+    assert(!mo2::model_format_requires_assimp(obj_path));
+    const auto imported=mo2::import_model(obj_path);
+    assert(imported.success());
+    assert(imported.format=="obj");
+    assert(imported.meshes.size()==1);
+    assert(imported.meshes[0].vertices.size()==6);
+    assert(imported.meshes[0].indices.size()==6);
+    assert(near(imported.meshes[0].vertices[0].color[0],1.0F));
+    std::filesystem::remove(obj_path);
+
+    const std::filesystem::path glb_path("example.glb");
+    assert(mo2::model_format_supported(glb_path));
+    assert(mo2::model_format_requires_assimp(glb_path));
     return 0;
 }
