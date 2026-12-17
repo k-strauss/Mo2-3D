@@ -288,12 +288,14 @@ class PluginManager:
             self.logger.error("; ".join(errors))
 
     def dispatch_event(self, event_name: str, payload: Any = None) -> list[Any]:
-        results = []
-        for item in list(self._registrations["event"].get(event_name, {}).values()):
-            loaded = self._loaded.get(item["owner"])
-            if loaded and loaded.enabled:
-                results.append(item["value"](payload))
-        return results
+        # Chaque événement correspond à une contribution (propriétaire + callback).
+        item = self._registrations["event"].get(event_name)
+        if item is None:
+            return []
+        loaded = self._loaded.get(item["owner"])
+        if loaded is None or not loaded.enabled:
+            return []
+        return [item["value"](payload)]
 
     def execute_command(self, name: str, *args, **kwargs) -> Any:
         item = self._registrations["command"].get(name)
