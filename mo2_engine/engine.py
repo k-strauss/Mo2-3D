@@ -99,7 +99,9 @@ class EngineSession:
         return self.add_object(game_object)
 
     def step_physics(self, delta_time: float):
-        """Fait avancer la simulation physique de la scène active."""
+        """Fait avancer la simulation physique avec les limites de stabilité."""
+        delta_time = clamp_delta_time(delta_time, limits=self.limits)
+        validate_scene_budget(self.active_scene, limits=self.limits)
         return self.physics.step(self.active_scene, delta_time)
 
     def step_runtime(self, delta_time: float):
