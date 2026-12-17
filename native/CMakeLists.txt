@@ -9,9 +9,11 @@ add_library(mo2_native_core
     src/skeletal_animation.cpp
     src/navigation.cpp
     src/audio_engine.cpp
+    src/plugin_manager.cpp
 )
 target_include_directories(mo2_native_core PUBLIC include)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
+target_link_libraries(mo2_native_core PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties(mo2_native_core PROPERTIES
     CXX_EXTENSIONS OFF
     POSITION_INDEPENDENT_CODE ON
@@ -33,7 +35,12 @@ endif()
 
 if(MO2_BUILD_NATIVE_TESTS)
     enable_testing()
+    add_library(mo2_sample_plugin MODULE tests/sample_plugin.cpp)
+    target_include_directories(mo2_sample_plugin PRIVATE include)
+    target_compile_features(mo2_sample_plugin PRIVATE cxx_std_20)
+
     add_executable(mo2_native_core_tests tests/core_tests.cpp)
     target_link_libraries(mo2_native_core_tests PRIVATE mo2_native_core)
-    add_test(NAME mo2_native_core_tests COMMAND mo2_native_core_tests)
+    add_test(NAME mo2_native_core_tests
+        COMMAND mo2_native_core_tests $<TARGET_FILE:mo2_sample_plugin>)
 endif()
