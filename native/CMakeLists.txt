@@ -6,6 +6,7 @@ add_library(mo2_native_core
     src/material.cpp
     src/lighting.cpp
     src/physics_world.cpp
+    src/skeletal_animation.cpp
 )
 target_include_directories(mo2_native_core PUBLIC include)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
