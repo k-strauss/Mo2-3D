@@ -16,7 +16,7 @@ int main() {
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
     assert((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F});
     assert(near(mo2::Vec3::dot({1,0,0},{0,1,0}),0.0F));
-    assert(mo2::Vec3::cross({1,0,0},{0,1,0}) == mo2::Vec3{0,0,1});
+    assert((mo2::Vec3::cross({1,0,0},{0,1,0}) == mo2::Vec3{0,0,1}));
 
     mo2::Transform transform;
     transform.position={3.0F,4.0F,5.0F};
@@ -34,7 +34,7 @@ int main() {
     mo2::Camera camera;
     assert(camera.set_viewport(1280,720));
     assert(near(camera.aspect_ratio,1280.0F/720.0F));
-    assert(camera.forward()==mo2::Vec3{0.0F,0.0F,-1.0F});
+    assert((camera.forward()==mo2::Vec3{0.0F,0.0F,-1.0F}));
     assert(near(camera.view_projection_matrix().at(3,2),-1.0F));
     mo2::Ray ray;
     assert(camera.screen_point_to_ray(640,360,1280,720,ray));
