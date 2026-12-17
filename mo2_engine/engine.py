@@ -15,6 +15,7 @@ from .physics import PhysicsWorld
 from .animation import AnimationSystem
 from .behaviors import BehaviorSystem
 from .advanced import AudioSystem, LightingSystem, ParticleSystem
+from .ui import UIDocument, UISystem
 
 
 class EngineSession:
@@ -35,6 +36,7 @@ class EngineSession:
         self.audio = AudioSystem()
         self.lighting = LightingSystem()
         self.particles = ParticleSystem()
+        self.ui = UISystem()
 
     @property
     def active_scene(self) -> Scene:
@@ -81,6 +83,7 @@ class EngineSession:
         self.animations.update(self.active_scene, delta_time)
         self.behaviors.update(self.active_scene, delta_time, collisions)
         self.particles.update(self.active_scene, delta_time)
+        self.ui.update(delta_time)
         if self.csharp_runtime is not None and self.csharp_runtime.running:
             commands = self.csharp_runtime.update(delta_time, objects=self._csharp_scene_snapshot())
             apply_csharp_commands(self.active_scene, commands)
@@ -104,6 +107,13 @@ class EngineSession:
             if runtime.running:
                 commands = runtime.stop(objects=self._csharp_scene_snapshot())
                 apply_csharp_commands(self.active_scene, commands)
+
+    def add_ui_document(self, document: UIDocument) -> None:
+        """Enregistre un document d'interface dans la session de jeu."""
+        self.ui.add_document(document)
+
+    def remove_ui_document(self, name: str) -> bool:
+        return self.ui.remove_document(name)
 
     def play_animation(self, object_id: str, clip_name: str, *, loop: bool | None = None) -> None:
         obj = self.active_scene.find_object(object_id)
