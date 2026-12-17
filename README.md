@@ -50,6 +50,15 @@ Les exécutables doivent être construits sur leur système cible ; les biblioth
 - Les extensions Python et bibliothèques natives restent du code de confiance exécuté dans le processus hôte ; ces contrôles ne constituent pas une sandbox.
 - Jeton d'authentification réseau facultatif (16 caractères minimum) ; TCP reste non chiffré, utiliser TLS/VPN sur un réseau non fiable.
 
+## Phase 30 — Finalisation Mo2-3D Engine 2.0
+
+- Version du moteur centralisée : `2.0.0-dev` ; langage principal conservé en `1.0.4`.
+- Cycle de vie de session : démarrage, état, fermeture ordonnée et gestionnaire de contexte.
+- Rapport d'état des systèmes et contrôle statique de préparation de distribution.
+- La compilation finale et la qualification de la version stable restent à faire après validation des workflows.
+
+Consulte `docs/PHASE_30_FINALISATION_ENGINE_2.md` pour les limites et le périmètre exacts. La version n'est pas déclarée stable avant la compilation et les tests finaux.
+
 ## Grammaire du langage
 
 Chaque instruction occupe une ligne et suit cette forme :
