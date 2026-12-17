@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import logging
+
+from .csharp import CSharpRuntime, CSharpRuntimeError
+from .models import Component
 
 from .bridge import game_object_from_interpreter
 from .models import GameObject, Scene
@@ -24,6 +28,7 @@ class EngineSession:
         self.project: Project | None = None
         self.scenes = SceneManager(Scene(name="Main"))
         self.running = False
+        self.csharp_runtime: CSharpRuntime | None = None
         self.physics = PhysicsWorld()
         self.animations = AnimationSystem()
         self.behaviors = BehaviorSystem()
@@ -49,6 +54,7 @@ class EngineSession:
         return project
 
     def open_project(self, project_file: str | Path) -> Project:
+        self.stop_csharp_runtime()
         project = Project.load(project_file)
         scene = project.load_scene()
         self.project = project
@@ -70,12 +76,34 @@ class EngineSession:
         return self.physics.step(self.active_scene, delta_time)
 
     def step_runtime(self, delta_time: float):
-        """Avance les animations, la physique puis les comportements."""
+        """Avance les systèmes Python et les scripts C# attachés."""
         collisions = self.physics.step(self.active_scene, delta_time)
         self.animations.update(self.active_scene, delta_time)
         self.behaviors.update(self.active_scene, delta_time, collisions)
         self.particles.update(self.active_scene, delta_time)
+        if self.csharp_runtime is not None and self.csharp_runtime.running:
+            commands = self.csharp_runtime.update(delta_time, objects=self._csharp_scene_snapshot())
+            apply_csharp_commands(self.active_scene, commands)
         return collisions
+
+    def _csharp_scene_snapshot(self) -> list[dict]:
+        return [obj.to_dict() for obj in self.active_scene.objects]
+
+    def attach_csharp_runtime(self, *, host_dll: str | Path, script_dll: str | Path,
+                              dotnet: str = "dotnet") -> None:
+        """Démarre un script .NET 8 et applique ses commandes de démarrage."""
+        self.stop_csharp_runtime()
+        runtime = CSharpRuntime(host_dll=host_dll, script_dll=script_dll, dotnet=dotnet)
+        commands = runtime.start(objects=self._csharp_scene_snapshot())
+        self.csharp_runtime = runtime
+        apply_csharp_commands(self.active_scene, commands)
+
+    def stop_csharp_runtime(self) -> None:
+        if self.csharp_runtime is not None:
+            runtime, self.csharp_runtime = self.csharp_runtime, None
+            if runtime.running:
+                commands = runtime.stop(objects=self._csharp_scene_snapshot())
+                apply_csharp_commands(self.active_scene, commands)
 
     def play_animation(self, object_id: str, clip_name: str, *, loop: bool | None = None) -> None:
         obj = self.active_scene.find_object(object_id)
@@ -87,3 +115,38 @@ class EngineSession:
         if self.project is None:
             raise RuntimeError("Aucun projet n'est ouvert : impossible de sauvegarder la scène.")
         return self.project.save_scene(self.active_scene, self.project.default_scene)
+
+
+def apply_csharp_commands(scene: Scene, commands: list[dict], *, logger=None) -> None:
+    """Applique uniquement les opérations de scène autorisées par le SDK C#."""
+    log = logger or logging.getLogger("mo2.csharp").info
+    for command in commands:
+        if not isinstance(command, dict):
+            raise CSharpRuntimeError("Commande C# invalide : un objet JSON était attendu.")
+        kind = command.get("type")
+        if kind == "log":
+            log(str(command.get("message", "")))
+        elif kind == "set_property":
+            object_id, prop = command.get("object_id"), command.get("property")
+            if not isinstance(object_id, str) or not isinstance(prop, str) or not prop:
+                raise CSharpRuntimeError("set_property exige object_id et property.")
+            obj = scene.find_object(object_id)
+            if obj is None:
+                continue
+            component = obj.get_component("CSharpProperties")
+            if component is None:
+                component = obj.add_component(Component("CSharpProperties"))
+            component.properties[prop] = command.get("value")
+        elif kind == "spawn":
+            name = command.get("name")
+            if not isinstance(name, str) or not name.strip():
+                raise CSharpRuntimeError("spawn exige un nom non vide.")
+            scene.add_object(GameObject(label=name))
+        elif kind == "destroy":
+            object_id = command.get("object_id")
+            if not isinstance(object_id, str):
+                raise CSharpRuntimeError("destroy exige object_id.")
+            if scene.find_object(object_id) is not None:
+                scene.remove_object(object_id)
+        else:
+            raise CSharpRuntimeError(f"Commande C# non autorisée ou inconnue : {kind!r}.")
