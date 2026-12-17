@@ -2,6 +2,7 @@
 #include "mo2/core/camera.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
+#include "mo2/render/lighting.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -87,6 +88,29 @@ int main() {
     assert(!mo2::is_valid_texture(pixel_texture));
     mo2::GpuTexture empty_texture;
     assert(!empty_texture.valid());
+    mo2::LightingEnvironment lighting;
+    assert(mo2::is_valid_lighting(lighting));
+    lighting.directional_lights.push_back({{0.0F,-1.0F,0.0F},{1.0F,0.9F,0.8F},2.0F,true});
+    lighting.point_lights.push_back({{1.0F,2.0F,3.0F},{0.2F,0.5F,1.0F},4.0F,12.0F,true});
+    assert(mo2::is_valid_lighting(lighting));
+    lighting.point_lights[0].range = 0.0F;
+    assert(!mo2::is_valid_lighting(lighting));
+    lighting.point_lights[0].range = 12.0F;
+    lighting.point_lights.resize(9);
+    assert(!mo2::is_valid_lighting(lighting));
+    mo2::ShadowMap shadow;
+    assert(mo2::is_valid_shadow_map(shadow));
+    shadow.enabled = true;
+    assert(!mo2::is_valid_shadow_map(shadow));
+    shadow.depth_texture = 42;
+    shadow.light_view_projection[0] = 1.0F;
+    shadow.light_view_projection[5] = 1.0F;
+    shadow.light_view_projection[10] = 1.0F;
+    shadow.light_view_projection[15] = 1.0F;
+    assert(mo2::is_valid_shadow_map(shadow));
+    shadow.bias = -1.0F;
+    assert(!mo2::is_valid_shadow_map(shadow));
+
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
