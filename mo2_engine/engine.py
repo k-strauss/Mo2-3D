@@ -16,6 +16,7 @@ from .animation import AnimationSystem
 from .behaviors import BehaviorSystem
 from .advanced import AudioSystem, LightingSystem, ParticleSystem
 from .ui import UIDocument, UISystem
+from .network import MultiplayerSession
 
 
 class EngineSession:
@@ -37,6 +38,7 @@ class EngineSession:
         self.lighting = LightingSystem()
         self.particles = ParticleSystem()
         self.ui = UISystem()
+        self.multiplayer = MultiplayerSession()
 
     @property
     def active_scene(self) -> Scene:
@@ -107,6 +109,25 @@ class EngineSession:
             if runtime.running:
                 commands = runtime.stop(objects=self._csharp_scene_snapshot())
                 apply_csharp_commands(self.active_scene, commands)
+
+    def host_multiplayer(self, host: str = "0.0.0.0", port: int = 0, *, max_clients: int = 16):
+        """Démarre une session hôte. Le jeu valide les événements input reçus."""
+        return self.multiplayer.host(host, port, max_clients=max_clients)
+
+    def join_multiplayer(self, host: str, port: int, *, timeout: float = 5.0) -> None:
+        self.multiplayer.join(host, port, timeout=timeout)
+
+    def publish_multiplayer_state(self) -> int:
+        """Diffuse un instantané de scène minimal depuis l'hôte."""
+        state = {"scene": self.active_scene.name,
+                 "objects": [obj.to_dict() for obj in self.active_scene.objects]}
+        return self.multiplayer.publish_state(state)
+
+    def poll_network_events(self, limit: int = 100):
+        return self.multiplayer.poll_events(limit)
+
+    def close_multiplayer(self) -> None:
+        self.multiplayer.close()
 
     def add_ui_document(self, document: UIDocument) -> None:
         """Enregistre un document d'interface dans la session de jeu."""
