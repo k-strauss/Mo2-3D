@@ -803,3 +803,15 @@ Le dépôt prépare une architecture hybride pour faire évoluer le moteur sans 
 - `docs/PHASE_10_ARCHITECTURE_NATIVE.md` : décisions, limites et critères de validation.
 
 Cette étape est une fondation technique : elle ne constitue pas encore le nouveau moteur de rendu GPU et n'ajoute pas encore les runtimes C# ou les liaisons Python/C++.
+
+
+## Phase 11 — Premier renderer 3D GPU (OpenGL)
+
+Le cœur natif reçoit un premier backend de rendu OpenGL 3.3+ dans `native/`. Il charge les fonctions OpenGL depuis le contexte graphique fourni par l'application hôte, compile et lie des shaders GLSL, prépare les buffers GPU (VAO/VBO/EBO), active le test de profondeur et dessine des maillages triangulés avec couleur par sommet et matrice MVP.
+
+- `native/include/mo2/render/opengl_renderer.hpp` : données de rendu, maillages GPU et API du renderer.
+- `native/src/opengl_renderer.cpp` : chargement dynamique OpenGL, shaders, buffers, dessin et libération des ressources.
+- `native/tests/core_tests.cpp` : tests de validation des maillages (triangles et indices).
+- `docs/PHASE_11_RENDERER_GPU.md` : architecture, utilisation et limites.
+
+Le renderer ne crée pas encore sa fenêtre ni son contexte : l'application hôte doit fournir un contexte OpenGL 3.3+ courant et un chargeur de fonctions (par exemple GLFW). La caméra et les transformations complètes arrivent en phase 12 ; les textures, matériaux PBR, ombres et l'intégration à l'éditeur viendront ensuite. Le moteur Python existant reste inchangé.
