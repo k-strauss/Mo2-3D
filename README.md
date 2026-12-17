@@ -1014,3 +1014,18 @@ Exemple : construire un canvas avec `UIElement`, l'enregistrer avec `EngineSessi
 Documentation : [Phase 24 — Interface utilisateur et systèmes de jeu](docs/PHASE_24_UI_GAME_SYSTEMS.md).
 
 **Aperçu graphique :** le viewport Qt affiche les panels, boutons, textes, images, sliders, toggles et barres de progression, et transmet les interactions au système UI. Le rendu natif GPU du jeu, les transitions, les thèmes avancés, la navigation manette et l'éditeur visuel de HUD restent à développer.
+
+
+## Phase 25 — Multijoueur et réseau
+
+Le moteur inclut maintenant un premier transport multijoueur TCP client/serveur :
+
+- Hôte multi-clients avec limite configurable et client TCP.
+- Protocole JSON versionné, messages limités à 1 Mio.
+- Événements de connexion/déconnexion, messages de jeu et erreurs de protocole.
+- Envoi d'actions client vers l'hôte et diffusion d'état autoritaire.
+- Intégration dans `EngineSession` : `host_multiplayer()`, `join_multiplayer()`, `publish_multiplayer_state()`, `poll_network_events()`, `close_multiplayer()`.
+
+Documentation : [Phase 25 — Multijoueur et réseau](docs/PHASE_25_MULTIPLAYER_NETWORK.md).
+
+**Sécurité :** les actions reçues sont des demandes à valider côté serveur, jamais des modifications de scène appliquées automatiquement. TLS, authentification, matchmaking, prédiction réseau et réplication delta restent à développer. Ne pas exposer ce prototype sur Internet sans protections supplémentaires.
