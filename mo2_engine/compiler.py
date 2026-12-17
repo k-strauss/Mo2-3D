@@ -45,6 +45,10 @@ def _validate_tree(nodes, engine):
     reserved = (set(engine.FONCTIONS_JEU) | set(engine.FONCTIONS_FORMES) |
                 {"show", "if", "else", "while", "for", "repeat", "every",
                  "break", "continue", "return", "add", "remove", "random", "touch"})
+    top_level_functions = {id(node) for node in nodes if node["type"] == "function_def"}
+    for node in _walk(nodes):
+        if node["type"] == "function_def" and id(node) not in top_level_functions:
+            raise CompileError(node["ligne"], "une fonction d'appel doit être définie au niveau principal.")
     definitions = {}
     variable_names = set(engine.MEMOIRE_INITIALE)
     for node in _walk(nodes):
