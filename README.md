@@ -971,3 +971,28 @@ dotnet build integrations/csharp/SampleGame/SampleGame.csproj -c Release
 ```
 
 **Limites :** .NET 8 doit être installé séparément, les scripts doivent être compilés en DLL et le runtime .NET n'est pas encore embarqué dans l'exécutable Windows. Les commandes spécialisées, l'inspecteur C#, les événements de physique/animation et le débogueur intégré restent à compléter.
+
+
+## Phase 23 — Extensions natives C++
+
+Mo2-3D ajoute un système d'extensions natives C++ chargeables dynamiquement :
+
+- ABI C versionnée dans `native/include/mo2/plugins/plugin_api.h`.
+- `PluginManager` charge les bibliothèques DLL, .so et dylib selon la plateforme.
+- Cycle de vie des plugins : validation du descripteur, démarrage, arrêt et déchargement.
+- API hôte pour les logs et l'enregistrement de types de composants.
+- Détection des identifiants de plugins en double et des versions ABI incompatibles.
+- Suppression des types de composants enregistrés par une extension lors de son déchargement.
+- Extension exemple et tests de chargement réel dans CTest.
+
+Documentation : [Phase 23 — Extensions natives C++](docs/PHASE_23_NATIVE_EXTENSIONS.md).
+
+Construction native et tests :
+
+```bash
+cmake -S . -B build -DMO2_BUILD_NATIVE_TESTS=ON
+cmake --build build --config Release
+ctest --test-dir build --build-config Release --output-on-failure
+```
+
+**Sécurité :** les plugins C++ s'exécutent avec les permissions du moteur. Une ABI versionnée ne constitue pas un bac à sable. Ne charger que des extensions fiables. Les bibliothèques doivent être compilées pour le système et l'architecture ciblés.
