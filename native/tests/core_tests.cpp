@@ -1,6 +1,7 @@
 #include "mo2/assets/model_importer.hpp"
 #include "mo2/core/camera.hpp"
 #include "mo2/core/build_info.hpp"
+#include "mo2/core/runtime.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/lighting.hpp"
@@ -40,6 +41,29 @@ int main(int argc, char** argv) {
     assert(!build.compiler.empty());
     assert(!build.platform.empty());
     assert(build.cxx_standard >= 20);
+
+    // Phase 32: the native runtime owns a scene and advances it safely.
+    mo2::RuntimeSettings runtime_settings;
+    runtime_settings.max_frame_delta = 0.1F;
+    mo2::EngineRuntime runtime(runtime_settings);
+    assert(!runtime.running());
+    assert(!runtime.update(1.0F / 60.0F).advanced);
+    assert(runtime.start());
+    const auto runtime_entity = runtime.scene().create_entity("RuntimeBody");
+    mo2::RigidBody runtime_body;
+    assert(runtime.physics().add_body(runtime_entity, runtime_body));
+    const auto invalid_runtime_frame = runtime.update(-1.0F);
+    assert(!invalid_runtime_frame.advanced);
+    const auto runtime_frame = runtime.update(0.5F);
+    assert(runtime_frame.advanced);
+    assert(near(runtime_frame.applied_delta, 0.1F));
+    assert(runtime_frame.frame_index == 1);
+    assert(runtime.frame_count() == 1);
+    assert(runtime.last_delta_time() == runtime_frame.applied_delta);
+    assert(runtime.scene().find_entity(runtime_entity)->transform.position.y < 0.0F);
+    runtime.stop();
+    assert(!runtime.running());
+    assert(!runtime.update(1.0F / 60.0F).advanced);
 
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
