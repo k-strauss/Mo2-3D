@@ -48,7 +48,7 @@ bool MetalDevice::initialize(std::string* error) {
         const char* name = [[device name] UTF8String];
         impl_->name = name ? name : "Metal GPU";
         impl_->caps.supports_compute = true;
-        impl_->caps.max_texture_size = static_cast<std::uint32_t>([device maxTextureDimension2D]);
+        // Metal does not expose a portable max-2D-texture query on every SDK target.\n        impl_->caps.max_texture_size = 0;
         impl_->caps.max_color_attachments = 8;
         impl_->ready = true;
         return true;
