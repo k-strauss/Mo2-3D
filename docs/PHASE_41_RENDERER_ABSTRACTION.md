@@ -22,7 +22,9 @@ Créer un `OpenGLRenderBackend`, appeler `initialize(loader)` après avoir cré�
 - Les handles opaques ne sont pas thread-safe et ne doivent pas être utilisés après leur libération ou après `shutdown()`.
 
 ## Fichiers
-- `native/include/mo2/render/render_backend.hpp`
+- `native/include/mo2/render/render_backend.hpp` — contrat neutre, sans dépendance directe à OpenGL.
+- `native/include/mo2/render/render_types.hpp` — données de maillage partagées entre backends.
+- `native/include/mo2/render/opengl_render_backend.hpp` — adaptateur OpenGL isolé.
 - `native/src/render_backend.cpp`
 - `native/tests/core_tests.cpp`
 - `native/CMakeLists.txt`
