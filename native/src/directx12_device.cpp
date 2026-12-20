@@ -4,12 +4,26 @@
 
 #if defined(_WIN32) && defined(MO2_HAS_DIRECTX12)
 #include <windows.h>
+#include <string>
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 #endif
 
 namespace mo2 {
+
+#if defined(_WIN32) && defined(MO2_HAS_DIRECTX12)
+namespace {
+std::string adapter_name_utf8(const wchar_t* name) {
+    if (!name) return {};
+    const int count = WideCharToMultiByte(CP_UTF8, 0, name, -1, nullptr, 0, nullptr, nullptr);
+    if (count <= 1) return {};
+    std::string result(static_cast<std::size_t>(count - 1), '\\0');
+    WideCharToMultiByte(CP_UTF8, 0, name, -1, result.data(), count, nullptr, nullptr);
+    return result;
+}
+}
+#endif
 
 struct DirectX12Device::Impl {
     std::string name;
@@ -72,7 +86,7 @@ bool DirectX12Device::initialize(std::string* error) {
             impl_->adapter = candidate;
             impl_->device = probe;
             impl_->level = D3D_FEATURE_LEVEL_12_0;
-            impl_->name.assign(desc.Description);
+            impl_->name = adapter_name_utf8(desc.Description);
             break;
         }
         if (SUCCEEDED(D3D12CreateDevice(candidate.Get(), D3D_FEATURE_LEVEL_11_0,
@@ -114,7 +128,6 @@ bool DirectX12Device::initialize(std::string* error) {
 void DirectX12Device::shutdown() noexcept {
     if (!impl_) return;
 #if defined(_WIN32) && defined(MO2_HAS_DIRECTX12)
-    if (impl_->graphics_queue) impl_->graphics_queue->Release();
     impl_->graphics_queue.Reset();
     impl_->device.Reset();
     impl_->adapter.Reset();
