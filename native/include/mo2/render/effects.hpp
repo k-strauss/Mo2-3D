@@ -10,6 +10,7 @@ namespace mo2 {
 struct Particle {
     std::array<float, 3> position{};
     std::array<float, 3> velocity{};
+    std::array<float, 3> gravity{0.0F, -9.81F, 0.0F};
     std::array<float, 4> color{1.0F, 1.0F, 1.0F, 1.0F};
     float size{1.0F};
     float age{0.0F};
