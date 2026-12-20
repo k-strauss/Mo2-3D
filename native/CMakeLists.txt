@@ -7,6 +7,7 @@ add_library(mo2_native_core
     src/opengl_renderer.cpp
     src/render_backend.cpp
     src/vulkan_device.cpp
+    src/directx12_device.cpp
     src/model_importer.cpp
     src/material.cpp
     src/lighting.cpp
@@ -113,4 +114,12 @@ if(MO2_BUILD_BENCHMARKS)
             target_compile_options(mo2_native_benchmarks PRIVATE -Wall -Wextra -Wpedantic)
         endif()
     endif()
+endif()
+
+if(WIN32)
+    target_link_libraries(mo2_native_core PRIVATE d3d12 dxgi)
+    target_compile_definitions(mo2_native_core PRIVATE MO2_HAS_DIRECTX12=1)
+    message(STATUS "Mo2-3D Direct3D 12 device bootstrap enabled.")
+else()
+    message(STATUS "Direct3D 12 is Windows-only; device bootstrap disabled.")
 endif()
