@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <typeindex>
 #include <type_traits>
+#include <typeinfo>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -39,6 +40,7 @@ class EcsWorld {
     struct EntitySlot {
         std::uint32_t generation{1};
         bool alive{false};
+        std::uint32_t next_free{UINT32_MAX};
     };
 
     struct IStorage {
@@ -60,9 +62,10 @@ public:
     EcsWorld& operator=(const EcsWorld&) = delete;
 
     EcsEntity create() {
-        if (!free_indices_.empty()) {
-            const auto index = free_indices_.back();
-            free_indices_.pop_back();
+        if (free_head_ != UINT32_MAX) {
+            const auto index = free_head_;
+            free_head_ = slots_[index].next_free;
+            slots_[index].next_free = UINT32_MAX;
             slots_[index].alive = true;
             ++alive_count_;
             return {index, slots_[index].generation};
@@ -87,7 +90,8 @@ public:
             slot.generation = 0;
         } else {
             ++slot.generation;
-            free_indices_.push_back(entity.index);
+            slot.next_free = free_head_;
+            free_head_ = entity.index;
         }
         --alive_count_;
         return true;
@@ -142,7 +146,7 @@ public:
     void clear() noexcept {
         for (auto& entry : storages_) entry.second->clear();
         slots_.clear();
-        free_indices_.clear();
+        free_head_ = UINT32_MAX;
         alive_count_ = 0;
     }
 
@@ -171,7 +175,7 @@ private:
     }
 
     std::vector<EntitySlot> slots_;
-    std::vector<std::uint32_t> free_indices_;
+    std::uint32_t free_head_{UINT32_MAX};
     std::unordered_map<std::type_index, std::unique_ptr<IStorage>> storages_;
     std::size_t alive_count_{0};
 };
