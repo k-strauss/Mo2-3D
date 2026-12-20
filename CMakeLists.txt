@@ -9,5 +9,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(MO2_BUILD_NATIVE_TESTS "Build Mo2-3D native core tests" ON)
 option(MO2_ENABLE_WARNINGS "Enable useful compiler warnings on native targets" ON)
+option(MO2_BUILD_BENCHMARKS "Build optional Mo2-3D native microbenchmarks" OFF)
 
 add_subdirectory(native)
