@@ -33,7 +33,7 @@ bool ParticleSystem::emit(const ParticleEmitterSettings& settings, std::size_t c
     if (particles_.size() >= capacity_ || count == 0) return count == 0;
     const std::size_t accepted = std::min({count, capacity_ - particles_.size(), settings.capacity});
     for (std::size_t i = 0; i < accepted; ++i) {
-        particles_.push_back({settings.origin, settings.initial_velocity, settings.color,
+        particles_.push_back({settings.origin, settings.initial_velocity, settings.gravity, settings.color,
                               settings.particle_size, 0.0F, settings.lifetime});
     }
     return accepted == count;
@@ -45,7 +45,7 @@ void ParticleSystem::update(float delta_seconds) {
     for (auto& particle : particles_) {
         particle.age += delta_seconds;
         for (std::size_t axis = 0; axis < 3; ++axis) {
-            particle.velocity[axis] += 0.0F; // Gravity is applied by emit/update overload in a later integration phase.
+            particle.velocity[axis] += particle.gravity[axis] * delta_seconds;
             particle.position[axis] += particle.velocity[axis] * delta_seconds;
         }
     }
