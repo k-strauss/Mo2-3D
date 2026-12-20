@@ -2,6 +2,7 @@
 #include "mo2/core/camera.hpp"
 #include "mo2/core/build_info.hpp"
 #include "mo2/core/event_bus.hpp"
+#include "mo2/core/task_system.hpp"
 #include "mo2/core/memory_arena.hpp"
 #include "mo2/core/object_pool.hpp"
 #include "mo2/core/runtime.hpp"
@@ -17,6 +18,9 @@
 #include "mo2/plugins/plugin_manager.hpp"
 
 #include <cassert>
+#include <atomic>
+#include <future>
+#include <stdexcept>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -473,6 +477,45 @@ int main(int argc, char** argv) {
     assert(nested_notifications == 2); // Nested publish does not deadlock.
     reentrant_events.clear();
     assert(reentrant_events.subscriber_count() == 0);
+
+    // Phase 38: fixed-size worker pool, futures, draining shutdown and error propagation.
+    mo2::TaskSystem tasks(2);
+    assert(tasks.worker_count() == 2);
+    std::atomic<int> completed_tasks{0};
+    std::vector<std::future<int>> task_results;
+    for (int i = 0; i < 8; ++i) {
+        task_results.push_back(tasks.submit([&completed_tasks, i] {
+            ++completed_tasks;
+            return i * i;
+        }));
+    }
+    auto argument_task = tasks.submit([](int left, int right) { return left + right; }, 19, 23);
+    auto exception_task = tasks.submit([]() -> int { throw std::runtime_error("task failure"); });
+    tasks.wait_idle();
+    for (int i = 0; i < 8; ++i) assert(task_results[static_cast<std::size_t>(i)].get() == i * i);
+    assert(argument_task.get() == 42);
+    bool task_exception_observed = false;
+    try { (void)exception_task.get(); }
+    catch (const std::runtime_error&) { task_exception_observed = true; }
+    assert(task_exception_observed);
+    assert(completed_tasks == 8);
+    assert(tasks.pending_count() == 0 && tasks.active_count() == 0);
+    tasks.shutdown();
+    assert(tasks.stopping());
+    bool rejected_task = false;
+    try { (void)tasks.submit([] { return 1; }); }
+    catch (const std::runtime_error&) { rejected_task = true; }
+    assert(rejected_task);
+
+    mo2::TaskSystem draining_tasks(1);
+    std::atomic<int> drained_count{0};
+    std::vector<std::future<void>> draining_futures;
+    for (int i = 0; i < 5; ++i) {
+        draining_futures.push_back(draining_tasks.submit([&drained_count] { ++drained_count; }));
+    }
+    draining_tasks.shutdown(); // Accepted work is completed before workers exit.
+    for (auto& result : draining_futures) result.get();
+    assert(drained_count == 5);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
