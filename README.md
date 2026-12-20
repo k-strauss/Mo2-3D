@@ -1110,3 +1110,14 @@ Le pas-à-pas de l'éditeur porte sur les frames. Le hook des points d'arrêt so
 - Détails : [documentation de la phase 33](docs/PHASE_33_MEMORY_ALLOCATORS.md).
 
 Ces primitives ne remplacent pas encore les allocateurs STL du moteur et ne sont pas encore raccordées à tous les systèmes. La synchronisation multi-thread sera traitée dans les phases suivantes.
+
+
+## Phase 34 — ECS natif (Entity Component System)
+
+- Ajout de `mo2::EcsWorld` et de poignées `EcsEntity` index/génération pour empêcher la réutilisation silencieuse d'identifiants périmés.
+- API typée `create`, `destroy`, `valid`, `emplace<T>`, `get<T>`, `has<T>`, `remove<T>`, `entity_count` et `clear`.
+- Stockages clairsemés séparés par type de composant ; les composants d'une entité sont supprimés automatiquement à sa destruction.
+- Tests ajoutés dans `native/tests/core_tests.cpp`.
+- Détails : [documentation de la phase 34](docs/PHASE_34_NATIVE_ECS.md).
+
+Cette première base ECS est mono-thread et ne fournit pas encore d'itération multi-composants, d'ordonnanceur de systèmes, de sérialisation ni de migration de l'ancien modèle `Scene`. Les composants ne garantissent pas des adresses stables lors des rehashs.
