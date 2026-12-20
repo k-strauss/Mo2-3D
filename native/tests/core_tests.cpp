@@ -20,6 +20,7 @@
 #include "mo2/render/pbr_pipeline.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/world/terrain.hpp"
+#include "mo2/render/effects.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
 #include "mo2/ai/navigation.hpp"
@@ -832,6 +833,41 @@ int main(int argc, char** argv) {
         assert(plugins.component_types().empty());
         assert(!plugins.unload("mo2.sample.extension", plugin_error));
     }
+
+    // Phase 48: bounded particle simulation and post-processing settings validation.
+    mo2::ParticleSystem particles(4);
+    mo2::ParticleEmitterSettings emitter;
+    emitter.origin = {1.0F, 2.0F, 3.0F};
+    emitter.initial_velocity = {2.0F, 0.0F, 0.0F};
+    emitter.gravity = {0.0F, -10.0F, 0.0F};
+    emitter.lifetime = 0.5F;
+    assert(mo2::is_valid_particle_emitter(emitter));
+    assert(particles.emit(emitter, 3));
+    assert(particles.size() == 3 && particles.capacity() == 4);
+    assert(!particles.emit(emitter, 2)); // Capacity bounds the accepted count.
+    assert(particles.size() == 4);
+    particles.update(0.1F);
+    assert(near(particles.particles()[0].position[0], 1.2F));
+    assert(near(particles.particles()[0].velocity[1], -1.0F));
+    assert(near(particles.particles()[0].position[1], 1.9F));
+    particles.update(0.4F);
+    assert(particles.size() == 0); // Expired particles are removed.
+    bool invalid_particle_delta = false;
+    try { particles.update(-0.1F); }
+    catch (const std::invalid_argument&) { invalid_particle_delta = true; }
+    assert(invalid_particle_delta);
+    particles.clear();
+    emitter.color[0] = 2.0F;
+    assert(!mo2::is_valid_particle_emitter(emitter));
+
+    mo2::PostProcessSettings post_process;
+    assert(mo2::is_valid_post_process_settings(post_process));
+    post_process.tone_mapping = mo2::ToneMapping::Reinhard;
+    post_process.bloom_enabled = true;
+    post_process.bloom_intensity = 1.5F;
+    assert(mo2::is_valid_post_process_settings(post_process));
+    post_process.chromatic_aberration = 2.0F;
+    assert(!mo2::is_valid_post_process_settings(post_process));
 
     return 0;
 }
