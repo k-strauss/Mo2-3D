@@ -1121,3 +1121,15 @@ Ces primitives ne remplacent pas encore les allocateurs STL du moteur et ne sont
 - Détails : [documentation de la phase 34](docs/PHASE_34_NATIVE_ECS.md).
 
 Cette première base ECS est mono-thread et ne fournit pas encore d'itération multi-composants, d'ordonnanceur de systèmes, de sérialisation ni de migration de l'ancien modèle `Scene`. Les composants ne garantissent pas des adresses stables lors des rehashs.
+
+
+## Phase 35 — Scènes, transformations et hiérarchie
+
+- Extension de `mo2::Scene` avec des relations parent/enfant cohérentes et consultables.
+- Ajout du rattachement/détachement, du changement de parent et de la prévention des cycles.
+- Calcul récursif des matrices monde à partir des transformations locales.
+- La destruction d'un parent conserve ses enfants comme racines ; la destruction d'un enfant nettoie son parent.
+- Tests ajoutés pour les hiérarchies imbriquées, les matrices composées, les cycles et les destructions.
+- Détails : [documentation de la phase 35](docs/PHASE_35_SCENE_HIERARCHY.md).
+
+La matrice monde est calculée à la demande, sans cache. La préservation automatique de la pose monde lors d'un détachement, la migration vers les identifiants ECS et la sérialisation de scène restent à réaliser.
