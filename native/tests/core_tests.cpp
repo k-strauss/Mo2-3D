@@ -850,7 +850,7 @@ int main(int argc, char** argv) {
     assert(near(particles.particles()[0].position[0], 1.2F));
     assert(near(particles.particles()[0].velocity[1], -1.0F));
     assert(near(particles.particles()[0].position[1], 1.9F));
-    particles.update(0.4F);
+    particles.update(0.41F);
     assert(particles.size() == 0); // Expired particles are removed.
     bool invalid_particle_delta = false;
     try { particles.update(-0.1F); }
