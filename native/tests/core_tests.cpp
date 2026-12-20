@@ -16,6 +16,7 @@
 #include "mo2/render/render_backend.hpp"
 #include "mo2/render/vulkan_device.hpp"
 #include "mo2/render/directx12_device.hpp"
+#include "mo2/render/metal_device.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
@@ -79,6 +80,18 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 44: Metal bootstrap starts in a safe, portable state.
+    mo2::MetalDevice metal_device;
+    assert(!metal_device.initialized());
+    assert(metal_device.device_name().empty());
+    assert(metal_device.capabilities().max_texture_size == 0);
+    if (!mo2::MetalDevice::sdk_available()) {
+        std::string metal_error;
+        assert(!metal_device.initialize(&metal_error));
+        assert(!metal_error.empty());
+        assert(!metal_device.initialized());
+    }
+
     // Phase 43: Direct3D 12 bootstrap starts in a safe, portable state.
     mo2::DirectX12Device directx12_device;
     assert(!directx12_device.initialized());
