@@ -20,11 +20,19 @@ bool is_valid_material(const PbrMaterial& material) noexcept {
     for (const float value : material.emissive) {
         if (!finite(value) || value < 0.0F) return false;
     }
-    return finite(material.metallic) && material.metallic >= 0.0F &&
-           material.metallic <= 1.0F && finite(material.roughness) &&
-           material.roughness >= 0.04F && material.roughness <= 1.0F &&
-           finite(material.opacity) && material.opacity >= 0.0F &&
-           material.opacity <= 1.0F;
+    const bool alpha_mode_valid =
+        material.alpha_mode == PbrAlphaMode::Opaque ||
+        material.alpha_mode == PbrAlphaMode::Mask ||
+        material.alpha_mode == PbrAlphaMode::Blend;
+    return alpha_mode_valid &&
+           finite(material.metallic) && material.metallic >= 0.0F && material.metallic <= 1.0F &&
+           finite(material.roughness) && material.roughness >= 0.04F && material.roughness <= 1.0F &&
+           finite(material.opacity) && material.opacity >= 0.0F && material.opacity <= 1.0F &&
+           finite(material.alpha_cutoff) && material.alpha_cutoff >= 0.0F && material.alpha_cutoff <= 1.0F &&
+           finite(material.normal_scale) && material.normal_scale >= 0.0F &&
+           finite(material.occlusion_strength) && material.occlusion_strength >= 0.0F &&
+           material.occlusion_strength <= 1.0F &&
+           finite(material.emissive_strength) && material.emissive_strength >= 0.0F;
 }
 
 } // namespace mo2
