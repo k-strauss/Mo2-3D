@@ -14,6 +14,7 @@
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/render_backend.hpp"
+#include "mo2/render/vulkan_device.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
@@ -77,6 +78,20 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 42: Vulkan bootstrap has a safe, hardware-independent initial state.
+    mo2::VulkanDevice vulkan_device;
+    assert(!vulkan_device.initialized());
+    assert(vulkan_device.device_name().empty());
+    assert(vulkan_device.api_version() == 0);
+    assert(vulkan_device.graphics_queue_family() == 0);
+    assert(vulkan_device.capabilities().max_texture_size == 0);
+    if (!mo2::VulkanDevice::sdk_available()) {
+        std::string vulkan_error;
+        assert(!vulkan_device.initialize(&vulkan_error));
+        assert(!vulkan_error.empty());
+        assert(!vulkan_device.initialized());
+    }
+
     // Phase 31: the binary exposes consistent native architecture metadata.
     const auto& build = mo2::build_info();
     assert(build.native_architecture_version == "3.0.0-dev");
