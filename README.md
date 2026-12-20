@@ -1313,3 +1313,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 51 — Architecture du système physique](docs/PHASE_51_PHYSICS_ARCHITECTURE.md).
 
 **Limites :** Jolt, PhysX et Bullet sont seulement des identifiants d'extension. Les joints, véhicules, cloth, CCD et requêtes spatiales ne sont pas fournis par le backend intégré actuel.
+
+
+## Phase 52 — Collisions 2D/3D avancées
+
+- Ajout des primitives géométriques `CollisionAabb`, `CollisionSphere`, `CollisionRay` et du résultat `CollisionHit`.
+- Ajout des intersections AABB/AABB, sphère/sphère et sphère/AABB, avec normales et profondeurs de pénétration.
+- Ajout des raycasts contre les AABB et les sphères, avec point d'impact, normale et paramètre de distance.
+- Les requêtes acceptent le mode 2D (plan XY) ou 3D (XYZ).
+- Ajout de la cible CTest `mo2_collision_tests`.
+- Documentation : [Phase 52 — Collisions 2D/3D avancées](docs/PHASE_52_ADVANCED_COLLISIONS.md).
+
+**Limites :** ces requêtes géométriques ne sont pas encore raccordées au solveur de `PhysicsWorld`. Capsules, OBB, maillages triangulés, CCD et broadphase accéléré restent à développer.
