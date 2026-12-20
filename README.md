@@ -1170,3 +1170,15 @@ Le bus est pour l'instant une primitive autonome : les événements de physique,
 - Détails : [documentation de la phase 38](docs/PHASE_38_TASK_SYSTEM.md).
 
 Le pool constitue une fondation : priorités, dépendances, work-stealing, groupes de tâches et intégration automatique aux systèmes du moteur restent à développer. L'arrêt doit être demandé depuis un thread externe, jamais depuis un worker du même pool.
+
+
+## Phase 39 — Erreurs, journalisation et configuration natives
+
+- Ajout de `mo2::Error`, `ErrorCode`, `Result<T>` et `Result<void>` pour représenter les succès et erreurs structurés.
+- Ajout de `mo2::Logger` : niveaux Trace, Debug, Info, Warning, Error et Critical, seuil configurable et sinks enregistrables/supprimables.
+- Ajout de `mo2::ConfigStore` : stockage clé/valeur thread-safe et lecture typée des chaînes, entiers, nombres décimaux et booléens.
+- Les erreurs de conversion et les clés absentes sont renvoyées via `Result`.
+- Tests ajoutés dans `native/tests/core_tests.cpp`.
+- Détails : [documentation de la phase 39](docs/PHASE_39_DIAGNOSTICS_LOGGING_CONFIG.md).
+
+Le logger n'installe aucun sink console/fichier par défaut et la configuration reste en mémoire ; les formats persistants et la configuration hiérarchique sont à venir.
