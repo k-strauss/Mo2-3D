@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
     ecs.emplace<HealthComponent>(ecs_entity, HealthComponent{75});
     assert(ecs.has<PositionComponent>(ecs_entity));
     assert(ecs.get<HealthComponent>(ecs_entity)->value == 75);
-    assert(!ecs.remove<HealthComponent>(ecs_entity) == false);
+    assert(ecs.remove<HealthComponent>(ecs_entity));
     assert(!ecs.has<HealthComponent>(ecs_entity));
     assert(ecs.destroy(ecs_entity));
     assert(!ecs.valid(ecs_entity));
