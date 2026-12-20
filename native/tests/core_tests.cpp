@@ -13,6 +13,7 @@
 #include "mo2/ecs/ecs_world.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
+#include "mo2/render/render_backend.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
@@ -38,6 +39,36 @@ public:
     void pause(mo2::audio::VoiceId, bool) noexcept override { ++pauses; }
     void update(mo2::audio::VoiceId, const mo2::audio::VoiceParameters& p) noexcept override { last=p; ++updates; }
     mo2::audio::VoiceId next{1}; int plays{0},stops{0},pauses{0},updates{0}; mo2::audio::VoiceParameters last{};
+};
+
+class TestRenderBackend final : public mo2::RenderBackend {
+public:
+    mo2::RenderBackendType backend_type() const noexcept override { return mo2::RenderBackendType::Custom; }
+    mo2::RenderCapabilities capabilities() const noexcept override { return {}; }
+    bool initialized() const noexcept override { return active; }
+    void begin_frame(int, int, const std::array<float, 4>&) override { ++frames; }
+    bool create_mesh(const mo2::MeshData&, mo2::RenderMeshHandle& handle, std::string*) override {
+        handle.value = next++;
+        ++mesh_creates;
+        return active;
+    }
+    bool create_texture(const mo2::TextureData&, mo2::RenderTextureHandle& handle, std::string*) override {
+        handle.value = next++;
+        ++texture_creates;
+        return active;
+    }
+    bool draw_mesh(mo2::RenderMeshHandle mesh, const std::array<float, 16>&,
+                   const mo2::PbrMaterial&, const mo2::LightingEnvironment&,
+                   mo2::RenderTextureHandle, const mo2::ShadowMap*) override {
+        ++draws;
+        return active && static_cast<bool>(mesh);
+    }
+    void release_mesh(mo2::RenderMeshHandle& handle) noexcept override { handle = {}; ++mesh_releases; }
+    void release_texture(mo2::RenderTextureHandle& handle) noexcept override { handle = {}; ++texture_releases; }
+    void shutdown() noexcept override { active = false; }
+    bool active{true};
+    std::uint64_t next{1};
+    int frames{0}, mesh_creates{0}, texture_creates{0}, draws{0}, mesh_releases{0}, texture_releases{0};
 };
 
 bool near(float a, float b, float epsilon=0.0001F) {
@@ -239,6 +270,27 @@ int main(int argc, char** argv) {
     assert(!mo2::is_valid_mesh(triangle));
     mo2::GpuMesh empty_gpu_mesh;
     assert(!empty_gpu_mesh.valid());
+
+    // Phase 41: renderer API contract is testable without a native GPU context.
+    TestRenderBackend render_backend;
+    assert(render_backend.backend_type() == mo2::RenderBackendType::Custom);
+    assert(render_backend.initialized());
+    render_backend.begin_frame(800, 600, {0.1F, 0.2F, 0.3F, 1.0F});
+    mo2::RenderMeshHandle abstract_mesh;
+    mo2::RenderTextureHandle abstract_texture;
+    mo2::MeshData abstract_mesh_data;
+    abstract_mesh_data.vertices.resize(3);
+    abstract_mesh_data.indices = {0, 1, 2};
+    assert(render_backend.create_mesh(abstract_mesh_data, abstract_mesh));
+    assert(render_backend.create_texture(mo2::TextureData{1, 1, {255, 255, 255, 255}}, abstract_texture));
+    assert(render_backend.draw_mesh(abstract_mesh, std::array<float, 16>{}));
+    assert(render_backend.frames == 1 && render_backend.draws == 1);
+    render_backend.release_mesh(abstract_mesh);
+    render_backend.release_texture(abstract_texture);
+    assert(!abstract_mesh && !abstract_texture);
+    assert(render_backend.mesh_releases == 1 && render_backend.texture_releases == 1);
+    render_backend.shutdown();
+    assert(!render_backend.initialized());
 
     mo2::PbrMaterial pbr;
     assert(mo2::is_valid_material(pbr));
