@@ -1,5 +1,6 @@
 #include "mo2/assets/model_importer.hpp"
 #include "mo2/core/camera.hpp"
+#include "mo2/core/build_info.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/lighting.hpp"
@@ -31,6 +32,15 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 31: the binary exposes consistent native architecture metadata.
+    const auto& build = mo2::build_info();
+    assert(build.native_architecture_version == "3.0.0-dev");
+    assert(build.engine_version == "2.0.0-dev");
+    assert(build.language_version == "1.0.4");
+    assert(!build.compiler.empty());
+    assert(!build.platform.empty());
+    assert(build.cxx_standard >= 20);
+
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
     assert(((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F}));
