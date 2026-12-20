@@ -441,9 +441,11 @@ int main(int argc, char** argv) {
     mo2::MeshData abstract_mesh_data;
     abstract_mesh_data.vertices.resize(3);
     abstract_mesh_data.indices = {0, 1, 2};
-    assert(render_backend.create_mesh(abstract_mesh_data, abstract_mesh));
-    assert(render_backend.create_texture(mo2::TextureData{1, 1, {255, 255, 255, 255}}, abstract_texture));
-    assert(render_backend.draw_mesh(abstract_mesh, std::array<float, 16>{}));
+    assert(render_backend.create_mesh(abstract_mesh_data, abstract_mesh, nullptr));
+    assert(render_backend.create_texture(mo2::TextureData{1, 1, {255, 255, 255, 255}}, abstract_texture, nullptr));
+    assert(render_backend.draw_mesh(abstract_mesh, std::array<float, 16>{},
+                                    mo2::PbrMaterial{}, mo2::LightingEnvironment{},
+                                    mo2::RenderTextureHandle{}, nullptr));
     assert(render_backend.frames == 1 && render_backend.draws == 1);
     render_backend.release_mesh(abstract_mesh);
     render_backend.release_texture(abstract_texture);
