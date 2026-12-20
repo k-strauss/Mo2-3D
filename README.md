@@ -1215,3 +1215,11 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 42 — Fondation Vulkan](docs/PHASE_42_VULKAN_FOUNDATION.md).
 
 **Limites :** cette phase prépare et initialise le périphérique Vulkan ; elle ne fournit pas encore de surface/swapchain, pipeline graphique, buffers/images GPU, upload d'assets ou appels de dessin. Ces fonctions arriveront dans les phases de rendu suivantes.
+
+
+## Phase 43 — Bootstrap Direct3D 12
+
+- Ajout de `DirectX12Device` avec une API publique indépendante des en-têtes Windows.
+- Détection et sélection d'un adaptateur DXGI matériel, puis création d'un périphérique D3D12 et d'une file graphique.
+- Prise en charge des Feature Levels 12.0 et 11.0 ; échec propre sur les systèmes non Windows.
+- Les détails et limites (pas encore de swapchain ni de renderer complet) sont décrits dans [la documentation de la phase 43](docs/PHASE_43_DIRECTX12.md).
