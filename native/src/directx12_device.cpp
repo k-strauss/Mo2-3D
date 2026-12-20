@@ -95,7 +95,7 @@ bool DirectX12Device::initialize(std::string* error) {
             impl_->adapter = candidate;
             impl_->device = probe;
             impl_->level = D3D_FEATURE_LEVEL_11_0;
-            impl_->name.assign(desc.Description);
+            impl_->name = adapter_name_utf8(desc.Description);
             break;
         }
     }
