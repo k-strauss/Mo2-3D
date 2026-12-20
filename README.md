@@ -1231,3 +1231,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Exposition du nom du périphérique et de capacités de base ; échec propre hors macOS.
 - CMake active Objective-C++ et lie Foundation/Metal uniquement sur macOS.
 - Limites et prochaines intégrations : [documentation phase 44](docs/PHASE_44_METAL.md).
+
+
+## Phase 45 — Matériaux PBR et variantes de shaders
+
+- Extension de `PbrMaterial` avec modes alpha opaque/masque/transparence, seuil alpha, contrôle des normales, occlusion, émission, double face et matériau non éclairé.
+- Validation des nouveaux paramètres pour rejeter les valeurs non finies ou hors limites.
+- Ajout des liaisons de textures PBR (couleur, métallique/roughness, normale, occlusion, émission).
+- Ajout de `PbrShaderFeatures` et d'un masque de bits stable pour identifier les variantes nécessaires aux backends.
+- Tests natifs couvrant matériaux valides/invalides et variantes de fonctionnalités.
+- Documentation : [Phase 45 — Matériaux PBR et shaders](docs/PHASE_45_PBR_MATERIALS_SHADERS.md).
+
+**Limite :** cette phase prépare les descriptions et les clés de variantes. Les sources shader réelles, leur compilation et leur intégration à chaque backend GPU restent à réaliser.
