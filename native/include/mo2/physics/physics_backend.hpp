@@ -31,7 +31,7 @@ struct PhysicsWorldDescriptor {
 };
 
 bool is_valid_physics_world_descriptor(const PhysicsWorldDescriptor& descriptor,
-                                       std::string* error = nullptr) noexcept;
+                                       std::string* error = nullptr);
 
 class PhysicsBackend {
 public:
