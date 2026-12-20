@@ -18,8 +18,9 @@ std::string adapter_name_utf8(const wchar_t* name) {
     if (!name) return {};
     const int count = WideCharToMultiByte(CP_UTF8, 0, name, -1, nullptr, 0, nullptr, nullptr);
     if (count <= 1) return {};
-    std::string result(static_cast<std::size_t>(count - 1), '\\0');
+    std::string result(static_cast<std::size_t>(count), '\\0');
     WideCharToMultiByte(CP_UTF8, 0, name, -1, result.data(), count, nullptr, nullptr);
+    result.resize(static_cast<std::size_t>(count - 1));
     return result;
 }
 }
