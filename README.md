@@ -1145,3 +1145,15 @@ La matrice monde est calculée à la demande, sans cache. La préservation autom
 - Détails : [documentation de la phase 36](docs/PHASE_36_RESOURCE_MANAGER.md).
 
 Les importeurs et décodeurs de modèles, textures et sons doivent encore être raccordés explicitement. Les loaders s'exécutent sous le verrou du gestionnaire et ne doivent pas rappeler celui-ci.
+
+
+## Phase 37 — Système d'événements natif
+
+- Ajout de `mo2::EventBus`, un bus C++20 avec abonnements typés, identifiants de souscription, publication et désabonnement.
+- Comptage des abonnés par type ou globalement, et suppression de toutes les souscriptions.
+- Les callbacks sont invoqués hors du mutex : ils peuvent publier un autre événement ou modifier les abonnements sans deadlock.
+- Sémantique de snapshot documentée ; les callbacks concurrents doivent synchroniser leurs propres données partagées.
+- Tests ajoutés pour les événements de types distincts, plusieurs abonnés, désabonnement, comptage et publication réentrante.
+- Détails : [documentation de la phase 37](docs/PHASE_37_EVENT_SYSTEM.md).
+
+Le bus est pour l'instant une primitive autonome : les événements de physique, scène, animation, réseau et les procédés du langage ne sont pas encore automatiquement connectés.
