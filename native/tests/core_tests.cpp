@@ -111,6 +111,7 @@ int main(int argc, char** argv) {
 
     mo2::VegetationSettings vegetation_settings;
     vegetation_settings.instances_per_square_meter = 0.5F;
+    vegetation_settings.maximum_slope_degrees = 45.0F;
     vegetation_settings.seed = 42;
     const auto vegetation_a = mo2::generate_vegetation(terrain, vegetation_settings);
     const auto vegetation_b = mo2::generate_vegetation(terrain, vegetation_settings);
@@ -123,7 +124,7 @@ int main(int argc, char** argv) {
     }
     vegetation_settings.maximum_slope_degrees = 91.0F;
     assert(!mo2::is_valid_vegetation_settings(vegetation_settings));
-    vegetation_settings.maximum_slope_degrees = 35.0F;
+    vegetation_settings.maximum_slope_degrees = 45.0F;
     vegetation_settings.maximum_instances = 0;
     assert(mo2::generate_vegetation(terrain, vegetation_settings).empty());
 
