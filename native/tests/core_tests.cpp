@@ -81,6 +81,35 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 46: cascaded shadow split generation and point-light falloff.
+    mo2::ShadowSettings shadow_settings;
+    assert(mo2::is_valid_shadow_settings(shadow_settings));
+    const auto cascades = mo2::make_shadow_cascades(shadow_settings);
+    assert(cascades.split_depths.size() == 5);
+    assert(near(cascades.split_depths.front(), shadow_settings.camera_near));
+    assert(near(cascades.split_depths.back(), shadow_settings.camera_far));
+    for (std::size_t i = 1; i < cascades.split_depths.size(); ++i) {
+        assert(cascades.split_depths[i] > cascades.split_depths[i - 1]);
+    }
+    shadow_settings.cascade_count = 1;
+    shadow_settings.split_lambda = 0.0F;
+    assert(mo2::make_shadow_cascades(shadow_settings).split_depths.size() == 2);
+    shadow_settings.map_resolution = 1000;
+    assert(!mo2::is_valid_shadow_settings(shadow_settings));
+    bool invalid_shadow_settings_rejected = false;
+    try { (void)mo2::make_shadow_cascades(shadow_settings); }
+    catch (const std::invalid_argument&) { invalid_shadow_settings_rejected = true; }
+    assert(invalid_shadow_settings_rejected);
+    assert(near(mo2::point_light_attenuation(2.0F, 10.0F), 0.2496F, 0.001F));
+    assert(mo2::point_light_attenuation(10.0F, 10.0F) == 0.0F);
+    assert(mo2::point_light_attenuation(-1.0F, 10.0F) == 0.0F);
+    mo2::LightingEnvironment disabled_light_environment;
+    mo2::DirectionalLight disabled_directional;
+    disabled_directional.direction = {0.0F, 0.0F, 0.0F};
+    disabled_directional.enabled = false;
+    disabled_light_environment.directional_lights.push_back(disabled_directional);
+    assert(mo2::is_valid_lighting(disabled_light_environment));
+
     // Phase 45: extended PBR controls and deterministic shader feature keys.
     mo2::PbrMaterial pbr_material;
     assert(mo2::is_valid_material(pbr_material));
