@@ -1203,3 +1203,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 41 — Abstraction du renderer](docs/PHASE_41_RENDERER_ABSTRACTION.md).
 
 **Limites :** Vulkan, DirectX 12 et Metal ne sont pas encore implémentés. Les render passes, frame graphs, compute, ray tracing et la synchronisation GPU restent à développer. Le contexte OpenGL doit rester courant pendant l'utilisation et la libération des ressources.
+
+
+## Phase 42 — Fondation Vulkan
+
+- Ajout de `mo2::VulkanDevice` : création d'instance Vulkan, sélection d'un GPU avec file graphique (GPU discret préféré), création du périphérique logique et récupération de la file.
+- Exposition du nom du GPU, de la version Vulkan, de la famille de file graphique et de limites matérielles de base.
+- Dépendance au SDK Vulkan isolée dans le fichier source grâce à une interface publique PImpl sans inclusion de `vulkan.h`.
+- Détection facultative du SDK avec `MO2_ENABLE_VULKAN` et `find_package(Vulkan QUIET)`. Le projet continue de compiler si le SDK n'est pas installé.
+- Tests de l'état initial et du comportement explicite en l'absence du SDK.
+- Détails : [Phase 42 — Fondation Vulkan](docs/PHASE_42_VULKAN_FOUNDATION.md).
+
+**Limites :** cette phase prépare et initialise le périphérique Vulkan ; elle ne fournit pas encore de surface/swapchain, pipeline graphique, buffers/images GPU, upload d'assets ou appels de dessin. Ces fonctions arriveront dans les phases de rendu suivantes.
