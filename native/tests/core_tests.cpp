@@ -17,6 +17,7 @@
 #include "mo2/render/vulkan_device.hpp"
 #include "mo2/render/directx12_device.hpp"
 #include "mo2/render/metal_device.hpp"
+#include "mo2/render/pbr_pipeline.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
@@ -80,6 +81,37 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 45: extended PBR controls and deterministic shader feature keys.
+    mo2::PbrMaterial pbr_material;
+    assert(mo2::is_valid_material(pbr_material));
+    assert(pbr_material.alpha_mode == mo2::PbrAlphaMode::Opaque);
+    auto pbr_features = mo2::make_pbr_shader_features(pbr_material);
+    assert(mo2::pbr_shader_feature_mask(pbr_features) == 0U);
+    pbr_material.alpha_mode = mo2::PbrAlphaMode::Mask;
+    pbr_material.double_sided = true;
+    pbr_material.unlit = true;
+    mo2::PbrTextureBindings pbr_textures;
+    pbr_textures.base_color = 11;
+    pbr_textures.normal = 12;
+    pbr_textures.occlusion = 13;
+    pbr_textures.emissive = 14;
+    pbr_features = mo2::make_pbr_shader_features(pbr_material, pbr_textures);
+    assert(pbr_features.base_color_texture && pbr_features.normal_texture);
+    assert(pbr_features.occlusion_texture && pbr_features.emissive_texture);
+    assert(pbr_features.alpha_mask && pbr_features.double_sided && pbr_features.unlit);
+    const auto pbr_mask = mo2::pbr_shader_feature_mask(pbr_features);
+    assert((pbr_mask & (1U << 5U)) != 0U && (pbr_mask & (1U << 7U)) != 0U);
+    pbr_material.alpha_mode = mo2::PbrAlphaMode::Blend;
+    assert(mo2::make_pbr_shader_features(pbr_material).alpha_blend);
+    pbr_material.normal_scale = -1.0F;
+    assert(!mo2::is_valid_material(pbr_material));
+    pbr_material.normal_scale = 1.0F;
+    pbr_material.occlusion_strength = 1.1F;
+    assert(!mo2::is_valid_material(pbr_material));
+    pbr_material.occlusion_strength = 1.0F;
+    pbr_material.alpha_mode = static_cast<mo2::PbrAlphaMode>(255);
+    assert(!mo2::is_valid_material(pbr_material));
+
     // Phase 44: Metal bootstrap starts in a safe, portable state.
     mo2::MetalDevice metal_device;
     assert(!metal_device.initialized());
