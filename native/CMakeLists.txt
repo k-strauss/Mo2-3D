@@ -82,3 +82,21 @@ if(MO2_BUILD_NATIVE_TESTS)
     add_test(NAME mo2_native_core_tests
         COMMAND mo2_native_core_tests $<TARGET_FILE:mo2_sample_plugin>)
 endif()
+
+
+if(MO2_BUILD_BENCHMARKS)
+    add_executable(mo2_native_benchmarks benchmarks/core_benchmarks.cpp)
+    target_link_libraries(mo2_native_benchmarks PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_native_benchmarks PRIVATE cxx_std_20)
+    set_target_properties(mo2_native_benchmarks PROPERTIES
+        CXX_EXTENSIONS OFF
+        FOLDER "Mo2-3D/Benchmarks"
+    )
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_native_benchmarks PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_native_benchmarks PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+endif()
