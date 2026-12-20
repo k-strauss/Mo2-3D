@@ -17,6 +17,7 @@ add_library(mo2_native_core
     src/gpu_selection.cpp
     src/physics_world.cpp
     src/physics_backend.cpp
+    src/collision.cpp
     src/skeletal_animation.cpp
     src/navigation.cpp
     src/audio_engine.cpp
