@@ -27,10 +27,10 @@ std::array<float, 3> terrain_normal(const TerrainData& terrain, float x, float z
     const float back_z = std::max(0.0F, z - terrain.cell_size);
     const float front_z = std::min(max_z, z + terrain.cell_size);
     float left{}, right{}, back{}, front{};
-    sample_terrain_height(terrain, left_x, z, left);
-    sample_terrain_height(terrain, right_x, z, right);
-    sample_terrain_height(terrain, x, back_z, back);
-    sample_terrain_height(terrain, x, front_z, front);
+    sample_height_unchecked(terrain, left_x, z, left);
+    sample_height_unchecked(terrain, right_x, z, right);
+    sample_height_unchecked(terrain, x, back_z, back);
+    sample_height_unchecked(terrain, x, front_z, front);
     const float dx = std::max(right_x - left_x, 1.0e-6F);
     const float dz = std::max(front_z - back_z, 1.0e-6F);
     float nx = -(right - left) / dx;
@@ -54,11 +54,10 @@ bool is_valid_terrain(const TerrainData& terrain) noexcept {
     return true;
 }
 
-bool sample_terrain_height(const TerrainData& terrain, float x, float z, float& height) noexcept {
-    if (!is_valid_terrain(terrain) || !finite(x) || !finite(z) || x < 0.0F || z < 0.0F) return false;
+bool sample_height_unchecked(const TerrainData& terrain, float x, float z, float& height) noexcept {
     const float max_x = static_cast<float>(terrain.width - 1U) * terrain.cell_size;
     const float max_z = static_cast<float>(terrain.depth - 1U) * terrain.cell_size;
-    if (x > max_x || z > max_z) return false;
+    if (!finite(x) || !finite(z) || x < 0.0F || z < 0.0F || x > max_x || z > max_z) return false;
     const float gx = x / terrain.cell_size;
     const float gz = z / terrain.cell_size;
     const auto x0 = static_cast<std::uint32_t>(std::floor(gx));
@@ -71,6 +70,10 @@ bool sample_terrain_height(const TerrainData& terrain, float x, float z, float& 
     const float bottom = height_at(terrain, x0, z1) * (1.0F - tx) + height_at(terrain, x1, z1) * tx;
     height = top * (1.0F - tz) + bottom * tz;
     return finite(height);
+}
+
+bool sample_terrain_height(const TerrainData& terrain, float x, float z, float& height) noexcept {
+    return is_valid_terrain(terrain) && sample_height_unchecked(terrain, x, z, height);
 }
 
 TerrainMesh generate_terrain_mesh(const TerrainData& terrain) {
@@ -138,7 +141,7 @@ std::vector<VegetationInstance> generate_vegetation(
         const float x = x_dist(rng);
         const float z = z_dist(rng);
         float y{};
-        if (!sample_terrain_height(terrain, x, z, y)) continue;
+        if (!sample_height_unchecked(terrain, x, z, y)) continue;
         const auto normal = terrain_normal(terrain, x, z);
         if (normal[1] < min_normal_y) continue;
         result.push_back({{x, y, z}, yaw_dist(rng), scale_dist(rng)});
