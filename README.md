@@ -1278,3 +1278,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 48 — Particules, effets visuels et post-traitement](docs/PHASE_48_PARTICLES_VFX_POSTPROCESS.md).
 
 **Limites :** la simulation est CPU. Le rendu GPU, les collisions, billboards, compute shaders et les passes de post-traitement effectives restent à intégrer aux backends.
+
+
+## Phase 49 — Optimisation du rendu, instancing et culling
+
+- Ajout de `RenderAabb` et de `RenderFrustum` pour tester les limites monde contre les six plans du volume de vue.
+- Ajout du culling CPU conservateur : les objets hors champ sont éliminés, ceux qui touchent un plan sont conservés.
+- Ajout de `RenderInstance` et de `build_visible_instance_batches` pour regrouper les instances visibles par maillage et clé de matériau.
+- Ajout de statistiques sur les instances entrantes, visibles et éliminées, avec tests CTest dédiés.
+- Documentation : [Phase 49 — Optimisation du rendu](docs/PHASE_49_RENDER_OPTIMIZATION.md).
+
+**Limites :** la phase prépare des lots côté CPU. Les buffers d'instances, draw calls instanciés réels, le culling GPU/occlusion, le multi-draw indirect et le LOD restent à intégrer aux backends.
