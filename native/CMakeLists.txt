@@ -6,6 +6,7 @@ add_library(mo2_native_core
     src/camera.cpp
     src/opengl_renderer.cpp
     src/render_backend.cpp
+    src/vulkan_device.cpp
     src/model_importer.cpp
     src/material.cpp
     src/lighting.cpp
@@ -16,6 +17,18 @@ add_library(mo2_native_core
     src/plugin_manager.cpp
 )
 add_library(Mo2::NativeCore ALIAS mo2_native_core)
+
+option(MO2_ENABLE_VULKAN "Enable the optional Vulkan device backend" ON)
+if(MO2_ENABLE_VULKAN)
+    find_package(Vulkan QUIET)
+    if(Vulkan_FOUND AND TARGET Vulkan::Vulkan)
+        target_link_libraries(mo2_native_core PRIVATE Vulkan::Vulkan)
+        target_compile_definitions(mo2_native_core PRIVATE MO2_HAS_VULKAN=1)
+        message(STATUS "Mo2-3D Vulkan device backend enabled.")
+    else()
+        message(STATUS "Vulkan SDK not found: Vulkan device initialization disabled.")
+    endif()
+endif()
 
 target_include_directories(mo2_native_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
