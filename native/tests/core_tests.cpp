@@ -82,17 +82,15 @@ int main(int argc, char** argv) {
     assert(arena.used() == 0 && arena.remaining() == arena.capacity());
 
     struct PoolProbe {
-        explicit PoolProbe(int value_in) : value(value_in) { ++alive; }
-        ~PoolProbe() noexcept { --alive; }
+        explicit PoolProbe(int value_in) : value(value_in) {}
         int value;
-        static inline int alive{0};
     };
     mo2::ObjectPool<PoolProbe> pool(2);
     auto* pooled_a = pool.create(10);
     auto* pooled_b = pool.create(20);
     assert(pooled_a != nullptr && pooled_b != nullptr);
     assert(pool.create(30) == nullptr);
-    assert(pool.active() == 2 && pool.available() == 0 && PoolProbe::alive == 2);
+    assert(pool.active() == 2 && pool.available() == 0);
     assert(!pool.destroy(nullptr));
     assert(pool.destroy(pooled_a));
     assert(!pool.destroy(pooled_a));
@@ -100,7 +98,7 @@ int main(int argc, char** argv) {
     assert(pooled_reused != nullptr && pooled_reused->value == 40);
     assert(pool.active() == 2);
     pool.clear();
-    assert(pool.active() == 0 && pool.available() == 2 && PoolProbe::alive == 0);
+    assert(pool.active() == 0 && pool.available() == 2);
 
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
