@@ -26,7 +26,13 @@ struct VulkanDevice::Impl {
 VulkanDevice::VulkanDevice() : impl_(std::make_unique<Impl>()) {}
 VulkanDevice::~VulkanDevice() { shutdown(); }
 VulkanDevice::VulkanDevice(VulkanDevice&&) noexcept = default;
-VulkanDevice& VulkanDevice::operator=(VulkanDevice&&) noexcept = default;
+VulkanDevice& VulkanDevice::operator=(VulkanDevice&& other) noexcept {
+    if (this != &other) {
+        shutdown();
+        impl_ = std::move(other.impl_);
+    }
+    return *this;
+}
 
 bool VulkanDevice::sdk_available() noexcept {
 #if defined(MO2_HAS_VULKAN)
@@ -37,6 +43,7 @@ bool VulkanDevice::sdk_available() noexcept {
 }
 
 bool VulkanDevice::initialize(std::string* error) {
+    if (!impl_) impl_ = std::make_unique<Impl>();
     shutdown();
 #if defined(MO2_HAS_VULKAN)
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
@@ -87,8 +94,6 @@ bool VulkanDevice::initialize(std::string* error) {
                 impl_->graphics_family = i;
                 impl_->name = properties.deviceName;
                 impl_->version = properties.apiVersion;
-                VkPhysicalDeviceFeatures features{};
-                vkGetPhysicalDeviceFeatures(candidate, &features);
                 VkPhysicalDeviceProperties limits{};
                 vkGetPhysicalDeviceProperties(candidate, &limits);
                 impl_->caps.max_texture_size = limits.limits.maxImageDimension2D;
@@ -136,7 +141,10 @@ bool VulkanDevice::initialize(std::string* error) {
 void VulkanDevice::shutdown() noexcept {
 #if defined(MO2_HAS_VULKAN)
     if (!impl_) return;
-    if (impl_->device != VK_NULL_HANDLE) vkDestroyDevice(impl_->device, nullptr);
+    if (impl_->device != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(impl_->device);
+        vkDestroyDevice(impl_->device, nullptr);
+    }
     if (impl_->instance != VK_NULL_HANDLE) vkDestroyInstance(impl_->instance, nullptr);
     impl_->device = VK_NULL_HANDLE;
     impl_->physical = VK_NULL_HANDLE;
