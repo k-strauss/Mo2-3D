@@ -13,11 +13,12 @@
 #define MO2_BUILD_TYPE "unknown"
 #endif
 
-#if defined(_MSC_VER)
-#define MO2_COMPILER_DESCRIPTION "MSVC " _CRT_STRINGIZE(_MSC_VER)
-#elif defined(__clang__)
 #define MO2_STRINGIZE_IMPL(value) #value
 #define MO2_STRINGIZE(value) MO2_STRINGIZE_IMPL(value)
+
+#if defined(_MSC_VER)
+#define MO2_COMPILER_DESCRIPTION "MSVC " MO2_STRINGIZE(_MSC_VER)
+#elif defined(__clang__)
 #define MO2_COMPILER_DESCRIPTION "Clang " __clang_version__
 #elif defined(__GNUC__)
 #define MO2_COMPILER_DESCRIPTION "GCC " __VERSION__
