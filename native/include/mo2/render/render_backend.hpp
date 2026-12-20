@@ -3,9 +3,9 @@
 #include <array>
 #include <cstdint>
 #include <string>
-#include <unordered_map>
-
-#include "mo2/render/opengl_renderer.hpp"
+#include "mo2/render/render_types.hpp"
+#include "mo2/render/material.hpp"
+#include "mo2/render/lighting.hpp"
 
 namespace mo2 {
 
