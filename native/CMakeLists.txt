@@ -12,6 +12,7 @@ add_library(mo2_native_core
     src/material.cpp
     src/pbr_pipeline.cpp
     src/lighting.cpp
+    src/terrain.cpp
     src/physics_world.cpp
     src/skeletal_animation.cpp
     src/navigation.cpp
