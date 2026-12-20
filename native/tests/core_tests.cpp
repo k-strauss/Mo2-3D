@@ -15,6 +15,7 @@
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/render_backend.hpp"
 #include "mo2/render/vulkan_device.hpp"
+#include "mo2/render/directx12_device.hpp"
 #include "mo2/render/lighting.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
@@ -78,6 +79,19 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 43: Direct3D 12 bootstrap starts in a safe, portable state.
+    mo2::DirectX12Device directx12_device;
+    assert(!directx12_device.initialized());
+    assert(directx12_device.device_name().empty());
+    assert(directx12_device.feature_level() == 0);
+    assert(directx12_device.capabilities().max_texture_size == 0);
+    if (!mo2::DirectX12Device::sdk_available()) {
+        std::string directx_error;
+        assert(!directx12_device.initialize(&directx_error));
+        assert(!directx_error.empty());
+        assert(!directx12_device.initialized());
+    }
+
     // Phase 42: Vulkan bootstrap has a safe, hardware-independent initial state.
     mo2::VulkanDevice vulkan_device;
     assert(!vulkan_device.initialized());
