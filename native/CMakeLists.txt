@@ -5,6 +5,7 @@ add_library(mo2_native_core
     src/scene.cpp
     src/camera.cpp
     src/opengl_renderer.cpp
+    src/render_backend.cpp
     src/model_importer.cpp
     src/material.cpp
     src/lighting.cpp
