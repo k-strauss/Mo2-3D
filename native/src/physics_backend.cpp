@@ -14,7 +14,7 @@ void set_error(std::string* error, const char* message) {
 }
 
 bool is_valid_physics_world_descriptor(const PhysicsWorldDescriptor& value,
-                                       std::string* error) noexcept {
+                                       std::string* error) {
     if (!finite_vector(value.simulation.gravity)) {
         set_error(error, "Physics gravity must contain finite values.");
         return false;
