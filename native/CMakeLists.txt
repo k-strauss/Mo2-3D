@@ -16,6 +16,7 @@ add_library(mo2_native_core
     src/effects.cpp
     src/gpu_selection.cpp
     src/physics_world.cpp
+    src/physics_backend.cpp
     src/skeletal_animation.cpp
     src/navigation.cpp
     src/audio_engine.cpp
@@ -136,6 +137,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_gpu_selection_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_gpu_selection_tests COMMAND mo2_gpu_selection_tests)
+
+    add_executable(mo2_physics_backend_tests tests/physics_backend_tests.cpp)
+    target_link_libraries(mo2_physics_backend_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_physics_backend_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_physics_backend_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_physics_backend_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_physics_backend_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_physics_backend_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_physics_backend_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_physics_backend_tests COMMAND mo2_physics_backend_tests)
 endif()
 
 
