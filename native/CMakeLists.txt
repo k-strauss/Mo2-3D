@@ -10,6 +10,7 @@ add_library(mo2_native_core
     src/directx12_device.cpp
     src/model_importer.cpp
     src/material.cpp
+    src/pbr_pipeline.cpp
     src/lighting.cpp
     src/physics_world.cpp
     src/skeletal_animation.cpp
