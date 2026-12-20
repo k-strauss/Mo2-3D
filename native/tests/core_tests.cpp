@@ -1,6 +1,7 @@
 #include "mo2/assets/model_importer.hpp"
 #include "mo2/core/camera.hpp"
 #include "mo2/core/build_info.hpp"
+#include "mo2/core/event_bus.hpp"
 #include "mo2/core/memory_arena.hpp"
 #include "mo2/core/object_pool.hpp"
 #include "mo2/core/runtime.hpp"
@@ -426,6 +427,52 @@ int main(int argc, char** argv) {
     assert(resources.size() == 0 && !resources.contains(resource_path));
     resource_stats = resources.stats();
     assert(resource_stats.unloads == 2 && resource_stats.entries == 0);
+
+    // Phase 37: typed event subscriptions, removal, counting and reentrant publication.
+    struct PlayerSpawnedEvent { int entity_id; };
+    struct ScoreChangedEvent { int score; };
+    mo2::EventBus events;
+    int spawn_notifications = 0;
+    int observed_entity = 0;
+    const auto spawn_listener_a = events.subscribe<PlayerSpawnedEvent>([&](const PlayerSpawnedEvent& event) {
+        ++spawn_notifications;
+        observed_entity = event.entity_id;
+    });
+    const auto spawn_listener_b = events.subscribe<PlayerSpawnedEvent>([&](const PlayerSpawnedEvent&) {
+        ++spawn_notifications;
+    });
+    int score_notifications = 0;
+    const auto score_listener = events.subscribe<ScoreChangedEvent>([&](const ScoreChangedEvent& event) {
+        score_notifications += event.score;
+    });
+    assert(events.subscriber_count<PlayerSpawnedEvent>() == 2);
+    assert(events.subscriber_count<ScoreChangedEvent>() == 1);
+    assert(events.subscriber_count() == 3);
+    assert(events.publish(PlayerSpawnedEvent{17}) == 2);
+    assert(spawn_notifications == 2 && observed_entity == 17);
+    assert(events.publish(ScoreChangedEvent{5}) == 1 && score_notifications == 5);
+    assert(events.unsubscribe(spawn_listener_a));
+    assert(!events.unsubscribe(spawn_listener_a));
+    assert(events.publish(PlayerSpawnedEvent{21}) == 1);
+    assert(spawn_notifications == 3 && observed_entity == 17);
+    assert(events.unsubscribe(spawn_listener_b));
+    assert(events.unsubscribe(score_listener));
+    assert(events.subscriber_count() == 0);
+    assert(events.publish(ScoreChangedEvent{10}) == 0);
+
+    mo2::EventBus reentrant_events;
+    int nested_notifications = 0;
+    reentrant_events.subscribe<PlayerSpawnedEvent>([&](const PlayerSpawnedEvent&) {
+        ++nested_notifications;
+        reentrant_events.publish(ScoreChangedEvent{1});
+    });
+    reentrant_events.subscribe<ScoreChangedEvent>([&](const ScoreChangedEvent& event) {
+        nested_notifications += event.score;
+    });
+    assert(reentrant_events.publish(PlayerSpawnedEvent{1}) == 1);
+    assert(nested_notifications == 2); // Nested publish does not deadlock.
+    reentrant_events.clear();
+    assert(reentrant_events.subscriber_count() == 0);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
