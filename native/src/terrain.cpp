@@ -15,6 +15,8 @@ bool valid_color(const std::array<float, 3>& color) noexcept {
            color[0] >= 0.0F && color[1] >= 0.0F && color[2] >= 0.0F;
 }
 
+bool sample_height_unchecked(const TerrainData& terrain, float x, float z, float& height) noexcept;
+
 float height_at(const TerrainData& terrain, std::uint32_t x, std::uint32_t z) noexcept {
     return terrain.heights[static_cast<std::size_t>(z) * terrain.width + x];
 }
