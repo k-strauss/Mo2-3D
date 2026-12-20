@@ -4,6 +4,7 @@
 #include "mo2/core/memory_arena.hpp"
 #include "mo2/core/object_pool.hpp"
 #include "mo2/core/runtime.hpp"
+#include "mo2/ecs/ecs_world.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
 #include "mo2/render/lighting.hpp"
@@ -100,6 +101,35 @@ int main(int argc, char** argv) {
     assert(pool.active() == 2);
     pool.clear();
     assert(pool.active() == 0 && pool.available() == 2);
+
+    // Phase 34: generation-safe native ECS and typed component storage.
+    struct PositionComponent { float x{0.0F}; float y{0.0F}; };
+    struct HealthComponent { int value{100}; };
+    mo2::EcsWorld ecs;
+    const auto ecs_entity = ecs.create();
+    assert(ecs.valid(ecs_entity) && ecs.entity_count() == 1);
+    auto& ecs_position = ecs.emplace<PositionComponent>(ecs_entity, PositionComponent{3.0F, 4.0F});
+    assert(near(ecs_position.x, 3.0F));
+    ecs.emplace<HealthComponent>(ecs_entity, HealthComponent{75});
+    assert(ecs.has<PositionComponent>(ecs_entity));
+    assert(ecs.get<HealthComponent>(ecs_entity)->value == 75);
+    assert(!ecs.remove<HealthComponent>(ecs_entity) == false);
+    assert(!ecs.has<HealthComponent>(ecs_entity));
+    assert(ecs.destroy(ecs_entity));
+    assert(!ecs.valid(ecs_entity));
+    assert(ecs.get<PositionComponent>(ecs_entity) == nullptr);
+    assert(!ecs.destroy(ecs_entity));
+    const auto recycled_entity = ecs.create();
+    assert(recycled_entity.index == ecs_entity.index);
+    assert(recycled_entity.generation != ecs_entity.generation);
+    assert(!ecs.valid(ecs_entity) && ecs.valid(recycled_entity));
+    ecs.emplace<PositionComponent>(recycled_entity, PositionComponent{8.0F, 9.0F});
+    ecs.clear();
+    assert(ecs.entity_count() == 0 && !ecs.valid(recycled_entity));
+    bool rejected_stale_component = false;
+    try { ecs.emplace<PositionComponent>(recycled_entity); }
+    catch (const std::invalid_argument&) { rejected_stale_component = true; }
+    assert(rejected_stale_component);
 
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
