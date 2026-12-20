@@ -19,6 +19,7 @@
 #include "mo2/render/metal_device.hpp"
 #include "mo2/render/pbr_pipeline.hpp"
 #include "mo2/render/lighting.hpp"
+#include "mo2/world/terrain.hpp"
 #include "mo2/physics/physics_world.hpp"
 #include "mo2/animation/skeletal_animation.hpp"
 #include "mo2/ai/navigation.hpp"
@@ -81,6 +82,60 @@ bool near(float a, float b, float epsilon=0.0001F) {
 }
 
 int main(int argc, char** argv) {
+    // Phase 47: heightfield sampling, mesh generation, deterministic foliage and environment validation.
+    mo2::TerrainData terrain;
+    terrain.width = 3;
+    terrain.depth = 3;
+    terrain.cell_size = 2.0F;
+    terrain.heights = {0.0F, 1.0F, 2.0F,
+                       1.0F, 2.0F, 3.0F,
+                       2.0F, 3.0F, 4.0F};
+    assert(mo2::is_valid_terrain(terrain));
+    float sampled_height = -1.0F;
+    assert(mo2::sample_terrain_height(terrain, 1.0F, 1.0F, sampled_height));
+    assert(near(sampled_height, 1.0F));
+    assert(mo2::sample_terrain_height(terrain, 4.0F, 4.0F, sampled_height));
+    assert(near(sampled_height, 4.0F));
+    assert(!mo2::sample_terrain_height(terrain, 5.0F, 1.0F, sampled_height));
+    const auto terrain_mesh = mo2::generate_terrain_mesh(terrain);
+    assert(terrain_mesh.vertices.size() == 9);
+    assert(terrain_mesh.indices.size() == 24);
+    assert(near(terrain_mesh.vertices.front().normal[1], 1.0F / std::sqrt(1.5F), 0.001F));
+    auto invalid_terrain = terrain;
+    invalid_terrain.heights.pop_back();
+    assert(!mo2::is_valid_terrain(invalid_terrain));
+    bool invalid_terrain_rejected = false;
+    try { (void)mo2::generate_terrain_mesh(invalid_terrain); }
+    catch (const std::invalid_argument&) { invalid_terrain_rejected = true; }
+    assert(invalid_terrain_rejected);
+
+    mo2::VegetationSettings vegetation_settings;
+    vegetation_settings.instances_per_square_meter = 0.5F;
+    vegetation_settings.seed = 42;
+    const auto vegetation_a = mo2::generate_vegetation(terrain, vegetation_settings);
+    const auto vegetation_b = mo2::generate_vegetation(terrain, vegetation_settings);
+    assert(!vegetation_a.empty() && vegetation_a.size() == vegetation_b.size());
+    for (std::size_t i = 0; i < vegetation_a.size(); ++i) {
+        assert(vegetation_a[i].position == vegetation_b[i].position);
+        assert(near(vegetation_a[i].yaw_radians, vegetation_b[i].yaw_radians));
+        assert(near(vegetation_a[i].scale, vegetation_b[i].scale));
+        assert(vegetation_a[i].position[1] >= 0.0F && vegetation_a[i].position[1] <= 4.0F);
+    }
+    vegetation_settings.maximum_slope_degrees = 91.0F;
+    assert(!mo2::is_valid_vegetation_settings(vegetation_settings));
+    vegetation_settings.maximum_slope_degrees = 35.0F;
+    vegetation_settings.maximum_instances = 0;
+    assert(mo2::generate_vegetation(terrain, vegetation_settings).empty());
+
+    mo2::WaterSurfaceSettings water_settings;
+    assert(mo2::is_valid_water_settings(water_settings));
+    water_settings.opacity = 1.5F;
+    assert(!mo2::is_valid_water_settings(water_settings));
+    mo2::EnvironmentSettings environment_settings;
+    assert(mo2::is_valid_environment_settings(environment_settings));
+    environment_settings.fog_density = -0.1F;
+    assert(!mo2::is_valid_environment_settings(environment_settings));
+
     // Phase 46: cascaded shadow split generation and point-light falloff.
     mo2::ShadowSettings shadow_settings;
     assert(mo2::is_valid_shadow_settings(shadow_settings));
