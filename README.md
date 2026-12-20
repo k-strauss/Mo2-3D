@@ -1191,3 +1191,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Activation facultative par `-DMO2_BUILD_BENCHMARKS=ON`, avec la cible `mo2_native_benchmarks`.
 - Les benchmarks affichent durée, débit indicatif et checksum ; ils ne sont pas exécutés automatiquement dans la CI et ne définissent pas de seuil de performance.
 - Détails : [documentation de la phase 40](docs/PHASE_40_TESTS_BENCHMARKS.md).
+
+
+## Phase 41 — Abstraction du renderer
+
+- Ajout de l'interface native `RenderBackend`, indépendante de l'API graphique, avec cycle de vie, capacités, frame, ressources de maillage/texture et dessin.
+- Ajout de handles opaques `RenderMeshHandle` et `RenderTextureHandle` pour éviter d'exposer les identifiants GPU propres à un backend.
+- Ajout de `OpenGLRenderBackend`, adaptateur autour du renderer OpenGL 3.3 existant, avec suivi et libération des ressources.
+- Ajout d'un backend factice dans les tests pour vérifier le contrat sans contexte GPU.
+- Documentation : [Phase 41 — Abstraction du renderer](docs/PHASE_41_RENDERER_ABSTRACTION.md).
+
+**Limites :** Vulkan, DirectX 12 et Metal ne sont pas encore implémentés. Les render passes, frame graphs, compute, ray tracing et la synchronisation GPU restent à développer. Le contexte OpenGL doit rester courant pendant l'utilisation et la libération des ressources.
