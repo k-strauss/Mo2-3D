@@ -1157,3 +1157,16 @@ Les importeurs et décodeurs de modèles, textures et sons doivent encore être 
 - Détails : [documentation de la phase 37](docs/PHASE_37_EVENT_SYSTEM.md).
 
 Le bus est pour l'instant une primitive autonome : les événements de physique, scène, animation, réseau et les procédés du langage ne sont pas encore automatiquement connectés.
+
+
+## Phase 38 — Multithreading et système de tâches natif
+
+- Ajout de `mo2::TaskSystem`, un pool C++20 de workers à taille fixe dans `native/include/mo2/core/task_system.hpp`.
+- Soumission de fonctions et d'arguments avec retour d'un `std::future` typé.
+- File de tâches synchronisée, workers en attente sur condition variable et compteurs des tâches en attente/en cours.
+- `wait_idle()` attend la fin de tous les travaux ; `shutdown()` refuse les nouvelles tâches, termine celles déjà acceptées et rejoint les workers.
+- Les exceptions des tâches sont récupérables via `future.get()`.
+- Tests ajoutés pour les résultats, arguments, exceptions, arrêt, rejet des soumissions et drainage de la file.
+- Détails : [documentation de la phase 38](docs/PHASE_38_TASK_SYSTEM.md).
+
+Le pool constitue une fondation : priorités, dépendances, work-stealing, groupes de tâches et intégration automatique aux systèmes du moteur restent à développer. L'arrêt doit être demandé depuis un thread externe, jamais depuis un worker du même pool.
