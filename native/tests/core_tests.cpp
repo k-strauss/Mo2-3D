@@ -2,6 +2,9 @@
 #include "mo2/core/camera.hpp"
 #include "mo2/core/build_info.hpp"
 #include "mo2/core/event_bus.hpp"
+#include "mo2/core/result.hpp"
+#include "mo2/core/logger.hpp"
+#include "mo2/core/config_store.hpp"
 #include "mo2/core/task_system.hpp"
 #include "mo2/core/memory_arena.hpp"
 #include "mo2/core/object_pool.hpp"
@@ -516,6 +519,47 @@ int main(int argc, char** argv) {
     draining_tasks.shutdown(); // Accepted work is completed before workers exit.
     for (auto& result : draining_futures) result.get();
     assert(drained_count == 5);
+
+    // Phase 39: structured results, configurable logging and typed in-memory settings.
+    mo2::Result<int> successful_result(42);
+    assert(successful_result && successful_result.value() == 42);
+    mo2::Result<int> failed_result(mo2::Error{mo2::ErrorCode::InvalidArgument, "bad value", "test"});
+    assert(!failed_result && failed_result.error().code == mo2::ErrorCode::InvalidArgument);
+    mo2::Result<void> successful_operation;
+    assert(successful_operation);
+
+    mo2::Logger logger;
+    std::vector<std::string> log_messages;
+    const auto log_sink = logger.add_sink([&log_messages](const mo2::LogRecord& record) {
+        log_messages.push_back(record.category + ":" + record.message);
+    });
+    assert(log_sink != 0 && logger.sink_count() == 1);
+    assert(!logger.log(mo2::LogLevel::Debug, "hidden")); // Default threshold is Info.
+    assert(logger.log(mo2::LogLevel::Info, "ready", "runtime"));
+    assert(log_messages.size() == 1 && log_messages[0] == "runtime:ready");
+    logger.set_level(mo2::LogLevel::Warning);
+    assert(!logger.log(mo2::LogLevel::Info, "filtered"));
+    assert(logger.log(mo2::LogLevel::Error, "failure"));
+    assert(log_messages.size() == 2);
+    assert(logger.remove_sink(log_sink) && !logger.remove_sink(log_sink));
+    assert(!logger.log(mo2::LogLevel::Critical, "no sink"));
+
+    mo2::ConfigStore config;
+    config.set("window.width", "1280");
+    config.set("render.scale", "0.75");
+    config.set("audio.enabled", "true");
+    config.set("window.title", "Mo2-3D");
+    assert(config.size() == 4 && config.contains("window.width"));
+    assert(config.get_int("window.width").value() == 1280);
+    assert(near(static_cast<float>(config.get_double("render.scale").value()), 0.75F));
+    assert(config.get_bool("audio.enabled").value());
+    assert(config.get_string("window.title").value() == "Mo2-3D");
+    config.set("invalid.number", "12x");
+    assert(!config.get_int("invalid.number"));
+    assert(config.get_int("missing.key").error().code == mo2::ErrorCode::NotFound);
+    assert(config.erase("window.title") && !config.erase("window.title"));
+    config.clear();
+    assert(config.size() == 0);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
