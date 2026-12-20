@@ -1267,3 +1267,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 47 — Terrain, végétation, eau et environnement](docs/PHASE_47_TERRAIN_VEGETATION_WATER_ENVIRONMENT.md).
 
 **Limites :** cette phase fournit les données et algorithmes CPU. Le rendu GPU, les LOD, le streaming de terrains, l'instanciation GPU de la végétation, la simulation/réflexion de l'eau et la météo restent à réaliser.
+
+
+## Phase 48 — Particules, effets visuels et post-traitement
+
+- Ajout d'un système CPU de particules à capacité bornée : émission, position, vitesse, gravité, couleur, taille, âge et durée de vie.
+- Simulation avec intégration de la gravité, validation du delta et suppression automatique des particules expirées.
+- Ajout de réglages de post-traitement : tone mapping (None/Reinhard/ACES), exposition, bloom, vignettage, aberration chromatique et saturation.
+- Tests natifs pour la capacité, l'émission, la simulation, l'expiration et la validation des effets.
+- Documentation : [Phase 48 — Particules, effets visuels et post-traitement](docs/PHASE_48_PARTICLES_VFX_POSTPROCESS.md).
+
+**Limites :** la simulation est CPU. Le rendu GPU, les collisions, billboards, compute shaders et les passes de post-traitement effectives restent à intégrer aux backends.
