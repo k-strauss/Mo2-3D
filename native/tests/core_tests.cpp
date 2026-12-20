@@ -176,6 +176,37 @@ int main(int argc, char** argv) {
     assert(scene.find_entity(player) == nullptr);
     assert(scene.entity_count() == 0);
 
+    // Phase 35: scene hierarchy, cycle protection and composed world transforms.
+    mo2::Scene hierarchy_scene;
+    const auto hierarchy_root = hierarchy_scene.create_entity("Root");
+    const auto hierarchy_child = hierarchy_scene.create_entity("Child");
+    const auto hierarchy_leaf = hierarchy_scene.create_entity("Leaf");
+    hierarchy_scene.find_entity(hierarchy_root)->transform.position = {10.0F, 0.0F, 0.0F};
+    hierarchy_scene.find_entity(hierarchy_child)->transform.position = {0.0F, 2.0F, 0.0F};
+    hierarchy_scene.find_entity(hierarchy_leaf)->transform.position = {0.0F, 0.0F, 3.0F};
+    assert(hierarchy_scene.set_parent(hierarchy_child, hierarchy_root));
+    assert(hierarchy_scene.set_parent(hierarchy_leaf, hierarchy_child));
+    assert(hierarchy_scene.set_parent(hierarchy_leaf, hierarchy_child)); // idempotent
+    assert(!hierarchy_scene.set_parent(hierarchy_root, hierarchy_leaf)); // cycle
+    assert(!hierarchy_scene.set_parent(hierarchy_root, hierarchy_root)); // self-parent
+    assert(hierarchy_scene.parent_of(hierarchy_leaf) == hierarchy_child);
+    assert(hierarchy_scene.children_of(hierarchy_root)->size() == 1);
+    const auto leaf_world = hierarchy_scene.world_matrix(hierarchy_leaf);
+    assert(leaf_world.has_value());
+    assert(near(leaf_world->at(0, 3), 10.0F));
+    assert(near(leaf_world->at(1, 3), 2.0F));
+    assert(near(leaf_world->at(2, 3), 3.0F));
+    assert(hierarchy_scene.clear_parent(hierarchy_leaf));
+    assert(!hierarchy_scene.parent_of(hierarchy_leaf).has_value());
+    assert(near(hierarchy_scene.world_matrix(hierarchy_leaf)->at(2, 3), 3.0F));
+    assert(hierarchy_scene.set_parent(hierarchy_leaf, hierarchy_child));
+    assert(hierarchy_scene.destroy_entity(hierarchy_child));
+    assert(!hierarchy_scene.parent_of(hierarchy_leaf).has_value());
+    assert(hierarchy_scene.find_entity(hierarchy_root) != nullptr);
+    assert(hierarchy_scene.find_entity(hierarchy_leaf) != nullptr);
+    assert(near(hierarchy_scene.world_matrix(hierarchy_leaf)->at(0, 3), 0.0F));
+    assert(!hierarchy_scene.world_matrix(999999).has_value());
+
     mo2::MeshData triangle;
     triangle.vertices.resize(3);
     triangle.indices = {0, 1, 2};
