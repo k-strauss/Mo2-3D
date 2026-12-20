@@ -1,5 +1,6 @@
 add_library(mo2_native_core
     src/build_info.cpp
+    src/runtime.cpp
     src/scene.cpp
     src/camera.cpp
     src/opengl_renderer.cpp
