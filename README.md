@@ -1243,3 +1243,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 45 — Matériaux PBR et shaders](docs/PHASE_45_PBR_MATERIALS_SHADERS.md).
 
 **Limite :** cette phase prépare les descriptions et les clés de variantes. Les sources shader réelles, leur compilation et leur intégration à chaque backend GPU restent à réaliser.
+
+
+## Phase 46 — Éclairage avancé et ombres
+
+- Ajout des réglages validés pour les ombres en cascades (CSM), jusqu'à quatre cascades et résolution configurable.
+- Calcul des plans de séparation avec mélange logarithmique/uniforme.
+- Choix des filtres d'ombre Hard, PCF 3x3 et PCF 5x5 pour les futurs backends.
+- Atténuation des lumières ponctuelles avec chute inverse du carré et transition douce à la portée.
+- Tests natifs pour les cascades, les réglages invalides, les lumières désactivées et l'atténuation.
+- Documentation : [Phase 46 — Éclairage avancé et ombres](docs/PHASE_46_ADVANCED_LIGHTING_SHADOWS.md).
+
+**Limite :** les passes de rendu des shadow maps et l'illumination globale GPU restent à intégrer aux backends.
