@@ -1,4 +1,5 @@
 add_library(mo2_native_core
+    src/build_info.cpp
     src/scene.cpp
     src/camera.cpp
     src/opengl_renderer.cpp
@@ -11,15 +12,34 @@ add_library(mo2_native_core
     src/audio_engine.cpp
     src/plugin_manager.cpp
 )
-target_include_directories(mo2_native_core PUBLIC include)
+add_library(Mo2::NativeCore ALIAS mo2_native_core)
+
+target_include_directories(mo2_native_core PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
 target_compile_features(mo2_native_core PUBLIC cxx_std_20)
+target_compile_definitions(mo2_native_core PUBLIC
+    MO2_NATIVE_ARCHITECTURE_VERSION="${PROJECT_VERSION}-dev"
+    MO2_ENGINE_VERSION="2.0.0-dev"
+    MO2_LANGUAGE_VERSION="1.0.4"
+    MO2_BUILD_TYPE="$<CONFIG>"
+)
 if(CMAKE_DL_LIBS)
     target_link_libraries(mo2_native_core PRIVATE ${CMAKE_DL_LIBS})
 endif()
 set_target_properties(mo2_native_core PROPERTIES
     CXX_EXTENSIONS OFF
     POSITION_INDEPENDENT_CODE ON
+    FOLDER "Mo2-3D/Native"
 )
+
+if(MO2_ENABLE_WARNINGS)
+    if(MSVC)
+        target_compile_options(mo2_native_core PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(mo2_native_core PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endif()
 
 option(MO2_ENABLE_ASSIMP "Enable GLTF, GLB and FBX model importing through Assimp" ON)
 if(MO2_ENABLE_ASSIMP)
@@ -40,9 +60,18 @@ if(MO2_BUILD_NATIVE_TESTS)
     add_library(mo2_sample_plugin MODULE tests/sample_plugin.cpp)
     target_include_directories(mo2_sample_plugin PRIVATE include)
     target_compile_features(mo2_sample_plugin PRIVATE cxx_std_20)
+    set_target_properties(mo2_sample_plugin PROPERTIES FOLDER "Mo2-3D/Tests")
 
     add_executable(mo2_native_core_tests tests/core_tests.cpp)
-    target_link_libraries(mo2_native_core_tests PRIVATE mo2_native_core)
+    target_link_libraries(mo2_native_core_tests PRIVATE Mo2::NativeCore)
+    set_target_properties(mo2_native_core_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_native_core_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_native_core_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
     if(MSVC)
         target_compile_options(mo2_native_core_tests PRIVATE /UNDEBUG)
     else()
