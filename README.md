@@ -1301,3 +1301,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 50 — Multi-GPU et validation du rendu](docs/PHASE_50_MULTI_GPU_VALIDATION.md).
 
 **Limites :** la détection physique doit encore être fournie par les backends. Cette phase ne crée pas plusieurs périphériques et ne répartit/synchronise pas encore le rendu entre GPU.
+
+
+## Phase 51 — Architecture du système physique
+
+- Ajout de l'interface `PhysicsBackend` et de l'identification des backends Builtin, Jolt, PhysX, Bullet et Custom.
+- Ajout de `PhysicsBackendCapabilities` pour déclarer les fonctions prises en charge sans les supposer présentes.
+- Ajout de `PhysicsWorldDescriptor` et de sa validation (gravité, pas fixe, sous-étapes, solveur et limites).
+- Ajout de `BuiltinPhysicsBackend`, adaptateur du `PhysicsWorld` existant avec initialisation, simulation et arrêt explicites.
+- Ajout d'une cible CTest dédiée `mo2_physics_backend_tests`.
+- Détails : [Phase 51 — Architecture du système physique](docs/PHASE_51_PHYSICS_ARCHITECTURE.md).
+
+**Limites :** Jolt, PhysX et Bullet sont seulement des identifiants d'extension. Les joints, véhicules, cloth, CCD et requêtes spatiales ne sont pas fournis par le backend intégré actuel.
