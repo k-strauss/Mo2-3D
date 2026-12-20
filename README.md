@@ -1182,3 +1182,12 @@ Le pool constitue une fondation : priorités, dépendances, work-stealing, group
 - Détails : [documentation de la phase 39](docs/PHASE_39_DIAGNOSTICS_LOGGING_CONFIG.md).
 
 Le logger n'installe aucun sink console/fichier par défaut et la configuration reste en mémoire ; les formats persistants et la configuration hiérarchique sont à venir.
+
+
+## Phase 40 — Tests complets et benchmarks natifs
+
+- Renforcement des tests du cycle de vie ECS avec 5 000 créations, ajouts de composants, lectures et destructions déterministes, en vérifiant les handles périmés.
+- Ajout de microbenchmarks natifs facultatifs pour `MemoryArena`, le cycle de vie ECS et `EventBus`.
+- Activation facultative par `-DMO2_BUILD_BENCHMARKS=ON`, avec la cible `mo2_native_benchmarks`.
+- Les benchmarks affichent durée, débit indicatif et checksum ; ils ne sont pas exécutés automatiquement dans la CI et ne définissent pas de seuil de performance.
+- Détails : [documentation de la phase 40](docs/PHASE_40_TESTS_BENCHMARKS.md).
