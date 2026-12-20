@@ -1196,6 +1196,7 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 ## Phase 41 — Abstraction du renderer
 
 - Ajout de l'interface native `RenderBackend`, indépendante de l'API graphique, avec cycle de vie, capacités, frame, ressources de maillage/texture et dessin.
+- Contrat séparé des structures partagées (`render_types.hpp`) et de l'adaptateur OpenGL (`opengl_render_backend.hpp`) : l'interface neutre ne dépend pas directement de `OpenGLRenderer`.
 - Ajout de handles opaques `RenderMeshHandle` et `RenderTextureHandle` pour éviter d'exposer les identifiants GPU propres à un backend.
 - Ajout de `OpenGLRenderBackend`, adaptateur autour du renderer OpenGL 3.3 existant, avec suivi et libération des ressources.
 - Ajout d'un backend factice dans les tests pour vérifier le contrat sans contexte GPU.
