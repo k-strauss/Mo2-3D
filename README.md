@@ -41,6 +41,14 @@ Le workflow `Multiplateforme Mo2-3D` prépare et vérifie les versions Windows, 
 
 Les exécutables doivent être construits sur leur système cible ; les bibliothèques et dépendances système peuvent varier.
 
+## Phase 32 — Première tranche du runtime natif C++
+
+- Ajout de `mo2::EngineRuntime`, une session C++ native qui possède une scène et un monde physique.
+- Cycle de vie `start/stop`, mise à jour des frames, validation des deltas et plafonnement des longues frames.
+- Rapport de frame avec contacts physiques, delta appliqué et compteur.
+- Le runtime Python existant est conservé pendant la migration progressive.
+- Détails : [documentation de la phase 32](docs/PHASE_32_NATIVE_RUNTIME_FOUNDATION.md).
+
 ## Phase 29 — Optimisation, sécurité et stabilité
 
 - Garde-fous de chemins de ressources et limites de taille des fichiers.
