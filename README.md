@@ -1133,3 +1133,15 @@ Cette première base ECS est mono-thread et ne fournit pas encore d'itération m
 - Détails : [documentation de la phase 35](docs/PHASE_35_SCENE_HIERARCHY.md).
 
 La matrice monde est calculée à la demande, sans cache. La préservation automatique de la pose monde lors d'un détachement, la migration vers les identifiants ECS et la sérialisation de scène restent à réaliser.
+
+
+## Phase 36 — Gestion et cache des ressources natifs
+
+- Ajout de `mo2::ResourceManager`, cache générique, thread-safe et séparé par type de ressource.
+- Chargement à la demande via un loader fourni par l'appelant, puis réutilisation de la même instance pour un chemin normalisé.
+- API de récupération, présence, déchargement ciblé et vidage du cache.
+- Statistiques de hits, misses, chargements, déchargements et entrées.
+- Tests ajoutés pour la déduplication, les chemins normalisés, les types distincts, le cycle de vie et les compteurs.
+- Détails : [documentation de la phase 36](docs/PHASE_36_RESOURCE_MANAGER.md).
+
+Les importeurs et décodeurs de modèles, textures et sons doivent encore être raccordés explicitement. Les loaders s'exécutent sous le verrou du gestionnaire et ne doivent pas rappeler celui-ci.
