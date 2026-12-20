@@ -1289,3 +1289,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 49 — Optimisation du rendu](docs/PHASE_49_RENDER_OPTIMIZATION.md).
 
 **Limites :** la phase prépare des lots côté CPU. Les buffers d'instances, draw calls instanciés réels, le culling GPU/occlusion, le multi-draw indirect et le LOD restent à intégrer aux backends.
+
+
+## Phase 50 — Multi-GPU et validation du rendu
+
+- Ajout de `GpuAdapterInfo` pour décrire les adaptateurs graphiques et leurs capacités.
+- Ajout de `GpuSelectionPolicy` pour filtrer les GPU selon la mémoire, les textures, les attachments, compute, ray tracing et bindless.
+- Ajout de `select_gpu_adapters` : préférence configurable pour les GPU discrets, tri déterministe et sélection limitée au nombre demandé.
+- Ajout de `validate_render_capabilities` avec rapport des exigences non satisfaites.
+- Tests CTest dédiés à la sélection des adaptateurs et à la validation des capacités.
+- Documentation : [Phase 50 — Multi-GPU et validation du rendu](docs/PHASE_50_MULTI_GPU_VALIDATION.md).
+
+**Limites :** la détection physique doit encore être fournie par les backends. Cette phase ne crée pas plusieurs périphériques et ne répartit/synchronise pas encore le rendu entre GPU.
