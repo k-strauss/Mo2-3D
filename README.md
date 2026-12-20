@@ -1099,3 +1099,14 @@ Documentation : [Phase 26 — Système de plugins et extensions](docs/PHASE_26_P
 - Tests dédiés dans `tests/test_diagnostics.py` et étapes de vérification dans GitHub Actions.
 
 Le pas-à-pas de l'éditeur porte sur les frames. Le hook des points d'arrêt source est disponible pour les VM, mais le langage Mo2-3D et le runtime C# ne sont pas encore entièrement instrumentés instruction par instruction. Le profiler actuel mesure le CPU Python, pas le GPU.
+
+
+## Phase 33 — Allocateurs mémoire et pools natifs
+
+- `mo2::MemoryArena` fournit un bloc préalloué pour les allocations temporaires, avec alignement contrôlé, capacité, usage, mémoire restante, vérification d'appartenance et remise à zéro.
+- `mo2::ObjectPool<T>` fournit un pool à capacité fixe avec construction/destruction d'objets, réutilisation des emplacements et compteurs de capacité.
+- Les deux outils sont non copiables et non thread-safe dans cette première version. L'arène refuse les tailles/alignements invalides et ne s'agrandit pas automatiquement ; le pool renvoie `nullptr` lorsqu'il est plein.
+- Tests ajoutés dans `native/tests/core_tests.cpp`.
+- Détails : [documentation de la phase 33](docs/PHASE_33_MEMORY_ALLOCATORS.md).
+
+Ces primitives ne remplacent pas encore les allocateurs STL du moteur et ne sont pas encore raccordées à tous les systèmes. La synchronisation multi-thread sera traitée dans les phases suivantes.
