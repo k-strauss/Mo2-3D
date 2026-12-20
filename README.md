@@ -1223,3 +1223,11 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détection et sélection d'un adaptateur DXGI matériel, puis création d'un périphérique D3D12 et d'une file graphique.
 - Prise en charge des Feature Levels 12.0 et 11.0 ; échec propre sur les systèmes non Windows.
 - Les détails et limites (pas encore de swapchain ni de renderer complet) sont décrits dans [la documentation de la phase 43](docs/PHASE_43_DIRECTX12.md).
+
+
+## Phase 44 — Bootstrap Metal
+- Ajout de `mo2::MetalDevice`, avec interface C++ PIMPL sans types Objective-C dans les headers.
+- Initialisation du GPU Metal macOS et création d'une file de commandes.
+- Exposition du nom du périphérique et de capacités de base ; échec propre hors macOS.
+- CMake active Objective-C++ et lie Foundation/Metal uniquement sur macOS.
+- Limites et prochaines intégrations : [documentation phase 44](docs/PHASE_44_METAL.md).
