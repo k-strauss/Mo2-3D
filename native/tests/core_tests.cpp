@@ -4,6 +4,7 @@
 #include "mo2/core/memory_arena.hpp"
 #include "mo2/core/object_pool.hpp"
 #include "mo2/core/runtime.hpp"
+#include "mo2/assets/resource_manager.hpp"
 #include "mo2/ecs/ecs_world.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
@@ -397,6 +398,34 @@ int main(int argc, char** argv) {
     const auto muted_voice = audio.play(sound);
     assert(muted_voice != 0 && near(audio_backend.last.gain, 0.0F));
     assert(audio.stop(muted_voice));
+
+    // Phase 36: typed, normalized-path resource cache.
+    struct CachedResource { int payload{0}; };
+    struct OtherCachedResource { int payload{0}; };
+    mo2::ResourceManager resources;
+    int resource_loader_calls = 0;
+    const auto resource_path = std::filesystem::temp_directory_path() / "mo2_cache" / "asset.bin";
+    const auto resource_alias = resource_path.parent_path() / "." / resource_path.filename();
+    const auto cached_resource = resources.load<CachedResource>(resource_path, [&] {
+        ++resource_loader_calls; return CachedResource{42};
+    });
+    const auto cached_again = resources.load<CachedResource>(resource_alias, [&] {
+        ++resource_loader_calls; return CachedResource{99};
+    });
+    assert(cached_resource == cached_again && cached_again->payload == 42 && resource_loader_calls == 1);
+    assert(resources.get<CachedResource>(resource_path) == cached_resource);
+    assert(resources.contains(resource_path));
+    const auto other_type = resources.load<OtherCachedResource>(resource_path, [] { return OtherCachedResource{7}; });
+    assert(other_type->payload == 7 && resources.size() == 2);
+    auto resource_stats = resources.stats();
+    assert(resource_stats.hits == 1 && resource_stats.misses == 2 && resource_stats.loads == 2 && resource_stats.entries == 2);
+    assert(resources.unload<CachedResource>(resource_path));
+    assert(!resources.get<CachedResource>(resource_path));
+    assert(resources.get<OtherCachedResource>(resource_path) == other_type && resources.size() == 1);
+    resources.clear();
+    assert(resources.size() == 0 && !resources.contains(resource_path));
+    resource_stats = resources.stats();
+    assert(resource_stats.unloads == 2 && resource_stats.entries == 0);
 
     const auto obj_path=std::filesystem::temp_directory_path()/"mo2_phase13_triangle.obj";
     {
