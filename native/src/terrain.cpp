@@ -43,18 +43,6 @@ std::array<float, 3> terrain_normal(const TerrainData& terrain, float x, float z
     nx /= length; ny /= length; nz /= length;
     return {nx, ny, nz};
 }
-}
-
-bool is_valid_terrain(const TerrainData& terrain) noexcept {
-    if (terrain.width < 2 || terrain.depth < 2 || terrain.width > 2048 ||
-        terrain.depth > 2048 || !finite(terrain.cell_size) || terrain.cell_size <= 0.0F) {
-        return false;
-    }
-    const auto expected = static_cast<std::size_t>(terrain.width) * terrain.depth;
-    if (terrain.heights.size() != expected) return false;
-    for (float height : terrain.heights) if (!finite(height)) return false;
-    return true;
-}
 
 bool sample_height_unchecked(const TerrainData& terrain, float x, float z, float& height) noexcept {
     const float max_x = static_cast<float>(terrain.width - 1U) * terrain.cell_size;
@@ -72,6 +60,18 @@ bool sample_height_unchecked(const TerrainData& terrain, float x, float z, float
     const float bottom = height_at(terrain, x0, z1) * (1.0F - tx) + height_at(terrain, x1, z1) * tx;
     height = top * (1.0F - tz) + bottom * tz;
     return finite(height);
+}
+}
+
+bool is_valid_terrain(const TerrainData& terrain) noexcept {
+    if (terrain.width < 2 || terrain.depth < 2 || terrain.width > 2048 ||
+        terrain.depth > 2048 || !finite(terrain.cell_size) || terrain.cell_size <= 0.0F) {
+        return false;
+    }
+    const auto expected = static_cast<std::size_t>(terrain.width) * terrain.depth;
+    if (terrain.heights.size() != expected) return false;
+    for (float height : terrain.heights) if (!finite(height)) return false;
+    return true;
 }
 
 bool sample_terrain_height(const TerrainData& terrain, float x, float z, float& height) noexcept {
