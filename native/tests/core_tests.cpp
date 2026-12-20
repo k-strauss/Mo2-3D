@@ -1,6 +1,8 @@
 #include "mo2/assets/model_importer.hpp"
 #include "mo2/core/camera.hpp"
 #include "mo2/core/build_info.hpp"
+#include "mo2/core/memory_arena.hpp"
+#include "mo2/core/object_pool.hpp"
 #include "mo2/core/runtime.hpp"
 #include "mo2/core/scene.hpp"
 #include "mo2/render/opengl_renderer.hpp"
@@ -64,6 +66,41 @@ int main(int argc, char** argv) {
     runtime.stop();
     assert(!runtime.running());
     assert(!runtime.update(1.0F / 60.0F).advanced);
+
+    // Phase 33: bounded arena allocation and reusable fixed-capacity object slots.
+    mo2::MemoryArena arena(128);
+    assert(arena.capacity() == 128);
+    void* arena_first = arena.allocate(12, 8);
+    assert(arena_first != nullptr);
+    assert(reinterpret_cast<std::uintptr_t>(arena_first) % 8 == 0);
+    assert(arena.owns(arena_first));
+    assert(arena.allocate(200) == nullptr);
+    assert(arena.allocate(4, 3) == nullptr);
+    const auto arena_used = arena.used();
+    assert(arena_used >= 12 && arena.remaining() == arena.capacity() - arena_used);
+    arena.reset();
+    assert(arena.used() == 0 && arena.remaining() == arena.capacity());
+
+    struct PoolProbe {
+        explicit PoolProbe(int value_in) : value(value_in) { ++alive; }
+        ~PoolProbe() noexcept { --alive; }
+        int value;
+        static inline int alive{0};
+    };
+    mo2::ObjectPool<PoolProbe> pool(2);
+    auto* pooled_a = pool.create(10);
+    auto* pooled_b = pool.create(20);
+    assert(pooled_a != nullptr && pooled_b != nullptr);
+    assert(pool.create(30) == nullptr);
+    assert(pool.active() == 2 && pool.available() == 0 && PoolProbe::alive == 2);
+    assert(!pool.destroy(nullptr));
+    assert(pool.destroy(pooled_a));
+    assert(!pool.destroy(pooled_a));
+    auto* pooled_reused = pool.create(40);
+    assert(pooled_reused != nullptr && pooled_reused->value == 40);
+    assert(pool.active() == 2);
+    pool.clear();
+    assert(pool.active() == 0 && pool.available() == 2 && PoolProbe::alive == 0);
 
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
