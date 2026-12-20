@@ -140,6 +140,17 @@ int main(int argc, char** argv) {
     catch (const std::invalid_argument&) { rejected_stale_component = true; }
     assert(rejected_stale_component);
 
+    // Phase 40: deterministic ECS lifecycle stress and stale-handle checks.
+    for (int cycle = 0; cycle < 5000; ++cycle) {
+        const auto stress_entity = ecs.create();
+        ecs.emplace<PositionComponent>(stress_entity, PositionComponent{static_cast<float>(cycle), 1.0F});
+        assert(ecs.get<PositionComponent>(stress_entity)->x == static_cast<float>(cycle));
+        assert(ecs.destroy(stress_entity));
+        assert(!ecs.valid(stress_entity));
+    }
+    assert(ecs.entity_count() == 0);
+
+
     mo2::Vec3 a{1.0F, 2.0F, 3.0F};
     mo2::Vec3 b{2.0F, 3.0F, 4.0F};
     assert(((a + b) == mo2::Vec3{3.0F, 5.0F, 7.0F}));
