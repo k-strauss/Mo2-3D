@@ -1255,3 +1255,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 46 — Éclairage avancé et ombres](docs/PHASE_46_ADVANCED_LIGHTING_SHADOWS.md).
 
 **Limite :** les passes de rendu des shadow maps et l'illumination globale GPU restent à intégrer aux backends.
+
+
+## Phase 47 — Terrain, végétation, eau et environnement
+
+- Ajout de `TerrainData` pour les heightmaps, avec validation stricte et échantillonnage bilinéaire des hauteurs.
+- Génération CPU d'un maillage de terrain : sommets, normales calculées à partir des pentes, UV normalisés et indices triangulés.
+- Génération reproductible d'instances de végétation avec densité, graine, échelle, rotation, pente maximale et plafond d'instances.
+- Ajout de réglages validés pour les surfaces d'eau (niveau, couleur, opacité, vagues) et l'environnement (ciel, brouillard, exposition).
+- Tests natifs couvrant l'échantillonnage, le maillage, les données invalides, la génération déterministe de végétation et les paramètres d'eau/environnement.
+- Documentation : [Phase 47 — Terrain, végétation, eau et environnement](docs/PHASE_47_TERRAIN_VEGETATION_WATER_ENVIRONMENT.md).
+
+**Limites :** cette phase fournit les données et algorithmes CPU. Le rendu GPU, les LOD, le streaming de terrains, l'instanciation GPU de la végétation, la simulation/réflexion de l'eau et la météo restent à réaliser.
