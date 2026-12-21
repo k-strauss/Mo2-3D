@@ -1325,3 +1325,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 52 — Collisions 2D/3D avancées](docs/PHASE_52_ADVANCED_COLLISIONS.md).
 
 **Limites :** ces requêtes géométriques ne sont pas encore raccordées au solveur de `PhysicsWorld`. Capsules, OBB, maillages triangulés, CCD et broadphase accéléré restent à développer.
+
+
+## Phase 53 — Contraintes et articulations physiques
+
+- Ajout de `JointConstraint` avec les types Fixed, Distance, Hinge, Slider et Spring, deux corps, ancrages, axe, limites et paramètres de raideur/amortissement.
+- Validation des identifiants, vecteurs, axes et plages numériques.
+- Ajout d'une correction positionnelle bornée et pondérée par les inverses de masse pour les ancrages, avec prise en charge des corps statiques.
+- Ajout de la cible CTest `mo2_joints_tests`.
+- Documentation : [Phase 53 — Contraintes et articulations](docs/PHASE_53_JOINT_CONSTRAINTS.md).
+
+**Limites :** ce premier solveur ne traite que les positions. Les rotations, vitesses, limites angulaires, amortissement dynamique, rupture réelle et intégration dans `PhysicsWorld` restent à faire. Hinge et Slider ne sont pas encore des articulations complètes.
