@@ -19,7 +19,7 @@ enum class TokenKind {
     Colon, Semicolon, Comma, Dot,
     Plus, Minus, Star, Slash, Percent,
     Assign, Equal, NotEqual, Less, LessEqual, Greater, GreaterEqual,
-    ShiftLeft, LogicalAnd, LogicalOr, Bang,
+    ShiftLeft, LogicalAnd, LogicalOr, Bang, Dollar,
     Invalid
 };
 
