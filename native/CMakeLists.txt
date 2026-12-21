@@ -22,7 +22,9 @@ add_library(mo2_native_core
     src/vehicle_cloth.cpp
     src/skeletal_animation.cpp
     src/gpu_skinning.cpp
-    src/inverse_kinematics.cpp\n    src/blend_shapes.cpp
+    src/inverse_kinematics.cpp
+    src/blend_shapes.cpp
+    src/nav_mesh.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
