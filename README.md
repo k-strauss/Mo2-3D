@@ -1428,3 +1428,13 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Ajout du test CTest `mo2_compiler_architecture_tests`.
 - Cette phase ne contient pas encore le lexer, le parser ni la génération de code.
 - Détails : [documentation de la phase 61](docs/PHASE_61_CPP_COMPILER_ARCHITECTURE.md).
+
+
+## Phase 62 — Lexer C++
+
+- Ajout du lexer C++20 qui transforme le texte Mo2-3D en tokens avec leurs positions dans le fichier source.
+- Reconnaissance des identifiants, nombres, chaînes, délimiteurs, opérateurs et commentaires `//`, `#`, `///...///`.
+- Diagnostics pour les caractères inconnus, les chaînes/blocs non fermés et les exposants numériques incorrects.
+- Ajout du test CTest `mo2_lexer_tests`.
+- Les mots-clés restent des identifiants à cette étape ; le parser arrive en phase 63.
+- Détails : [documentation de la phase 62](docs/PHASE_62_LEXER.md).
