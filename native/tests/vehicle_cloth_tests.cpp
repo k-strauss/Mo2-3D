@@ -22,7 +22,7 @@ int main(){
     input.brake=1; input.throttle=0;
     assert(update_vehicle(vehicle,vs,input,1.0F/60.0F));
     assert(vehicle.forward_speed<vs.maximum_speed);
-    assert(vehicle.position!=old);
+    assert(!(vehicle.position==old));
     input.steering=2;
     assert(!update_vehicle(vehicle,vs,input,1.0F/60.0F));
     assert(!update_vehicle(vehicle,vs,VehicleInput{},0.5F));
@@ -40,7 +40,7 @@ int main(){
     assert(!cloth.update(0.1F));
     assert(cloth.set_particle_position(1,1,{3,3,3}));
     cloth.reset();
-    assert(cloth.particle(1,1)->position==Vec3( {1.0F,1.0F,0.0F} ));
+    assert((cloth.particle(1,1)->position==Vec3{1.0F,1.0F,0.0F}));
     ClothSettings invalid=cs; invalid.columns=1;
     assert(!cloth.initialize(invalid,{},&error));
     return 0;
