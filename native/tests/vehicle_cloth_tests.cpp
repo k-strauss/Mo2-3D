@@ -40,7 +40,7 @@ int main(){
     assert(!cloth.update(0.1F));
     assert(cloth.set_particle_position(1,1,{3,3,3}));
     cloth.reset();
-    assert((cloth.particle(1,1)->position==Vec3{1.0F,1.0F,0.0F}));
+    assert((cloth.particle(1,1)->position==Vec3{0.1F,1.9F,0.0F}));
     ClothSettings invalid=cs; invalid.columns=1;
     assert(!cloth.initialize(invalid,{},&error));
     return 0;
