@@ -1407,3 +1407,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 59 — Perception et mémoire IA](docs/PHASE_59_AI_PERCEPTION.md).
 
 **Limites :** la liste des cibles et le callback d'occlusion sont fournis par l'appelant. Pas de broadphase spatial, blackboard partagé, GOAP, apprentissage ou intégration automatique à l'ECS.
+
+
+## Phase 60 — Tests avancés de physique et d'animation
+
+- Ajout de `native/tests/advanced_physics_animation_tests.cpp`, une suite de régression transversale.
+- Physique : contact statique/dynamique, identité des contacts, accès au corps, rejet d'un delta invalide et comportement 2D sur l'axe Z.
+- Animation : squelette et clip, échantillonnage, skinning CPU, validation de palette GPU, résolution FABRIK et blend shapes.
+- Ajout de la cible CTest `mo2_advanced_physics_animation_tests`, liée à `Mo2::NativeCore`, avec C++20, avertissements et assertions actives.
+- Documentation : [Phase 60 — Tests avancés de physique et d'animation](docs/PHASE_60_ADVANCED_PHYSICS_ANIMATION_TESTS.md).
+
+**Limites :** cette phase ajoute une suite de validation, pas un nouveau solveur. Les tests GPU ne remplacent pas une validation sur matériel graphique réel ; les fonctions d'animation ne sont pas toutes intégrées automatiquement au runtime.
