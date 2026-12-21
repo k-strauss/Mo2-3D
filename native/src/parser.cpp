@@ -6,9 +6,8 @@ namespace mo2::compiler {
 namespace {
 class SyntaxParser {
 public:
-    SyntaxParser(const std::vector<Token>& tokens, SourceFileId source,
-                 std::vector<Diagnostic>& diagnostics)
-        : tokens_(tokens), source_(source), diagnostics_(diagnostics) {}
+    SyntaxParser(const std::vector<Token>& tokens, std::vector<Diagnostic>& diagnostics)
+        : tokens_(tokens), diagnostics_(diagnostics) {}
 
     ParseResult run() {
         while (!at(TokenKind::EndOfFile) && !failed_) {
@@ -99,7 +98,6 @@ private:
     }
 
     const std::vector<Token>& tokens_;
-    SourceFileId source_;
     std::vector<Diagnostic>& diagnostics_;
     std::size_t index_{0};
     bool failed_{false};
@@ -119,6 +117,6 @@ ParseResult Parser::parse(const CompilerContext& context, SourceFileId source_id
     const auto tokens=Lexer{}.tokenize(context,source_id,lexical);
     diagnostics.insert(diagnostics.end(),lexical.begin(),lexical.end());
     if (!lexical.empty()) return {};
-    return SyntaxParser(tokens,source_id,diagnostics).run();
+    return SyntaxParser(tokens,diagnostics).run();
 }
 } // namespace mo2::compiler
