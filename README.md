@@ -1347,3 +1347,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 54 — Véhicules et cloth](docs/PHASE_54_VEHICLES_CLOTH.md).
 
 **Limites :** véhicule sans roues/suspensions/collisions physiques ; cloth CPU sans collisions monde/auto-collision/déchirure ni rendu GPU. Ces modules ne sont pas encore connectés au backend physique.
+
+
+## Phase 55 — Animation squelettique GPU
+
+- Ajout de `GpuSkinningPalette` et de limites configurables pour préparer les matrices de peau dans une palette GPU bornée.
+- Ajout de la validation des palettes (taille et matrices finies) et des influences osseuses de chaque sommet (poids et indices).
+- Ajout d'un shader de référence GLSL 330 dans `native/shaders/skinning.glsl`, avec quatre influences par sommet.
+- Ajout de la cible CTest `mo2_gpu_skinning_tests` et de tests dédiés.
+- Détails : [Phase 55 — Animation squelettique GPU](docs/PHASE_55_GPU_SKELETAL_ANIMATION.md).
+
+**Limites :** la palette est préparée côté CPU et le shader est fourni, mais l'upload GPU, le binding des attributs et le dessin skinné ne sont pas encore raccordés au renderer. Les autres backends graphiques ne disposent pas encore de leur pipeline de skinning.
