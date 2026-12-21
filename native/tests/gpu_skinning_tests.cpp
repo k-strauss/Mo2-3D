@@ -17,8 +17,8 @@ int main() {
 
     assert(mo2::build_gpu_skinning_palette(pose, {2}, palette));
     mo2::MeshData mesh;
-    mesh.vertices.resize(1);
-    mesh.indices = {0};
+    mesh.vertices.resize(3);
+    mesh.indices = {0, 1, 2};
     mesh.vertices[0].bone_indices[0] = 1;
     mesh.vertices[0].bone_weights[0] = 1.0F;
     assert(mo2::validate_gpu_skinning_mesh(mesh, palette));
