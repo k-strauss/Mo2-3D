@@ -154,6 +154,89 @@ private:
         case '/': emit(TokenKind::Slash); return;
         case '%': emit(TokenKind::Percent); return;
         case '!': emit(match('=') ? TokenKind::NotEqual : TokenKind::Bang); return;
+        case '
+        case '=': emit(match('=') ? TokenKind::Equal : TokenKind::Assign); return;
+        case '<':
+            if (match('<')) emit(TokenKind::ShiftLeft);
+            else emit(match('=') ? TokenKind::LessEqual : TokenKind::Less);
+            return;
+        case '>': emit(match('=') ? TokenKind::GreaterEqual : TokenKind::Greater); return;
+        case '&':
+            if (match('&')) emit(TokenKind::LogicalAnd);
+            else { error("L0001", "unexpected '&'; use '&&'", start_, start_line_, start_column_); emit(TokenKind::Invalid); }
+            return;
+        case '|':
+            if (match('|')) emit(TokenKind::LogicalOr);
+            else { error("L0001", "unexpected '|'; use '||'", start_, start_line_, start_column_); emit(TokenKind::Invalid); }
+            return;
+        default:
+            error("L0001", "unexpected character", start_, start_line_, start_column_);
+            emit(TokenKind::Invalid);
+            return;
+        }
+    }
+
+    const SourceFile& source_;
+    std::vector<Diagnostic>& diagnostics_;
+    const std::string& text_;
+    std::vector<Token> tokens_;
+    std::size_t current_{0}, start_{0};
+    std::uint32_t line_{1}, column_{1}, start_line_{1}, start_column_{1};
+};
+
+} // namespace
+
+std::vector<Token> Lexer::tokenize(const CompilerContext& context, SourceFileId source_id,
+                                  std::vector<Diagnostic>& diagnostics) const {
+    const auto* source = context.find_source(source_id);
+    if (!source) {
+        diagnostics.push_back(Diagnostic{DiagnosticSeverity::Error, "L0000",
+            "unknown source file identifier", SourceLocation{source_id, 0, 0, 1, 1}});
+        return {};
+    }
+    return Scanner(*source, diagnostics).run();
+}
+
+std::string_view to_string(TokenKind kind) noexcept {
+    switch (kind) {
+    case TokenKind::EndOfFile: return "eof";
+    case TokenKind::Identifier: return "identifier";
+    case TokenKind::Number: return "number";
+    case TokenKind::String: return "string";
+    case TokenKind::LeftParen: return "(";
+    case TokenKind::RightParen: return ")";
+    case TokenKind::LeftBrace: return "{";
+    case TokenKind::RightBrace: return "}";
+    case TokenKind::LeftBracket: return "[";
+    case TokenKind::RightBracket: return "]";
+    case TokenKind::Colon: return ":";
+    case TokenKind::Semicolon: return ";";
+    case TokenKind::Comma: return ",";
+    case TokenKind::Dot: return ".";
+    case TokenKind::Plus: return "+";
+    case TokenKind::Minus: return "-";
+    case TokenKind::Star: return "*";
+    case TokenKind::Slash: return "/";
+    case TokenKind::Percent: return "%";
+    case TokenKind::Assign: return "=";
+    case TokenKind::Equal: return "==";
+    case TokenKind::NotEqual: return "!=";
+    case TokenKind::Less: return "<";
+    case TokenKind::LessEqual: return "<=";
+    case TokenKind::Greater: return ">";
+    case TokenKind::GreaterEqual: return ">=";
+    case TokenKind::ShiftLeft: return "<<";
+    case TokenKind::LogicalAnd: return "&&";
+    case TokenKind::LogicalOr: return "||";
+    case TokenKind::Bang: return "!";
+    case TokenKind::Dollar: return "$";
+    case TokenKind::Invalid: return "invalid";
+    }
+    return "unknown";
+}
+
+} // namespace mo2::compiler
+: emit(TokenKind::Dollar); return;
         case '=': emit(match('=') ? TokenKind::Equal : TokenKind::Assign); return;
         case '<':
             if (match('<')) emit(TokenKind::ShiftLeft);
