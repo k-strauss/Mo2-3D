@@ -1418,3 +1418,13 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 60 — Tests avancés de physique et d'animation](docs/PHASE_60_ADVANCED_PHYSICS_ANIMATION_TESTS.md).
 
 **Limites :** cette phase ajoute une suite de validation, pas un nouveau solveur. Les tests GPU ne remplacent pas une validation sur matériel graphique réel ; les fonctions d'animation ne sont pas toutes intégrées automatiquement au runtime.
+
+
+## Phase 61 — Architecture du compilateur C++
+
+- Ajout de `CompilerContext` en C++20 pour centraliser les fichiers sources, options et diagnostics.
+- Identifiants de fichiers et positions source (offset, longueur, ligne, colonne).
+- Diagnostics typés avec codes, sévérités, avertissements convertibles en erreurs et plafond d'erreurs.
+- Ajout du test CTest `mo2_compiler_architecture_tests`.
+- Cette phase ne contient pas encore le lexer, le parser ni la génération de code.
+- Détails : [documentation de la phase 61](docs/PHASE_61_CPP_COMPILER_ARCHITECTURE.md).
