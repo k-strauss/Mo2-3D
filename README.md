@@ -1438,3 +1438,12 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Ajout du test CTest `mo2_lexer_tests`.
 - Les mots-clés restent des identifiants à cette étape ; le parser arrive en phase 63.
 - Détails : [documentation de la phase 62](docs/PHASE_62_LEXER.md).
+
+## Phase 63 — Parser C++ (analyse syntaxique)
+
+- Ajout de `Parser` et `ParseResult` pour contrôler la structure des instructions Mo2-3D, des commandes à procédés, des définitions de fonctions personnalisées et des blocs.
+- Contrôle des parenthèses, crochets, accolades, points-virgules et tokens invalides, avec diagnostics P0000–P0012.
+- Ajout du token `$` au lexer pour reconnaître la syntaxe de lecture des variables (`$score`).
+- Ajout de la cible CTest `mo2_parser_tests`.
+- Le parser reste structurel : l'AST, l'analyse détaillée des expressions, la résolution des noms et les types sont prévus dans les phases suivantes.
+- Détails : [documentation de la phase 63](docs/PHASE_63_CPP_PARSER.md).
