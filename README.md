@@ -1447,3 +1447,13 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Ajout de la cible CTest `mo2_parser_tests`.
 - Le parser reste structurel : l'AST, l'analyse détaillée des expressions, la résolution des noms et les types sont prévus dans les phases suivantes.
 - Détails : [documentation de la phase 63](docs/PHASE_63_CPP_PARSER.md).
+
+
+## Phase 64 — AST C++ (arbre syntaxique abstrait)
+
+- Ajout de `AstNodeKind`, `AstNode`, `Ast` et `AstBuilder` pour construire une représentation arborescente du programme à partir des tokens.
+- Classification des affectations, fonctions personnalisées, commandes à procédés, contrôles, blocs, groupes, références de variables, littéraux, opérateurs et ponctuation.
+- Conservation des positions sources et diagnostics A0000–A0007.
+- Ajout de la cible CTest `mo2_ast_tests`.
+- L'AST est structurelle à cette étape : les expressions ne sont pas encore réorganisées en arbre d'opérateurs avec priorité. L'analyse sémantique et l'IR restent à venir.
+- Détails : [documentation de la phase 64](docs/PHASE_64_AST.md).
