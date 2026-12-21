@@ -7,6 +7,7 @@
 
 namespace {
 bool near(float a, float b, float e = 1.0e-4F) { return std::fabs(a-b) <= e; }
+float distance(const mo2::Vec3& a, const mo2::Vec3& b) { const float x=b.x-a.x, y=b.y-a.y, z=b.z-a.z; return std::sqrt(x*x+y*y+z*z); }
 }
 
 int main() {
