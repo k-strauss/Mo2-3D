@@ -1382,3 +1382,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 57 — Blend Shapes et animation faciale](docs/PHASE_57_BLEND_SHAPES_FACIAL_ANIMATION.md).
 
 **Limites :** les morph targets doivent être fournis par le code appelant. L'import automatique glTF/FBX, le morphing GPU, les courbes d'animation faciale, le lip-sync et l'intégration directe au renderer restent à réaliser.
+
+
+## Phase 58 — Navigation 3D avec NavMesh
+
+- Ajout de `mo2::ai::NavMesh`, construit depuis un heightfield `TerrainData` avec triangles praticables.
+- Filtrage par pente maximale et hauteur de marche ; graphe de voisinage construit à partir des arêtes partagées.
+- Projection de positions sur la surface praticable avec `project_point`.
+- Recherche A* sur les polygones avec `find_path`, qui retourne un corridor simplifié par centres de triangles.
+- Ajout de `NavMeshSettings`, de la validation des paramètres, de l'accès aux polygones/sommets et du nettoyage.
+- Ajout de la cible CTest `mo2_nav_mesh_tests`.
+- Détails : [Phase 58 — Navigation 3D avec NavMesh](docs/PHASE_58_NAVMESH_3D.md).
+
+**Limites :** génération depuis les terrains heightfield uniquement ; le funnel, les obstacles dynamiques, l'évitement multi-agent, les liens spéciaux, le streaming et l'intégration à l'ECS/éditeur restent à développer.
