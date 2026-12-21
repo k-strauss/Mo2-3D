@@ -77,7 +77,15 @@ private:
             if (at(TokenKind::ShiftLeft)) has_shift=true;
             if (at(TokenKind::Invalid)) { report("P0008","invalid token in statement"); return; }
             has_content=true;
-            advance();
+            const auto consumed = advance();
+            // The documented console form show($name) also permits an omitted semicolon.
+            if (start < tokens_.size() && tokens_[start].kind == TokenKind::Identifier &&
+                tokens_[start].lexeme == "show" && consumed.kind == TokenKind::RightParen &&
+                parens == 0 && brackets == 0 &&
+                (at(TokenKind::EndOfFile) || current().location.line > consumed.location.line)) {
+                ++result_.statement_count;
+                return;
+            }
         }
         if (parens!=0 || brackets!=0) { report("P0009","unclosed parenthesis or list bracket"); return; }
         if (at(TokenKind::RightBrace)) {
