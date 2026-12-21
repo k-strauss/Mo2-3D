@@ -25,6 +25,7 @@ add_library(mo2_native_core
     src/inverse_kinematics.cpp
     src/blend_shapes.cpp
     src/nav_mesh.cpp
+    src/perception.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
@@ -270,6 +271,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_nav_mesh_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_nav_mesh_tests COMMAND mo2_nav_mesh_tests)
+
+    add_executable(mo2_perception_tests tests/perception_tests.cpp)
+    target_link_libraries(mo2_perception_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_perception_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_perception_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_perception_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_perception_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_perception_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_perception_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_perception_tests COMMAND mo2_perception_tests)
 endif()
 
 
