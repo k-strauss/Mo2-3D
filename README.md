@@ -1358,3 +1358,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 55 — Animation squelettique GPU](docs/PHASE_55_GPU_SKELETAL_ANIMATION.md).
 
 **Limites :** la palette est préparée côté CPU et le shader est fourni, mais l'upload GPU, le binding des attributs et le dessin skinné ne sont pas encore raccordés au renderer. Les autres backends graphiques ne disposent pas encore de leur pipeline de skinning.
+
+
+## Phase 56 — Cinématique inverse (IK)
+
+- Ajout d'un solveur FABRIK positionnel pour chaînes d'articulations.
+- Racine fixe et longueurs des segments conservées pendant la résolution.
+- Paramètres configurables : nombre maximal d'itérations (1 à 256) et tolérance d'erreur.
+- Résultat détaillé : positions des joints, itérations, distance à la cible et convergence.
+- Ajout de tests CTest dans `mo2_inverse_kinematics_tests`.
+- Détails : [Phase 56 — Cinématique inverse](docs/PHASE_56_INVERSE_KINEMATICS.md).
+
+**Limites :** le solveur produit des positions de joints et ne les convertit pas encore en rotations du squelette. Les limites articulaires, pole vectors, collisions et l'intégration directe à l'animateur/éditeur restent à réaliser.
