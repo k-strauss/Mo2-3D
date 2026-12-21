@@ -1457,3 +1457,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Ajout de la cible CTest `mo2_ast_tests`.
 - L'AST est structurelle à cette étape : les expressions ne sont pas encore réorganisées en arbre d'opérateurs avec priorité. L'analyse sémantique et l'IR restent à venir.
 - Détails : [documentation de la phase 64](docs/PHASE_64_AST.md).
+
+
+## Phase 65 — Vérification des types et analyse sémantique initiale
+
+- Ajout de `ValueType` (unknown, void, bool, int, float, string), `SymbolInfo`, `TypeCheckResult` et `TypeChecker`.
+- Inférence des types des nombres, chaînes, booléens et références `$variable`.
+- Suivi des affectations, vérification des variables utilisées avant déclaration et gestion de portées locales dans les blocs.
+- Contrôle initial des opérateurs arithmétiques, de concaténation de chaînes, de comparaison et logiques ; promotion numérique int/float.
+- Rejet des opérations incompatibles et des réaffectations vers un type incompatible, avec diagnostics T0000–T0009.
+- Ajout de la cible CTest `mo2_type_checker_tests`.
+- Détails : [Phase 65 — Vérification des types](docs/PHASE_65_TYPE_CHECKING.md).
+
+**Limites :** l'analyse reste limitée à la structure AST actuelle ; la précédence complète des expressions, les paramètres/retours de fonctions, les signatures de procédés, les types complexes et la résolution avancée des noms seront ajoutés ensuite.
