@@ -1336,3 +1336,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Documentation : [Phase 53 — Contraintes et articulations](docs/PHASE_53_JOINT_CONSTRAINTS.md).
 
 **Limites :** ce premier solveur ne traite que les positions. Les rotations, vitesses, limites angulaires, amortissement dynamique, rupture réelle et intégration dans `PhysicsWorld` restent à faire. Hinge et Slider ne sont pas encore des articulations complètes.
+
+
+## Phase 54 — Véhicules et simulation de tissus
+
+- Ajout de `VehicleSettings`, `VehicleInput` et `VehicleState` avec accélération, freinage, traînée, résistance au roulement, vitesse maximale et direction selon un modèle cinématique bicycle simplifié.
+- Ajout de `ClothSimulation` : grille 3D de particules, intégration de Verlet, gravité, amortissement et contraintes structurelles, diagonales et de flexion.
+- Ajout de l'épinglage, du déplacement contrôlé des particules, de la réinitialisation et des validations.
+- Ajout de la cible CTest `mo2_vehicle_cloth_tests`.
+- Documentation : [Phase 54 — Véhicules et cloth](docs/PHASE_54_VEHICLES_CLOTH.md).
+
+**Limites :** véhicule sans roues/suspensions/collisions physiques ; cloth CPU sans collisions monde/auto-collision/déchirure ni rendu GPU. Ces modules ne sont pas encore connectés au backend physique.
