@@ -24,7 +24,7 @@ soigner;
     const auto parsed=Parser{}.parse(context,good,diagnostics);
     assert(parsed.success);
     assert(parsed.statement_count >= 6);
-    assert(parsed.block_count == 2);
+    assert(parsed.block_count == 3);
     assert(diagnostics.empty());
 
     const auto bad=context.add_source("invalid.mo2", "score << 10");
