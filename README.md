@@ -1370,3 +1370,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 56 — Cinématique inverse](docs/PHASE_56_INVERSE_KINEMATICS.md).
 
 **Limites :** le solveur produit des positions de joints et ne les convertit pas encore en rotations du squelette. Les limites articulaires, pole vectors, collisions et l'intégration directe à l'animateur/éditeur restent à réaliser.
+
+
+## Phase 57 — Blend Shapes et animation faciale
+
+- Ajout de `BlendShapeDelta` et `BlendShapeTarget` pour décrire les déformations de position et de normale par sommet.
+- Ajout de `apply_blend_shapes` pour mélanger plusieurs expressions sur une copie du maillage, avec validation stricte des poids et des données.
+- Ajout de `BlendShapeController` pour configurer jusqu'à 256 cibles, régler/lire les poids par nom, réinitialiser les expressions et appliquer le résultat.
+- Les normales sont renormalisées ; les UV, couleurs, influences osseuses et indices du maillage sont conservés.
+- Ajout de la cible CTest `mo2_blend_shapes_tests`.
+- Détails : [Phase 57 — Blend Shapes et animation faciale](docs/PHASE_57_BLEND_SHAPES_FACIAL_ANIMATION.md).
+
+**Limites :** les morph targets doivent être fournis par le code appelant. L'import automatique glTF/FBX, le morphing GPU, les courbes d'animation faciale, le lip-sync et l'intégration directe au renderer restent à réaliser.
