@@ -1,6 +1,7 @@
 #include "mo2/ai/nav_mesh.hpp"
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <queue>
 #include <unordered_map>
@@ -66,19 +67,21 @@ bool NavMesh::project_point(const Vec3&p,Vec3&out,float max_distance)const noexc
  if(!finite_vec(p)||!std::isfinite(max_distance)||max_distance<0||polygons_.empty())return false;
  float best=max_distance*max_distance;bool found=false;Vec3 candidate{};
  for(const auto&poly:polygons_){const Vec3 q=closest(p,vertices_[poly.vertices[0]],vertices_[poly.vertices[1]],vertices_[poly.vertices[2]]);const float d=(q-p).length();if(d*d<=best){best=d*d;candidate=q;found=true;}}
- if(found)out=candidate;return found;
+ if(found) out=candidate;
+ return found;
 }
 std::vector<Vec3> NavMesh::find_path(const Vec3&start,const Vec3&goal,float projection_distance)const{
  Vec3 a{},b{};if(!project_point(start,a,projection_distance)||!project_point(goal,b,projection_distance))return{};
  auto nearest=[&](const Vec3&p){std::uint32_t bi=0;float best=std::numeric_limits<float>::infinity();for(std::uint32_t i=0;i<polygons_.size();++i){const auto&v=polygons_[i].vertices;const float d=(closest(p,vertices_[v[0]],vertices_[v[1]],vertices_[v[2]])-p).length();if(d<best){best=d;bi=i;}}return bi;};
  const auto source=nearest(a),target=nearest(b);if(source==target)return{a,b};
  struct Entry{float score;std::uint32_t id;};struct Greater{bool operator()(const Entry&x,const Entry&y)const{return x.score>y.score;}};
- const float inf=std::numeric_limits<float>::infinity();std::vector<float>cost(polygons_.size(),inf);std::vector<std::uint32_t>parent(polygons_.size(),UINT32_MAX);std::vector<bool>closed(polygons_.size(),false);std::priority_queue<Entry,std::vector<Entry>,Greater>open;
+ const float inf=std::numeric_limits<float>::infinity();std::vector<float>cost(polygons_.size(),inf);std::vector<std::uint32_t>parent(polygons_.size(),std::numeric_limits<std::uint32_t>::max());std::vector<bool>closed(polygons_.size(),false);std::priority_queue<Entry,std::vector<Entry>,Greater>open;
  cost[source]=0;open.push({(polygons_[source].center-polygons_[target].center).length(),source});
  while(!open.empty()){auto cur=open.top();open.pop();if(closed[cur.id])continue;closed[cur.id]=true;if(cur.id==target)break;
   for(auto n:polygons_[cur.id].neighbors){if(n>=polygons_.size()||closed[n])continue;const float g=cost[cur.id]+(polygons_[cur.id].center-polygons_[n].center).length();if(g<cost[n]){cost[n]=g;parent[n]=cur.id;open.push({g+(polygons_[n].center-polygons_[target].center).length(),n});}}
  }
- if(!closed[target])return{};std::vector<std::uint32_t>corridor;for(auto at=target;;at=parent[at]){corridor.push_back(at);if(at==source)break;if(parent[at]==UINT32_MAX)return{};}std::reverse(corridor.begin(),corridor.end());
+ if(!closed[target]) return {};
+ std::vector<std::uint32_t>corridor;for(auto at=target;;at=parent[at]){corridor.push_back(at);if(at==source)break;if(parent[at]==UINT32_MAX)return{};}std::reverse(corridor.begin(),corridor.end());
  std::vector<Vec3>path;path.reserve(corridor.size()+2);path.push_back(a);for(std::size_t i=1;i+1<corridor.size();++i)path.push_back(polygons_[corridor[i]].center);path.push_back(b);return path;
 }
 } // namespace mo2::ai
