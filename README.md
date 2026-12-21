@@ -1395,3 +1395,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 58 — Navigation 3D avec NavMesh](docs/PHASE_58_NAVMESH_3D.md).
 
 **Limites :** génération depuis les terrains heightfield uniquement ; le funnel, les obstacles dynamiques, l'évitement multi-agent, les liens spéciaux, le streaming et l'intégration à l'ECS/éditeur restent à développer.
+
+
+## Phase 59 — Perception et mémoire des agents IA
+
+- Ajout de `PerceptionObserver`, `PerceptionTarget` et `PerceptionSettings` pour définir les agents, cibles, équipes, portée et champ de vision.
+- Ajout de `PerceptionSystem` : détection selon la portée, le cône de vision et les équipes, avec callback facultatif de visibilité/occlusion.
+- Mémorisation temporaire de la dernière position connue d'une cible lorsqu'elle sort du champ de vision ou devient masquée.
+- Résultats triés par distance puis identifiant, avec accès par `find`, consultation par `results` et remise à zéro par `clear`.
+- Ajout de la cible CTest `mo2_perception_tests` couvrant portée, FOV, équipes, occlusion, mémoire et paramètres invalides.
+- Détails : [Phase 59 — Perception et mémoire IA](docs/PHASE_59_AI_PERCEPTION.md).
+
+**Limites :** la liste des cibles et le callback d'occlusion sont fournis par l'appelant. Pas de broadphase spatial, blackboard partagé, GOAP, apprentissage ou intégration automatique à l'ECS.
