@@ -1546,3 +1546,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 71 — Fondations de l'éditeur C++](docs/PHASE_71_CPP_EDITOR_FOUNDATION.md).
 
 **Limites :** cette phase fournit le noyau documentaire C++, pas encore une interface graphique. Fenêtre, panneaux, coloration syntaxique, autocomplétion et viewport 3D seront développés progressivement dans les phases suivantes.
+
+
+## Phase 72 — Viewport 3D natif de l'éditeur
+
+- Ajout de `mo2::editor::EditorViewport` : dimensions, caméra, couleur d'effacement et sélection d'entité.
+- Redimensionnement avec actualisation du ratio de la caméra et validation des dimensions/couleurs.
+- Conversion d'un point écran en rayon pour préparer le picking.
+- Construction d'une `ViewportFrame` contenant les entités actives, leurs matrices monde et MVP, ainsi que l'état de sélection.
+- Ajout de `Scene::entity_ids()` pour énumérer les entités de manière déterministe, y compris après des suppressions.
+- Ajout de la cible CTest `mo2_editor_viewport_tests`.
+- Détails : [Phase 72 — Viewport 3D natif](docs/PHASE_72_NATIVE_3D_VIEWPORT.md).
+
+**Limites :** cette phase prépare les commandes/données d'affichage ; elle ne crée pas encore de fenêtre graphique, de widget Qt, de gizmos, de picking par collision ou de draw calls GPU. Le raccordement concret au backend de rendu et à l'interface arrive dans les phases suivantes.
