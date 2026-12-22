@@ -1496,3 +1496,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 67 — Représentation intermédiaire](docs/PHASE_67_INTERMEDIATE_REPRESENTATION.md).
 
 **Limites :** cette IR n'est pas encore SSA/LLVM ; les blocs de contrôle ne forment pas encore un graphe de flot explicite et les appels restent partiellement représentés.
+
+
+## Phase 68 — Optimisation intermédiaire
+
+- Ajout de `IrOptimizer`, `OptimizationOptions`, `OptimizationResult` et `OptimizationReport`.
+- Ajout des niveaux `None` et `Basic`, avec activation du pliage de constantes.
+- Pliage des opérations numériques constantes : calculs arithmétiques, comparaisons, opérateurs logiques et opérations unaires.
+- Conservation des opérations non sûres ou inconnues, notamment les divisions par zéro.
+- Statistiques sur les instructions avant/après, les constantes pliées et les instructions supprimées.
+- Ajout de la cible CTest `mo2_optimizer_tests`.
+- Détails : [Phase 68 — Optimisation intermédiaire](docs/PHASE_68_OPTIMIZATION.md).
+
+**Limites :** première passe limitée à l'IR linéaire actuelle ; pas encore de SSA, d'élimination générale du code mort, d'optimisation interprocédurale ou de réorganisation du graphe de contrôle.
