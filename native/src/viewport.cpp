@@ -57,15 +57,12 @@ ViewportFrame EditorViewport::build_frame(const Scene& scene) const {
     frame.height = height_;
     frame.clear_color = clear_color_;
     frame.view_projection = camera_.view_projection_matrix();
-    frame.draw_items.reserve(scene.entity_count());
+    const auto ids = scene.entity_ids();
+    frame.draw_items.reserve(ids.size());
 
-    for (EntityId id = 1; id != 0; ++id) {
+    for (const EntityId id : ids) {
         const Entity* entity = scene.find_entity(id);
-        if (entity == nullptr) {
-            if (id > scene.entity_count() + 1024U) break;
-            continue;
-        }
-        if (!entity->active) continue;
+        if (entity == nullptr || !entity->active) continue;
         const auto world = scene.world_matrix(id);
         if (!world) continue;
         ViewportDrawItem item;
