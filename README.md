@@ -1509,3 +1509,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 68 — Optimisation intermédiaire](docs/PHASE_68_OPTIMIZATION.md).
 
 **Limites :** première passe limitée à l'IR linéaire actuelle ; pas encore de SSA, d'élimination générale du code mort, d'optimisation interprocédurale ou de réorganisation du graphe de contrôle.
+
+
+## Phase 69 — Génération LLVM IR
+
+- Ajout de `LlvmCodeGenerator`, `LlvmCodegenOptions` et `LlvmCodegenResult`.
+- Génération de texte LLVM IR pour le sous-ensemble numérique linéaire de l'IR : constantes, variables, opérations arithmétiques, comparaisons et logique.
+- Déclaration des variables globales et prise en charge d'un target triple.
+- Diagnostics dédiés pour les constructions non prises en charge ou les erreurs de pile.
+- Ajout de la cible CTest `mo2_llvm_codegen_tests`.
+- Détails : [Phase 69 — Génération LLVM IR](docs/PHASE_69_LLVM_CODEGEN.md).
+
+**Limites :** la phase produit du texte LLVM IR mais ne lance pas encore les outils LLVM (`llvm-as`, `opt`, `llc`) et ne produit pas de binaire machine. Fonctions, appels, procédures, chaînes et contrôles sont explicitement refusés par cette première tranche.
