@@ -1470,3 +1470,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 65 — Vérification des types](docs/PHASE_65_TYPE_CHECKING.md).
 
 **Limites :** l'analyse reste limitée à la structure AST actuelle ; la précédence complète des expressions, les paramètres/retours de fonctions, les signatures de procédés, les types complexes et la résolution avancée des noms seront ajoutés ensuite.
+
+
+## Phase 66 — Résolution des noms, fonctions et portées
+
+- Ajout de `NameResolver`, `ResolvedSymbol`, `SymbolKind` et `NameResolutionResult`.
+- Enregistrement préalable des fonctions personnalisées, avec détection des définitions en double.
+- Table de symboles des variables et recherche dans les portées lexicales des blocs.
+- Vérification des références `$variable`, détection des noms inconnus et des doubles déclarations dans une même portée.
+- Reconnaissance des appels correspondant à des fonctions personnalisées connues.
+- Ajout des diagnostics N0000–N0005 et de la cible CTest `mo2_name_resolver_tests`.
+- Détails : [Phase 66 — Résolution des noms](docs/PHASE_66_NAME_RESOLUTION.md).
+
+**Limites :** les paramètres, signatures et arguments des fonctions, les fonctions intégrées et le registre des procédés seront approfondis dans les étapes suivantes.
