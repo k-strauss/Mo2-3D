@@ -29,6 +29,7 @@ public:
     Entity* find_entity(EntityId id) noexcept;
     const Entity* find_entity(EntityId id) const noexcept;
     std::size_t entity_count() const noexcept;
+    std::vector<EntityId> entity_ids() const;
 
     // Hierarchy links are kept bidirectionally consistent. A null parent means root.
     bool set_parent(EntityId child, EntityId parent);
