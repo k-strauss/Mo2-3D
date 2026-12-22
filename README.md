@@ -1535,3 +1535,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 70 — Chaîne de compilation native](docs/PHASE_70_NATIVE_COMPILATION.md).
 
 **Limites :** Clang/LLVM doit être installé séparément. Le runtime C++ n'est pas lié automatiquement : ses bibliothèques doivent être fournies dans `link_inputs`. Seul le sous-ensemble numérique linéaire de la phase 69 peut actuellement être compilé ; les fonctions, appels, procédures, chaînes et contrôles restent à implémenter.
+
+
+## Phase 71 — Fondations de l'éditeur natif C++
+
+- Ajout de `mo2::editor::EditorDocument` : contenu, chemin, curseur, position ligne/colonne et état modifié.
+- Ajout de l'insertion et suppression de texte, ouverture, sauvegarde et sauvegarde sous un nouveau chemin.
+- Ajout de `EditorWorkspace` : création, ouverture sans doublon, activation et fermeture de documents avec protection contre la perte des modifications.
+- Ajout de la cible CTest `mo2_editor_document_tests`.
+- Détails : [Phase 71 — Fondations de l'éditeur C++](docs/PHASE_71_CPP_EDITOR_FOUNDATION.md).
+
+**Limites :** cette phase fournit le noyau documentaire C++, pas encore une interface graphique. Fenêtre, panneaux, coloration syntaxique, autocomplétion et viewport 3D seront développés progressivement dans les phases suivantes.
