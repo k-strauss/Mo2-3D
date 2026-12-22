@@ -46,6 +46,14 @@ std::size_t Scene::entity_count() const noexcept {
     return entities_.size();
 }
 
+std::vector<EntityId> Scene::entity_ids() const {
+    std::vector<EntityId> ids;
+    ids.reserve(entities_.size());
+    for (const auto& entry : entities_) ids.push_back(entry.first);
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
 bool Scene::set_parent(EntityId child_id, EntityId parent_id) {
     if (child_id == parent_id) return false;
     auto child = entities_.find(child_id);
