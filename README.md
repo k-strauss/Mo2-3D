@@ -1483,3 +1483,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 66 — Résolution des noms](docs/PHASE_66_NAME_RESOLUTION.md).
 
 **Limites :** les paramètres, signatures et arguments des fonctions, les fonctions intégrées et le registre des procédés seront approfondis dans les étapes suivantes.
+
+
+## Phase 67 — Représentation intermédiaire (IR)
+
+- Ajout de `IrOpcode`, `IrInstruction`, `IrModule` et `IrBuilder`.
+- Conversion des affectations en chargements de constantes/variables, opérations et stockage.
+- Première conversion des expressions en instructions linéaires orientées pile, avec classement des opérateurs.
+- Instructions dédiées aux appels de fonctions/procédés, aux fonctions et aux blocs de contrôle.
+- Conservation des positions sources et diagnostics I0000–I0002.
+- Ajout de la cible CTest `mo2_ir_tests`.
+- Détails : [Phase 67 — Représentation intermédiaire](docs/PHASE_67_INTERMEDIATE_REPRESENTATION.md).
+
+**Limites :** cette IR n'est pas encore SSA/LLVM ; les blocs de contrôle ne forment pas encore un graphe de flot explicite et les appels restent partiellement représentés.
