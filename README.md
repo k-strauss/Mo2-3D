@@ -1521,3 +1521,17 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 69 — Génération LLVM IR](docs/PHASE_69_LLVM_CODEGEN.md).
 
 **Limites :** la phase produit du texte LLVM IR mais ne lance pas encore les outils LLVM (`llvm-as`, `opt`, `llc`) et ne produit pas de binaire machine. Fonctions, appels, procédures, chaînes et contrôles sont explicitement refusés par cette première tranche.
+
+
+## Phase 70 — Chaîne de compilation native
+
+- Ajout de `NativeCompiler`, `NativeCompileOptions` et `NativeCompileResult`.
+- Génération d'un fichier LLVM IR intermédiaire puis invocation directe de Clang pour produire un exécutable natif, sans shell.
+- Prise en charge du target triple, des niveaux d'optimisation `-O0` à `-O3` et des fichiers de liaison fournis par l'appelant.
+- Lancement multiplateforme du processus : `_spawnvp` sous Windows et `fork/execvp/waitpid` sous Linux/macOS.
+- Diagnostics sur les options, chemins, fichiers intermédiaires et échecs de compilation.
+- Correction de l'instruction LLVM de modulo flottant (`frem`).
+- Ajout de la cible CTest `mo2_native_compiler_tests`.
+- Détails : [Phase 70 — Chaîne de compilation native](docs/PHASE_70_NATIVE_COMPILATION.md).
+
+**Limites :** Clang/LLVM doit être installé séparément. Le runtime C++ n'est pas lié automatiquement : ses bibliothèques doivent être fournies dans `link_inputs`. Seul le sous-ensemble numérique linéaire de la phase 69 peut actuellement être compilé ; les fonctions, appels, procédures, chaînes et contrôles restent à implémenter.
