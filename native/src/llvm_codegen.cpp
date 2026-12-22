@@ -110,7 +110,7 @@ LlvmCodegenResult LlvmCodeGenerator::generate(const IrModule& module,const LlvmC
             const auto name=next();
             const auto& op=ins.operands.front();
             if(op=="+"||op=="-"||op=="*"||op=="/"||op=="%") {
-                const char* opcode=op=="+"?"fadd":op=="-"?"fsub":op=="*"?"fmul":op=="/"?"fdiv":" frem";
+                const char* opcode=op=="+"?"fadd":op=="-"?"fsub":op=="*"?"fmul":op=="/"?"fdiv":"frem";
                 out<<"  "<<name<<" = "<<opcode<<" double "<<lhs<<", "<<rhs<<"\n";
                 stack.push_back(name);
             } else {
