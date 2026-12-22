@@ -31,6 +31,7 @@ add_library(mo2_native_core
     src/parser.cpp
     src/ast.cpp
     src/type_checker.cpp
+    src/name_resolver.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
@@ -384,6 +385,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_type_checker_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_type_checker_tests COMMAND mo2_type_checker_tests)
+
+    add_executable(mo2_name_resolver_tests tests/name_resolver_tests.cpp)
+    target_link_libraries(mo2_name_resolver_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_name_resolver_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_name_resolver_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_name_resolver_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_name_resolver_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_name_resolver_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_name_resolver_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_name_resolver_tests COMMAND mo2_name_resolver_tests)
 endif()
 
 
