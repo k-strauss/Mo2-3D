@@ -35,6 +35,7 @@ add_library(mo2_native_core
     src/ir.cpp
     src/optimizer.cpp
     src/llvm_codegen.cpp
+    src/native_compiler.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
@@ -460,6 +461,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_llvm_codegen_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_llvm_codegen_tests COMMAND mo2_llvm_codegen_tests)
+
+    add_executable(mo2_native_compiler_tests tests/native_compiler_tests.cpp)
+    target_link_libraries(mo2_native_compiler_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_native_compiler_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_native_compiler_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_native_compiler_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_native_compiler_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_native_compiler_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_native_compiler_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_native_compiler_tests COMMAND mo2_native_compiler_tests)
 endif()
 
 
