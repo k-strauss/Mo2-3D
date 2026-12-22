@@ -120,6 +120,8 @@ NativeCompileResult NativeCompiler::compile(const IrModule& module,
     command.push_back("-x");
     command.push_back("ir");
     command.push_back(result.llvm_ir_path.string());
+    command.push_back("-x");
+    command.push_back("none");
     for(const auto& input:options.link_inputs) command.push_back(input.string());
     if(!options.target_triple.empty()) {
         command.push_back("-target");
@@ -135,6 +137,10 @@ NativeCompileResult NativeCompiler::compile(const IrModule& module,
             result.exit_code<0
                 ? "failed to start clang; verify that the executable is installed and available"
                 : "clang failed to produce the native executable (exit code "+std::to_string(result.exit_code)+")");
+        return result;
+    }
+    if(!std::filesystem::exists(options.output_path,filesystem_error) || filesystem_error) {
+        add_error(result.diagnostics,"N0006","clang reported success but the executable output file is missing");
         return result;
     }
     result.success=true;
