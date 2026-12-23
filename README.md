@@ -1559,3 +1559,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 72 — Viewport 3D natif](docs/PHASE_72_NATIVE_3D_VIEWPORT.md).
 
 **Limites :** cette phase prépare les commandes/données d'affichage ; elle ne crée pas encore de fenêtre graphique, de widget Qt, de gizmos, de picking par collision ou de draw calls GPU. Le raccordement concret au backend de rendu et à l'interface arrive dans les phases suivantes.
+
+
+## Phase 73 — Hiérarchie et inspecteur de scène
+
+- Ajout de `mo2::editor::SceneHierarchy`, modèle natif de l'outliner indépendant du toolkit graphique.
+- Construction d'une hiérarchie aplatie avec identifiant, parent, profondeur, nom et état actif ; parcours protégé contre les cycles et prise en compte des nœuds orphelins.
+- Sélection d'entité et inspection du nom, de l'état actif, du transform local, du parent et du nombre d'enfants.
+- Modification du nom, de l'état actif et du transform avec rejet des valeurs non finies.
+- Reparentage et détachement via les règles de validation de `Scene`, notamment le refus des cycles.
+- Ajout de la cible CTest `mo2_scene_hierarchy_tests`.
+- Détails : [Phase 73 — Hiérarchie et inspecteur](docs/PHASE_73_SCENE_HIERARCHY_INSPECTOR.md).
+
+**Limites :** le modèle de données est prêt, mais aucun panneau graphique, glisser-déposer, undo/redo ou inspecteur de composants n'est encore fourni. Les transformations présentées sont locales.
