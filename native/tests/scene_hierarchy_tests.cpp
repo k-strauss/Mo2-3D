@@ -32,7 +32,7 @@ int main() {
     assert(hierarchy.set_transform(scene, child, transform));
     info = hierarchy.inspect(scene, child);
     assert(info && info->name == "Player" && !info->active);
-    assert(info->local_transform.position == Vec3{1.0F, 2.0F, 3.0F});
+    assert((info->local_transform.position == Vec3{1.0F, 2.0F, 3.0F}));
 
     Transform invalid;
     invalid.position.x = 0.0F / 0.0F;
