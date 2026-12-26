@@ -38,6 +38,7 @@ int main() {
     output.assign(2, 0.0F);
     assert(backend.mix(output.data(), 1, 48000, 2) == 1);
     assert(std::fabs(output[1]) > std::fabs(output[0]));
+    backend.stop(right);
     assert(backend.unregister_clip("tone"));
     assert(!backend.has_clip("tone"));
     return 0;
