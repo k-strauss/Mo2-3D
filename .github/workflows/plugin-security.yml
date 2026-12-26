@@ -1,0 +1,43 @@
+name: Plugin security policy tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/src/plugin_security.cpp"
+      - "native/include/mo2/plugins/plugin_security.hpp"
+      - "native/tests/plugin_security_tests.cpp"
+      - "native/CMakeLists.txt"
+      - "CMakeLists.txt"
+      - ".github/workflows/plugin-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  policy-tests:
+    name: Plugin policy / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure focused security test
+        run: >-
+          cmake -S . -B build/security
+          -DMO2_BUILD_NATIVE_TESTS=ON
+          -DMO2_ENABLE_WARNINGS=ON
+          -DMO2_ENABLE_VULKAN=OFF
+          -DMO2_ENABLE_ASSIMP=OFF
+      - name: Build security test
+        run: cmake --build build/security --config Release --target mo2_plugin_security_tests --parallel 2
+      - name: Run security policy test
+        run: ctest --test-dir build/security -C Release -R "^mo2_plugin_security_tests$" --output-on-failure

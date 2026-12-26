@@ -1844,3 +1844,14 @@ Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exéc
 - Guide reproductible : [Phase 97 — Benchmarks](docs/PHASE_97_BENCHMARKS.md).
 
 **Limites :** mesures indicatives, sensibles à la machine et à la toolchain ; pas de seuil de performance CI, pas de benchmark GPU/rendu réel et aucun gain chiffré revendiqué. La compilation multiplateforme complète reste la phase 100.
+
+
+## Phase 98 — Renforcement de la sécurité et de la stabilité
+
+- Durcissement de la politique des plugins natifs : identifiants ASCII stricts, limites sur le nombre et la taille des capacités, validation de leur syntaxe et refus des capacités inconnues ou dupliquées.
+- Vérification des chemins canonisés dans la racine de confiance et traitement sûr des exceptions du vérificateur SHA-256.
+- Extension de `mo2_plugin_security_tests` : identifiants invalides, capacités malformées/surdimensionnées, chemins externes et liens symboliques, empreintes et exceptions.
+- Ajout du workflow ciblé `.github/workflows/plugin-security.yml` sur Ubuntu, Windows et macOS.
+- Détails : [Phase 98 — Sécurité et stabilité](docs/PHASE_98_SECURITY_STABILITY.md).
+
+**Limites :** la politique doit encore être appelée explicitement avant `PluginManager::load` ; elle ne sandboxe pas les extensions natives et ne supprime pas toutes les courses TOCTOU. Le vérificateur SHA-256 reste fourni par l'appelant.
