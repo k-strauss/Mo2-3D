@@ -26,6 +26,7 @@ add_library(mo2_native_core
     src/blend_shapes.cpp
     src/nav_mesh.cpp
     src/perception.cpp
+    src/render_optimization.cpp
     src/compiler_context.cpp
     src/lexer.cpp
     src/parser.cpp
@@ -825,6 +826,7 @@ if(APPLE)
     target_compile_definitions(mo2_native_core PRIVATE MO2_HAS_METAL=1)
     message(STATUS "Mo2-3D Metal device bootstrap enabled.")
 else()
+    target_sources(mo2_native_core PRIVATE src/metal_device_stub.cpp)
     message(STATUS "Metal is macOS-only; device bootstrap disabled.")
 
 
