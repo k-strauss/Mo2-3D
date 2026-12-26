@@ -9,6 +9,8 @@
 
 namespace mo2::editor {
 
+enum class AnimationKeyKind : std::uint8_t { Translation, Rotation, Scale };
+
 class AnimationDocument {
 public:
     bool set_model(Skeleton skeleton, std::vector<AnimationClip> clips);
@@ -29,7 +31,7 @@ public:
     bool set_scale_key(const std::string& clip, std::uint32_t bone,
                        double time, const Vec3& value);
     bool remove_key(const std::string& clip, std::uint32_t bone,
-                    std::size_t key_index, std::uint8_t kind);
+                    std::size_t key_index, AnimationKeyKind kind);
     bool erase_clip(const std::string& name);
     bool modified() const noexcept;
     std::uint64_t revision() const noexcept;
