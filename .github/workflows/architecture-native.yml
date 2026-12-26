@@ -1,0 +1,65 @@
+name: Native x64 and ARM64 architecture validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/architecture-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-architecture:
+    name: Linux ${{ matrix.arch }} / ${{ matrix.build_type }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            expected_machine: x86_64
+          - arch: ARM64
+            runner: ubuntu-24.04-arm
+            expected_machine: aarch64
+        build_type: [Debug, Release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify native runner architecture
+        env:
+          EXPECTED_MACHINE: ${{ matrix.expected_machine }}
+        run: |
+          ACTUAL_MACHINE="$(uname -m)"
+          echo "Runner architecture: $ACTUAL_MACHINE"
+          test "$ACTUAL_MACHINE" = "$EXPECTED_MACHINE"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential
+
+      - name: Configure native C++20 project
+        run: |
+          cmake -S . -B build/native -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DMO2_BUILD_NATIVE_TESTS=ON \
+            -DMO2_ENABLE_WARNINGS=ON \
+            -DMO2_ENABLE_VULKAN=OFF \
+            -DMO2_ENABLE_ASSIMP=OFF
+
+      - name: Build native engine and tests
+        run: cmake --build build/native --parallel 2
+
+      - name: Run native CTest suite
+        run: ctest --test-dir build/native --output-on-failure
