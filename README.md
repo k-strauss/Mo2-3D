@@ -1672,3 +1672,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 81 — Backend audio PCM natif](docs/PHASE_81_PCM_AUDIO_BACKEND.md).
 
 **Limites :** l'hôte doit fournir des échantillons PCM déjà décodés et appeler mix() depuis son callback audio. Aucun périphérique Windows/macOS/Linux n'est ouvert automatiquement ; WAV/MP3/OGG/FLAC, streaming disque, enregistrement, réverbération DSP et accès concurrent restent à intégrer.
+
+
+## Phase 82 — Réplication réseau optimisée
+
+- Ajout de ReplicatedEntityState : état d'entité horodaté, séquencé, avec transform et vélocité.
+- Ajout de deltas de champs quantifiés : seules les positions, rotations, échelles et vélocités modifiées sont encodées.
+- Ajout de make_delta/apply_delta avec contrôle de baseline, d'identité d'entité et d'ordre des séquences.
+- Ajout de SnapshotBuffer : historique borné par entité, rejet des snapshots hors ordre et interpolation temporelle.
+- Ajout de ClientPrediction : prédiction des déplacements locaux, acquittement des commandes et rejeu après réconciliation serveur.
+- Ajout de la cible CTest mo2_replication_tests.
+- Détails : [Phase 82 — Réplication réseau optimisée](docs/PHASE_82_NETWORK_REPLICATION.md).
+
+**Limites :** cette couche ne transporte pas elle-même les paquets et n'est pas encore reliée au TCP de la phase 25. Pas encore de sérialisation binaire, chiffrement, compression de paquets, gestion d'intérêt, interpolation quaternion, extrapolation, compensation de latence, autorité serveur ou anti-triche.
