@@ -39,6 +39,7 @@ add_library(mo2_native_core
     src/editor_document.cpp
     src/viewport.cpp
     src/scene_hierarchy.cpp
+    src/material_document.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
@@ -536,6 +537,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_scene_hierarchy_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_scene_hierarchy_tests COMMAND mo2_scene_hierarchy_tests)
+
+    add_executable(mo2_material_document_tests tests/material_document_tests.cpp)
+    target_link_libraries(mo2_material_document_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_material_document_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_material_document_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_material_document_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_material_document_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_material_document_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_material_document_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_material_document_tests COMMAND mo2_material_document_tests)
 endif()
 
 
