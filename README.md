@@ -1699,3 +1699,17 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 83 — Serveur dédié](docs/PHASE_83_DEDICATED_SERVER.md).
 
 **Limites :** cette phase fournit un gestionnaire logique de sessions, pas un processus serveur exécutable. Aucun socket n'est ouvert et le gestionnaire n'est pas encore relié au protocole TCP JSON de la phase 25. Les instantanés restent en mémoire, sans sérialisation ni diffusion réseau. Pas encore de heartbeat, matchmaking, persistance, TLS, anti-triche robuste ou simulation physique serveur intégrée.
+
+
+## Phase 84 — Sauvegarde et chargement des parties
+
+- Ajout de `mo2::save::SaveGameData`, `SaveGameEntity` et de limites de validation configurables.
+- Capture des entités d'une scène : noms, état actif, transforms locaux, parenté, titre de sauvegarde et temps de jeu.
+- Validation des identifiants uniques, références parentales, cycles, tailles de chaînes et valeurs numériques finies.
+- Format texte versionné `MO2SAVE 1`, avec chaînes protégées et précision flottante préservée.
+- Sauvegarde via fichier temporaire puis renommage ; chargement dans un objet temporaire avant validation complète.
+- Restauration dans une nouvelle scène avec reconstruction de la hiérarchie et remappage des identifiants.
+- Ajout de la cible CTest `mo2_save_game_tests`.
+- Détails : [Phase 84 — Sauvegarde et chargement](docs/PHASE_84_SAVE_GAME.md).
+
+**Limites :** la sauvegarde couvre les entités, transforms et hiérarchie, pas les ressources externes, composants arbitraires, inventaires, variables de gameplay, états physiques, scripts ou audio. Les identifiants sont remappés à la restauration ; les références externes doivent être adaptées. Format non chiffré et non compressé. Le renommage du fichier temporaire peut échouer si le système refuse de remplacer une sauvegarde existante ; aucun remplacement destructif de secours n'est effectué.
