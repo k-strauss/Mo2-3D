@@ -1,0 +1,38 @@
+name: Native benchmarks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/benchmarks/**"
+      - "native/CMakeLists.txt"
+      - "CMakeLists.txt"
+      - ".github/workflows/native-benchmarks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark-smoke:
+    name: Release benchmark smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >-
+          cmake -S . -B build/native -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DMO2_BUILD_NATIVE_TESTS=OFF
+          -DMO2_BUILD_BENCHMARKS=ON
+          -DMO2_ENABLE_VULKAN=OFF
+          -DMO2_ENABLE_ASSIMP=OFF
+      - name: Build benchmark executable
+        run: cmake --build build/native --target mo2_native_benchmarks --parallel 2
+      - name: Run benchmark smoke test
+        run: ./build/native/mo2_native_benchmarks --iterations 10000 --rounds 3 --csv

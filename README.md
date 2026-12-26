@@ -1834,3 +1834,13 @@ python tools/export_game.py mon_jeu.txt --name MonJeu --output builds/standalone
 ```
 
 Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exécutable PyInstaller, `mon_jeu.txt`, une notice et un manifeste. Le workflow manuel `.github/workflows/standalone-games.yml` génère les archives Windows, Linux et macOS. Voir [la documentation de la phase 96](docs/PHASE_96_STANDALONE_GAMES.md).
+
+
+## Phase 97 — Optimisation mesurée et benchmarks reproductibles
+
+- Renforcement du microbenchmark natif existant pour MemoryArena, ECS et EventBus : passe d'échauffement, plusieurs mesures et statistiques minimum/médiane/maximum.
+- Ajout des options `--iterations`, `--rounds` et `--csv`, avec validation des paramètres et vérification de stabilité des checksums.
+- Ajout du workflow `.github/workflows/native-benchmarks.yml` qui compile en Release et exécute un smoke benchmark sur Ubuntu.
+- Guide reproductible : [Phase 97 — Benchmarks](docs/PHASE_97_BENCHMARKS.md).
+
+**Limites :** mesures indicatives, sensibles à la machine et à la toolchain ; pas de seuil de performance CI, pas de benchmark GPU/rendu réel et aucun gain chiffré revendiqué. La compilation multiplateforme complète reste la phase 100.
