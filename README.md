@@ -1636,3 +1636,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 78 — Éditeur audio](docs/PHASE_78_AUDIO_EDITOR.md).
 
 **Limites :** modèle de session C++ sans interface graphique, lecture/forme d'onde dans la timeline, décodeur, backend matériel, enregistrement, automation, effets DSP temps réel ou sérialisation.
+
+
+## Phase 79 — Débogueur et profiler natifs
+
+- Ajout de DebuggerDocument : points d'arrêt par fichier/ligne, activation, désactivation et suppression.
+- États de session Detached, Ready, Running et Paused, transitions de base et commandes step into/over/out.
+- Ajout de ProfilerDocument : historique de frames CPU/GPU borné, scopes catégorisés et budget de frame.
+- Statistiques moyenne/max CPU et GPU, nombre de frames hors budget, capacité réglable et validation des mesures.
+- Ajout de la cible CTest mo2_debugger_profiler_document_tests.
+- Détails : [Phase 79 — Débogueur et profiler](docs/PHASE_79_DEBUGGER_PROFILER.md).
+
+**Limites :** le débogueur n'est pas connecté à la VM et ses commandes de pas à pas ne pilotent pas l'exécution réelle. Les mesures GPU sont facultatives et doivent être fournies par un backend instrumenté ; pas encore de capture GPU, interface graphique, pile d'appels, inspection de variables ni traces persistantes.
