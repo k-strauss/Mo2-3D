@@ -28,7 +28,7 @@ struct SaveGameLimits {
 };
 
 bool valid_save(const SaveGameData& data,
-                SaveGameLimits limits = {}) noexcept;
+                SaveGameLimits limits = {};
 bool capture_scene(const Scene& scene, SaveGameData& output,
                    std::string title = {},
                    std::uint64_t play_time_seconds = 0);
