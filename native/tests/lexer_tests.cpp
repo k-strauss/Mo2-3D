@@ -9,7 +9,7 @@ int main() {
     CompilerContext context;
     const auto source = context.add_source("lexer.mo2",
         "score << 12.5;\n"
-        "if : $score>=10 && true { show(\"ok\\n!"); }\n"
+        "if : $score>=10 && true { show(\"ok\\n!\"); }\n"
         "// line comment\n"
         "/// block\ncomment ///\n"
         "# legacy comment\n"
