@@ -1785,3 +1785,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 90 — Tests d'intégration](docs/PHASE_90_INTEGRATION_TESTS.md).
 
 **Limites :** ce premier test transversal ne couvre pas exhaustivement tous les modules, ne lance pas de renderer matériel, ne lit pas de véritables médias et n'exécute pas encore du code source Mo2. Les plateformes et architectures seront vérifiées dans les phases suivantes.
+
+
+## Phase 91 — Validation native Windows / MSVC
+
+- Ajout du workflow `.github/workflows/windows-native.yml` dédié à la compilation du moteur C++20 avec Visual Studio 2022 / MSVC sur Windows Server 2022.
+- Matrice de compilation x64 en configurations Debug et Release.
+- Activation de tous les tests natifs CTest et des avertissements ; Vulkan et Assimp optionnels désactivés pour isoler la validation MSVC de base.
+- Déclenchement ciblé sur les changements CMake/natifs, plus lancement manuel.
+- Détails : [Phase 91 — Validation Windows MSVC](docs/PHASE_91_WINDOWS_MSVC.md).
+
+**Limites :** la phase valide le pipeline x64 lorsqu'il aura été exécuté ; elle ne couvre pas ARM64, les builds Linux/macOS, les installateurs ni les SDK optionnels. Le statut réel du workflow est à confirmer après le push.

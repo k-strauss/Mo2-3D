@@ -1,0 +1,46 @@
+name: Native Windows MSVC validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/windows-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  msvc-x64:
+    name: MSVC x64 / ${{ matrix.build_type }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure native C++20 project
+        run: >-
+          cmake -S . -B build/native
+          -G "Visual Studio 17 2022"
+          -A x64
+          -DMO2_BUILD_NATIVE_TESTS=ON
+          -DMO2_ENABLE_WARNINGS=ON
+          -DMO2_ENABLE_VULKAN=OFF
+          -DMO2_ENABLE_ASSIMP=OFF
+
+      - name: Build native engine and tests
+        run: cmake --build build/native --config ${{ matrix.build_type }} --parallel 2
+
+      - name: Run native CTest suite
+        run: ctest --test-dir build/native -C ${{ matrix.build_type }} --output-on-failure
