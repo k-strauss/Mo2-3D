@@ -42,6 +42,7 @@ add_library(mo2_native_core
     src/material_document.cpp
     src/terrain_document.cpp
     src/animation_document.cpp
+    src/ui_document.cpp
     src/navigation.cpp
     src/audio_engine.cpp
     src/plugin_manager.cpp
@@ -632,6 +633,25 @@ if(APPLE)
     message(STATUS "Mo2-3D Metal device bootstrap enabled.")
 else()
     message(STATUS "Metal is macOS-only; device bootstrap disabled.")
+
+
+    add_executable(mo2_ui_document_tests tests/ui_document_tests.cpp)
+    target_link_libraries(mo2_ui_document_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_ui_document_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_ui_document_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_ui_document_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_ui_document_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_ui_document_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_ui_document_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_ui_document_tests COMMAND mo2_ui_document_tests)
 
     add_executable(mo2_advanced_physics_animation_tests tests/advanced_physics_animation_tests.cpp)
     target_link_libraries(mo2_advanced_physics_animation_tests PRIVATE Mo2::NativeCore)
