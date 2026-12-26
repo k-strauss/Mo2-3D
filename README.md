@@ -1585,3 +1585,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 74 — Matériaux et shaders](docs/PHASE_74_MATERIAL_SHADER_EDITOR.md).
 
 **Limites :** pas encore d'interface graphique, de compilation GLSL/HLSL/MSL, de hot reload, d'aperçu GPU, de sérialisation ni de liaison effective des textures au backend. La vérification du code shader est structurelle, pas une compilation.
+
+
+## Phase 75 — Éditeur de terrain, végétation et environnement
+
+- Ajout de `mo2::editor::TerrainDocument` pour modifier un terrain et centraliser les réglages de végétation, d'eau et d'environnement.
+- Ajout d'un pinceau avec modes hausse, aplatissement vers une hauteur cible et lissage local 3×3 à atténuation radiale.
+- Ajout de la modification contrôlée des hauteurs, de l'échantillonnage et de la génération d'un maillage CPU de prévisualisation.
+- Validation des réglages, suivi de l'état modifié et du compteur de révision.
+- Ajout de la cible CTest `mo2_terrain_document_tests`.
+- Détails : [Phase 75 — Éditeur de terrain](docs/PHASE_75_TERRAIN_EDITOR.md).
+
+**Limites :** modèle natif sans interface graphique ni aperçu GPU ; pas encore de peinture de textures, d'import/export de heightmaps, de LOD, de streaming ou d'undo/redo.
