@@ -1775,3 +1775,13 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 89 — Catalogue des ressources](docs/PHASE_89_ASSET_CATALOG.md).
 
 **Limites :** catalogue en mémoire uniquement ; pas encore de persistance, surveillance de fichiers, hash de contenu, décodage de médias ou orchestration automatique des importers OBJ/Assimp.
+
+
+## Phase 90 — Tests d'intégration transversaux
+
+- Ajout de `native/tests/integration_tests.cpp` et de la cible CTest `mo2_integration_tests`.
+- Scénario commun couvrant EngineRuntime (cycle de vie, scène, frame), AssetCatalog (ressources et dépendances), ResourceManager (chargement/cache/déchargement) et ScriptRuntime (enregistrement et appel natif).
+- Vérification de l'ordre de dépendances texture → matériau → modèle et du comportement du cache.
+- Détails : [Phase 90 — Tests d'intégration](docs/PHASE_90_INTEGRATION_TESTS.md).
+
+**Limites :** ce premier test transversal ne couvre pas exhaustivement tous les modules, ne lance pas de renderer matériel, ne lit pas de véritables médias et n'exécute pas encore du code source Mo2. Les plateformes et architectures seront vérifiées dans les phases suivantes.
