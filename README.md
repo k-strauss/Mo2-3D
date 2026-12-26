@@ -1751,3 +1751,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 87 — Sécurité des plugins](docs/PHASE_87_PLUGIN_SECURITY.md).
 
 **Limites :** la politique doit être appelée par l'hôte avant le chargement ; elle ne remplace pas automatiquement PluginManager. Le callback doit effectuer le vrai calcul SHA-256. Aucun système de signature, révocation, sandbox OS ou isolation de processus n'est fourni ; les plugins natifs restent exécutés dans le processus du moteur.
+
+
+## Phase 88 — Runtime de scripting et extensions natives
+
+- Ajout de `mo2::scripting::ScriptValue` et de `ScriptRuntime` pour enregistrer, appeler et retirer les fonctions natives par module.
+- Contrôle des arguments, tailles de chaînes, valeurs numériques finies et exceptions.
+- Ajout d'un contexte d'exécution avec budget d'étapes coopératif.
+- Ajout de la cible CTest `mo2_script_runtime_tests`.
+- Détails : [Phase 88 — Runtime de scripting](docs/PHASE_88_SCRIPT_RUNTIME.md).
+
+**Limites :** ce runtime ne compile ni n'interprète encore les fichiers source Mo2 et n'est pas relié à l'IR. Le budget est coopératif et ne peut pas interrompre un callback natif bloquant ou non coopératif ; pas encore de VM bytecode, garbage collector, sandbox ou bridge Python/C# automatique.
