@@ -26,4 +26,4 @@ La bibliothèque native reste un ensemble de composants C++20 en évolution. Les
 - [Benchmarks](PHASE_97_BENCHMARKS.md)
 - [Sécurité des plugins](PHASE_98_SECURITY_STABILITY.md)
 
-La qualification finale complète des builds et tests est réservée à la phase 100.
+La validation finale multiplateforme est définie dans [la phase 100](PHASE_100_FINAL_VALIDATION.md). Les résultats effectifs restent ceux des workflows GitHub Actions exécutés.
