@@ -54,6 +54,7 @@ add_library(mo2_native_core
     src/save_game.cpp
     src/resource_streaming.cpp
     src/plugin_manager.cpp
+    src/plugin_security.cpp
 )
 add_library(Mo2::NativeCore ALIAS mo2_native_core)
 
@@ -844,4 +845,24 @@ else()
     endif()
     add_test(NAME mo2_advanced_physics_animation_tests COMMAND mo2_advanced_physics_animation_tests)
 
+endif()
+
+if(MO2_BUILD_NATIVE_TESTS)
+    add_executable(mo2_plugin_security_tests tests/plugin_security_tests.cpp)
+    target_link_libraries(mo2_plugin_security_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_plugin_security_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_plugin_security_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_plugin_security_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_plugin_security_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_plugin_security_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_plugin_security_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_plugin_security_tests COMMAND mo2_plugin_security_tests)
 endif()
