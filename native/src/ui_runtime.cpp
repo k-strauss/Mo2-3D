@@ -26,7 +26,7 @@ bool contains(const Rect& r, float x, float y) noexcept {
 }
 }
 
-Frame UiRuntime::build_frame(const editor::UiDocument& document, Viewport viewport) const {
+Frame UiRuntime::build_frame(const editor::UiDocument& document, Viewport viewport) {
     Frame result;
     if (!std::isfinite(viewport.width) || !std::isfinite(viewport.height) ||
         viewport.width <= 0.0F || viewport.height <= 0.0F) {
@@ -83,7 +83,7 @@ Frame UiRuntime::build_frame(const editor::UiDocument& document, Viewport viewpo
     };
     if (root->visible) visit(root->id, root_bounds, true, 0);
     frame_ = std::move(result);
-    hovered_ = hit_test(hovered_ ? 0.0F : -1.0F, -1.0F);
+    hovered_ = 0;
     pressed_ = 0;
     return frame_;
 }

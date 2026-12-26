@@ -46,7 +46,7 @@ struct Frame {
 class UiRuntime {
 public:
     // Resolves anchors and horizontal/vertical containers into viewport-space draw commands.
-    Frame build_frame(const editor::UiDocument& document, Viewport viewport) const;
+    Frame build_frame(const editor::UiDocument& document, Viewport viewport);
 
     // Pointer coordinates are in viewport pixels. Events are emitted on release
     // only when the pointer is released over the same enabled Button pressed.
