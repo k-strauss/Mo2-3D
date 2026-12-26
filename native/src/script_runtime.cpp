@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include <stdexcept>
 
 namespace mo2::scripting {
 namespace {
@@ -15,10 +16,11 @@ bool valid_name(const std::string& value) {
 }
 ScriptExecutionContext::ScriptExecutionContext(std::size_t budget) noexcept : remaining_steps_(budget) {}
 bool ScriptExecutionContext::consume_steps(std::size_t count) noexcept {
-    if (count > remaining_steps_) { remaining_steps_ = 0; return false; }
+    if (count > remaining_steps_) { remaining_steps_ = 0; exhausted_ = true; return false; }
     remaining_steps_ -= count; return true;
 }
 std::size_t ScriptExecutionContext::remaining_steps() const noexcept { return remaining_steps_; }
+bool ScriptExecutionContext::exhausted() const noexcept { return exhausted_; }
 
 bool ScriptRuntime::register_function(const std::string& module, const std::string& name,
     std::size_t min_args, std::size_t max_args, ScriptNativeFunction function, std::string& error) {
@@ -65,7 +67,7 @@ bool ScriptRuntime::call(const std::string& name, const std::vector<ScriptValue>
     ScriptExecutionContext context(limits.max_steps);
     try {
         ScriptValue value = entry.function(args, context);
-        if (context.remaining_steps() == 0 && limits.max_steps == 0) {
+        if (context.exhausted()) {
             error = "Script execution budget exhausted."; return false;
         }
         if (const auto* text = std::get_if<std::string>(&value); text && text->size() > limits.max_string_bytes) {
