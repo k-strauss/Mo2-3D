@@ -32,7 +32,7 @@ int main() {
     assert(perception.find(2)->currently_visible);
     assert(perception.find(3) == nullptr);
 
-    const auto blocked = [](const Vec3&, const Vec3&) { return false; };
+    const auto blocked = [](const mo2::Vec3&, const mo2::Vec3&) { return false; };
     assert(perception.update(observer, targets, settings, 0.5F, blocked));
     assert(perception.find(2) != nullptr);
     assert(!perception.find(2)->currently_visible);
