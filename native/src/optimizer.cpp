@@ -21,7 +21,7 @@ bool parse_number(const std::string& text,long double& value) {
 }
 std::string format_number(long double value) {
     std::ostringstream out;
-    out<<std::setprecision( std::numeric_limits<long double>::max_digits10 )<<value;
+    out<<std::setprecision(std::numeric_limits<long double>::max_digits10)<<value;
     return out.str();
 }
 bool calculate(const std::string& op,long double a,long double b,long double& out) {
@@ -127,13 +127,5 @@ OptimizationResult IrOptimizer::optimize(const IrModule& input,const Optimizatio
     result.report.instructions_removed=result.report.instructions_before-result.report.instructions_after;
     result.report.success=true;
     return result;
-}
-
-std::string to_string(OptimizationLevel level) {
-    switch(level) {
-        case OptimizationLevel::None:return "none";
-        case OptimizationLevel::Basic:return "basic";
-    }
-    return "unknown";
 }
 } // namespace mo2::compiler
