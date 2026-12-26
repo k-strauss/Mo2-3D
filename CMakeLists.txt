@@ -12,3 +12,8 @@ option(MO2_ENABLE_WARNINGS "Enable useful compiler warnings on native targets" O
 option(MO2_BUILD_BENCHMARKS "Build optional Mo2-3D native microbenchmarks" OFF)
 
 add_subdirectory(native)
+
+option(MO2_ENABLE_PACKAGING "Enable native CPack packages and install rules" ON)
+if(MO2_ENABLE_PACKAGING)
+    include(cmake/Packaging.cmake)
+endif()

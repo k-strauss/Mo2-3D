@@ -1,0 +1,59 @@
+name: Packages natifs Mo2-3D
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'native/**'
+      - '.github/workflows/native-packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            generator: ZIP
+            artifact: Mo2-3D-Native-Windows
+          - os: ubuntu-24.04
+            generator: TGZ
+            artifact: Mo2-3D-Native-Linux
+          - os: macos-14
+            generator: TGZ
+            artifact: Mo2-3D-Native-macOS
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure native package
+        run: >-
+          cmake -S . -B build/package
+          -DCMAKE_BUILD_TYPE=Release
+          -DMO2_BUILD_NATIVE_TESTS=OFF
+          -DMO2_ENABLE_VULKAN=OFF
+          -DMO2_ENABLE_ASSIMP=OFF
+          -DMO2_ENABLE_PACKAGING=ON
+      - name: Build native core
+        run: cmake --build build/package --config Release --parallel 2
+      - name: Create CPack archive
+        run: cpack --config build/package/CPackConfig.cmake --verbose -G ${{ matrix.generator }}
+      - name: Upload native package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: Mo2-3D-Native-*
+          if-no-files-found: error
+          retention-days: 30

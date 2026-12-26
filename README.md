@@ -41,6 +41,14 @@ Le workflow `Multiplateforme Mo2-3D` prépare et vérifie les versions Windows, 
 
 Les exécutables doivent être construits sur leur système cible ; les bibliothèques et dépendances système peuvent varier.
 
+## Phase 95 — Packages natifs CMake
+
+- Installation du cœur natif C++20 et de ses en-têtes dans une arborescence standard (`lib/` et `include/`).
+- Génération de paquets CPack : ZIP sous Windows et TGZ sous Linux/macOS.
+- Workflow dédié qui construit et publie un artefact natif par système, sans remplacer les exécutables Python de la phase 27.
+- Ces archives contiennent la bibliothèque native et les en-têtes ; elles ne sont pas encore des installateurs graphiques ni des jeux autonomes.
+- Détails : [documentation de la phase 95](docs/PHASE_95_PACKAGING.md).
+
 ## Phase 32 — Première tranche du runtime natif C++
 
 - Ajout de `mo2::EngineRuntime`, une session C++ native qui possède une scène et un monde physique.
