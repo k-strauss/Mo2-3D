@@ -1862,5 +1862,5 @@ Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exéc
 - Référence du langage V1.0.4 : [syntaxe et exemples](docs/LANGUAGE_REFERENCE.md).
 - Guide de démarrage et export : [SDK getting started](docs/SDK_GETTING_STARTED.md).
 - Kit de projet prêt à copier : [sdk/](sdk/README.md).
-- Index de la documentation : [docs/INDEX.md).
+- Index de la documentation : [docs/INDEX.md](docs/INDEX.md).
 - Le kit SDK actuel cible le runtime interprété Python/Pygame ; il ne constitue pas encore une API C++ stable.
