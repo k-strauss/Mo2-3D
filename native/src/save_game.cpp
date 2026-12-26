@@ -1,4 +1,5 @@
 #include "mo2/save/save_game.hpp"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -16,7 +17,7 @@ bool valid_transform(const Transform& t) noexcept {
     return finite_vec(t.position) && finite_vec(t.rotation) && finite_vec(t.scale);
 }
 }
-bool valid_save(const SaveGameData& d, SaveGameLimits l) noexcept {
+bool valid_save(const SaveGameData& d, SaveGameLimits l) {
     if (d.title.size() > l.max_title_bytes || d.entities.size() > l.max_entities)
         return false;
     std::unordered_set<EntityId> ids;
