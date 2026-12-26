@@ -1597,3 +1597,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 75 — Éditeur de terrain](docs/PHASE_75_TERRAIN_EDITOR.md).
 
 **Limites :** modèle natif sans interface graphique ni aperçu GPU ; pas encore de peinture de textures, d'import/export de heightmaps, de LOD, de streaming ou d'undo/redo.
+
+
+## Phase 76 — Éditeur d'animation natif
+
+- Ajout de `mo2::editor::AnimationDocument` pour gérer le squelette et les clips d'animation.
+- Gestion des clips : sélection, ajout, renommage, suppression, durée, ticks/seconde et boucle.
+- Édition des clés de translation, rotation et échelle par os, avec insertion chronologique et remplacement d'une clé au même instant.
+- Normalisation des quaternions et validation des données à l'aide du système d'animation squelettique existant.
+- Suivi de l'état modifié et du compteur de révision.
+- Ajout de la cible CTest `mo2_animation_document_tests`.
+- Détails : [Phase 76 — Éditeur d'animation](docs/PHASE_76_ANIMATION_EDITOR.md).
+
+**Limites :** modèle de données C++ sans timeline graphique, aperçu intégré, courbes Bézier, retargeting, undo/redo ni sérialisation dédiée.
