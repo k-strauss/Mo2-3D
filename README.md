@@ -1855,3 +1855,12 @@ Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exéc
 - Détails : [Phase 98 — Sécurité et stabilité](docs/PHASE_98_SECURITY_STABILITY.md).
 
 **Limites :** la politique doit encore être appelée explicitement avant `PluginManager::load` ; elle ne sandboxe pas les extensions natives et ne supprime pas toutes les courses TOCTOU. Le vérificateur SHA-256 reste fourni par l'appelant.
+
+
+## Phase 99 — Documentation et kit SDK
+
+- Référence du langage V1.0.4 : [syntaxe et exemples](docs/LANGUAGE_REFERENCE.md).
+- Guide de démarrage et export : [SDK getting started](docs/SDK_GETTING_STARTED.md).
+- Kit de projet prêt à copier : [sdk/](sdk/README.md).
+- Index de la documentation : [docs/INDEX.md).
+- Le kit SDK actuel cible le runtime interprété Python/Pygame ; il ne constitue pas encore une API C++ stable.
