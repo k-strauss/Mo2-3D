@@ -1824,3 +1824,13 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 94 — Compatibilité x64 / ARM64](docs/PHASE_94_ARCHITECTURES.md).
 
 **Limites :** la matrice ARM64 dédiée couvre Linux ; elle ne valide pas encore Windows/macOS ARM64, les SDK optionnels ni les performances comparatives. Les résultats restent à confirmer par GitHub Actions.
+
+
+## Phase 96 — Exporter un jeu autonome
+
+```sh
+python -m pip install pygame==2.6.1 pyinstaller
+python tools/export_game.py mon_jeu.txt --name MonJeu --output builds/standalone
+```
+
+Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exécutable PyInstaller, `mon_jeu.txt`, une notice et un manifeste. Le workflow manuel `.github/workflows/standalone-games.yml` génère les archives Windows, Linux et macOS. Voir [la documentation de la phase 96](docs/PHASE_96_STANDALONE_GAMES.md).
