@@ -1623,3 +1623,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 77 — Éditeur d'interface](docs/PHASE_77_UI_EDITOR.md).
 
 **Limites :** cette phase fournit le modèle de document C++ et non une interface graphique. Les layouts automatiques, le rendu, les événements, la sérialisation, l'undo/redo et l'intégration aux widgets runtime restent à faire.
+
+
+## Phase 78 — Éditeur audio natif
+
+- Ajout de `mo2::editor::AudioDocument` pour organiser une session audio en pistes.
+- Pistes avec source audio, bus, timing de timeline, volume, pitch, boucle et paramètres spatiaux.
+- Opérations de piste : création, suppression, renommage, sélection, mute et solo.
+- Cinq bus Master, Music, Sfx, Voice et Ambient avec réglage volume, mute, filtre passe-bas et envoi de réverbération.
+- Validation réutilisant les règles du moteur audio, suivi des modifications et compteur de révision.
+- Ajout de la cible CTest `mo2_audio_document_tests`.
+- Détails : [Phase 78 — Éditeur audio](docs/PHASE_78_AUDIO_EDITOR.md).
+
+**Limites :** modèle de session C++ sans interface graphique, lecture/forme d'onde dans la timeline, décodeur, backend matériel, enregistrement, automation, effets DSP temps réel ou sérialisation.
