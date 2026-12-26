@@ -3,12 +3,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 def validate_inputs(game_file, name):
-    source = Path(game_file).expanduser().resolve()
+    original = Path(game_file).expanduser()
+    if original.is_symlink(): raise ValueError("Les liens symboliques ne sont pas acceptés.")
+    source = original.resolve()
     if not source.is_file(): raise ValueError(f"Fichier de jeu introuvable : {source}")
     if source.suffix.lower() != ".txt": raise ValueError("Le fichier de jeu doit être un .txt Mo2-3D.")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}", name):
         raise ValueError("Nom invalide : 1 à 48 caractères alphanumériques, _ ou -.")
-    if source.is_symlink(): raise ValueError("Les liens symboliques ne sont pas acceptés.")
     return source
 
 def export_game(game_file, name, output_dir):

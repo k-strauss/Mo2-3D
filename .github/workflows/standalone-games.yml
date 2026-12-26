@@ -37,7 +37,7 @@ jobs:
       - name: Install build dependencies
         run: python -m pip install --upgrade pip pygame==2.6.1 pyinstaller
       - name: Test exporter validation
-        run: python -m unittest tests.test_standalone_export -v
+        run: python -m unittest discover -s tests -p test_standalone_export.py -v
       - name: Export game
         shell: bash
         run: >-
