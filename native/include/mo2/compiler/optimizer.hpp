@@ -3,14 +3,11 @@
 #include "mo2/compiler/ir.hpp"
 
 #include <cstddef>
-#include <string>
 
 namespace mo2::compiler {
 
-enum class OptimizationLevel { None, Basic };
-
 struct OptimizationOptions {
-    OptimizationLevel level{OptimizationLevel::Basic};
+    OptimizationLevel level{OptimizationLevel::Balanced};
     bool fold_constants{true};
 };
 
@@ -32,7 +29,5 @@ public:
     OptimizationResult optimize(const IrModule& input,
                                const OptimizationOptions& options = {}) const;
 };
-
-std::string to_string(OptimizationLevel level);
 
 } // namespace mo2::compiler
