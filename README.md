@@ -1796,3 +1796,14 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 91 — Validation Windows MSVC](docs/PHASE_91_WINDOWS_MSVC.md).
 
 **Limites :** la phase valide le pipeline x64 lorsqu'il aura été exécuté ; elle ne couvre pas ARM64, les builds Linux/macOS, les installateurs ni les SDK optionnels. Le statut réel du workflow est à confirmer après le push.
+
+
+## Phase 92 — Validation native Linux
+
+- Ajout du workflow `.github/workflows/linux-native.yml` pour compiler le moteur C++20 sur Ubuntu 24.04 x64.
+- Matrice de quatre builds : GCC/Clang en Debug/Release.
+- Compilation CMake/Ninja avec avertissements activés et exécution de la suite CTest.
+- Vulkan et Assimp optionnels désactivés pour isoler la validation Linux de base.
+- Détails : [Phase 92 — Validation Linux](docs/PHASE_92_LINUX.md).
+
+**Limites :** la matrice cible Linux x64 et ne valide pas encore ARM64 ni les SDK optionnels. Les résultats restent à confirmer par GitHub Actions après le push.

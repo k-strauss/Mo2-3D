@@ -1,0 +1,61 @@
+name: Native Linux compiler validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/linux-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-native:
+    name: Linux x64 / ${{ matrix.compiler }} / ${{ matrix.build_type }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        build_type: [Debug, Release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential clang
+
+      - name: Configure with selected C++ compiler
+        env:
+          BUILD_TYPE: ${{ matrix.build_type }}
+          COMPILER: ${{ matrix.compiler }}
+        run: |
+          if [ "$COMPILER" = "clang" ]; then
+            export CC=clang
+            export CXX=clang++
+          else
+            export CC=gcc
+            export CXX=g++
+          fi
+          cmake -S . -B build/native -G Ninja \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DMO2_BUILD_NATIVE_TESTS=ON \
+            -DMO2_ENABLE_WARNINGS=ON \
+            -DMO2_ENABLE_VULKAN=OFF \
+            -DMO2_ENABLE_ASSIMP=OFF
+
+      - name: Build native engine and tests
+        run: cmake --build build/native --parallel 2
+
+      - name: Run native CTest suite
+        run: ctest --test-dir build/native --output-on-failure
