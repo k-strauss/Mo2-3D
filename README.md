@@ -1726,3 +1726,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 85 — Runtime UI](docs/PHASE_85_UI_RUNTIME.md).
 
 **Limites :** les commandes sont prêtes à être consommées par un renderer, mais aucun backend graphique ne les dessine encore. Pas de rendu de polices/images, clipping GPU, clavier/manette, focus, accessibilité, animations, data binding gameplay, thèmes ou callbacks de scripts automatiques.
+
+
+## Phase 86 — Streaming des ressources et des mondes
+
+- Ajout de `mo2::resources::ResourceStreamingManager` pour lire les ressources progressivement par chunks via un fournisseur injectable.
+- File d'attente avec priorités et ordre FIFO stable ; budget d'octets par appel à `pump()`.
+- États Queued, Streaming, Ready, Failed et Cancelled, suivi des offsets et diagnostics.
+- Limites configurables par ressource, mémoire résidente et nombre de requêtes.
+- Déduplication des chemins actifs, annulation, libération explicite et validation des chemins relatifs contre les traversées de répertoires.
+- Ajout de la cible CTest `mo2_resource_streaming_tests`.
+- Détails : [Phase 86 — Streaming des ressources](docs/PHASE_86_RESOURCE_STREAMING.md).
+
+**Limites :** l'orchestrateur est synchrone et le fournisseur de lecture doit être fourni par l'hôte. Aucun backend disque/archives/réseau, décodage de ressources, upload GPU, éviction LRU ou streaming spatial de cellules de monde n'est encore intégré.
