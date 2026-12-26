@@ -1739,3 +1739,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 86 — Streaming des ressources](docs/PHASE_86_RESOURCE_STREAMING.md).
 
 **Limites :** l'orchestrateur est synchrone et le fournisseur de lecture doit être fourni par l'hôte. Aucun backend disque/archives/réseau, décodage de ressources, upload GPU, éviction LRU ou streaming spatial de cellules de monde n'est encore intégré.
+
+
+## Phase 87 — Sécurité et politique de confiance des plugins
+
+- Ajout de `mo2::plugins::PluginSecurityPolicy` avec refus par défaut.
+- Validation des identifiants et canonicalisation des chemins ; les bibliothèques situées hors du répertoire de confiance sont rejetées.
+- Autorisation explicite des capacités via une allowlist.
+- Vérification SHA-256 obligatoire par défaut, déléguée à un callback fourni par l'hôte.
+- Ajout de la cible CTest `mo2_plugin_security_tests`.
+- Détails : [Phase 87 — Sécurité des plugins](docs/PHASE_87_PLUGIN_SECURITY.md).
+
+**Limites :** la politique doit être appelée par l'hôte avant le chargement ; elle ne remplace pas automatiquement PluginManager. Le callback doit effectuer le vrai calcul SHA-256. Aucun système de signature, révocation, sandbox OS ou isolation de processus n'est fourni ; les plugins natifs restent exécutés dans le processus du moteur.
