@@ -4,17 +4,13 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace mo2::editor {
 namespace {
 bool finite(float value) noexcept { return std::isfinite(value); }
 
-bool same(const TerrainBrush& a, const TerrainBrush& b) noexcept {
-    return a.mode == b.mode && a.center_x == b.center_x && a.center_z == b.center_z &&
-           a.radius == b.radius && a.strength == b.strength &&
-           a.target_height == b.target_height;
-}
 }
 
 TerrainDocument::TerrainDocument(TerrainData terrain) : terrain_(std::move(terrain)) {
