@@ -1685,3 +1685,17 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 82 — Réplication réseau optimisée](docs/PHASE_82_NETWORK_REPLICATION.md).
 
 **Limites :** cette couche ne transporte pas elle-même les paquets et n'est pas encore reliée au TCP de la phase 25. Pas encore de sérialisation binaire, chiffrement, compression de paquets, gestion d'intérêt, interpolation quaternion, extrapolation, compensation de latence, autorité serveur ou anti-triche.
+
+
+## Phase 83 — Sessions serveur dédiées et autorité
+
+- Ajout de `mo2::net::DedicatedServerSession` pour gérer les connexions logiques, la limite de clients et la déconnexion.
+- Enregistrement d'entités répliquées avec un propriétaire client et suppression des entités appartenant à un client déconnecté.
+- Validation des entrées client : propriétaire connecté, ticks strictement croissants, valeurs finies et déplacement inférieur à la limite configurée.
+- Application autoritaire des déplacements acceptés et incrément de la séquence de l'entité.
+- Mise à jour d'état serveur avec vérification de séquence et d'horodatage.
+- Production d'instantanés complets déterministes, triés par identifiant, pour chaque client connecté.
+- Ajout de la cible CTest `mo2_dedicated_server_tests`.
+- Détails : [Phase 83 — Serveur dédié](docs/PHASE_83_DEDICATED_SERVER.md).
+
+**Limites :** cette phase fournit un gestionnaire logique de sessions, pas un processus serveur exécutable. Aucun socket n'est ouvert et le gestionnaire n'est pas encore relié au protocole TCP JSON de la phase 25. Les instantanés restent en mémoire, sans sérialisation ni diffusion réseau. Pas encore de heartbeat, matchmaking, persistance, TLS, anti-triche robuste ou simulation physique serveur intégrée.
