@@ -33,7 +33,10 @@ bool MaterialDocument::set_material(const PbrMaterial& material) noexcept {
     return true;
 }
 bool MaterialDocument::set_textures(const PbrTextureBindings& textures) noexcept {
-    if (textures_.base_color == textures.base_color &&\n        textures_.metallic_roughness == textures.metallic_roughness &&\n        textures_.normal == textures.normal && textures_.occlusion == textures.occlusion &&\n        textures_.emissive == textures.emissive) return false;
+    if (textures_.base_color == textures.base_color &&
+        textures_.metallic_roughness == textures.metallic_roughness &&
+        textures_.normal == textures.normal && textures_.occlusion == textures.occlusion &&
+        textures_.emissive == textures.emissive) return false;
     textures_ = textures;
     touch();
     return true;
