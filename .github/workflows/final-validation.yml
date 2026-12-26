@@ -1,0 +1,77 @@
+name: Validation finale Mo2-3D
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - 'native/**'
+      - 'tests/**'
+      - 'requirements.txt'
+      - '.github/workflows/final-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: final-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Final ${{ matrix.os }} / ${{ matrix.build_type }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            build_type: Release
+            package_generator: ZIP
+            artifact: Mo2-3D-Final-Windows
+          - os: ubuntu-24.04
+            build_type: Release
+            package_generator: TGZ
+            artifact: Mo2-3D-Final-Linux
+          - os: macos-14
+            build_type: Release
+            package_generator: TGZ
+            artifact: Mo2-3D-Final-macOS
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Run Python test suite
+        run: python -m unittest discover -s tests -v
+      - name: Configure C++20 native engine
+        run: >-
+          cmake -S . -B build/final
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DMO2_BUILD_NATIVE_TESTS=ON
+          -DMO2_ENABLE_WARNINGS=ON
+          -DMO2_ENABLE_VULKAN=OFF
+          -DMO2_ENABLE_ASSIMP=OFF
+          -DMO2_ENABLE_PACKAGING=ON
+      - name: Build all native targets
+        run: cmake --build build/final --config ${{ matrix.build_type }} --parallel 2
+      - name: Run complete native CTest suite
+        run: ctest --test-dir build/final -C ${{ matrix.build_type }} --output-on-failure
+      - name: Create final native package
+        run: cpack --config build/final/CPackConfig.cmake --verbose -G ${{ matrix.package_generator }}
+      - name: Upload final package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: Mo2-3D-Native-*
+          if-no-files-found: error
+          retention-days: 30
