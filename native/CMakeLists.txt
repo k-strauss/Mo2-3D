@@ -56,6 +56,7 @@ add_library(mo2_native_core
     src/plugin_manager.cpp
     src/plugin_security.cpp
     src/script_runtime.cpp
+    src/asset_catalog.cpp
 )
 add_library(Mo2::NativeCore ALIAS mo2_native_core)
 
@@ -886,4 +887,24 @@ if(MO2_BUILD_NATIVE_TESTS)
         target_compile_options(mo2_script_runtime_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_script_runtime_tests COMMAND mo2_script_runtime_tests)
+endif()
+
+if(MO2_BUILD_NATIVE_TESTS)
+    add_executable(mo2_asset_catalog_tests tests/asset_catalog_tests.cpp)
+    target_link_libraries(mo2_asset_catalog_tests PRIVATE Mo2::NativeCore)
+    target_compile_features(mo2_asset_catalog_tests PRIVATE cxx_std_20)
+    set_target_properties(mo2_asset_catalog_tests PROPERTIES FOLDER "Mo2-3D/Tests")
+    if(MO2_ENABLE_WARNINGS)
+        if(MSVC)
+            target_compile_options(mo2_asset_catalog_tests PRIVATE /W4 /permissive-)
+        else()
+            target_compile_options(mo2_asset_catalog_tests PRIVATE -Wall -Wextra -Wpedantic)
+        endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_asset_catalog_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_asset_catalog_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME mo2_asset_catalog_tests COMMAND mo2_asset_catalog_tests)
 endif()

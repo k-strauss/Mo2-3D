@@ -1762,3 +1762,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 88 — Runtime de scripting](docs/PHASE_88_SCRIPT_RUNTIME.md).
 
 **Limites :** ce runtime ne compile ni n'interprète encore les fichiers source Mo2 et n'est pas relié à l'IR. Le budget est coopératif et ne peut pas interrompre un callback natif bloquant ou non coopératif ; pas encore de VM bytecode, garbage collector, sandbox ou bridge Python/C# automatique.
+
+
+## Phase 89 — Catalogue et dépendances des ressources
+
+- Ajout de `mo2::assets::AssetCatalog` pour enregistrer les ressources du projet avec des identifiants stables calculés à partir des chemins relatifs.
+- Métadonnées par ressource : chemin source, type, dépendances et révision.
+- Validation des chemins/types, limites configurables et détection des collisions d'identifiants.
+- Graphe de dépendances avec déduplication, refus des références inconnues et des cycles, puis calcul de l'ordre d'import (dépendances d'abord).
+- Suppression refusée tant qu'une autre ressource dépend de l'asset.
+- Ajout de la cible CTest `mo2_asset_catalog_tests`.
+- Détails : [Phase 89 — Catalogue des ressources](docs/PHASE_89_ASSET_CATALOG.md).
+
+**Limites :** catalogue en mémoire uniquement ; pas encore de persistance, surveillance de fichiers, hash de contenu, décodage de médias ou orchestration automatique des importers OBJ/Assimp.
