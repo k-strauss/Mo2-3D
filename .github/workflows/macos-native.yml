@@ -1,0 +1,54 @@
+name: Native macOS Apple Clang validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "native/**"
+      - ".github/workflows/macos-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-native:
+    name: macOS x64 / Apple Clang / ${{ matrix.build_type }}
+    runs-on: macos-14
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Apple toolchain
+        run: |
+          xcodebuild -version
+          clang++ --version
+          cmake --version
+          ninja --version
+
+      - name: Configure native C++20 project
+        run: |
+          cmake -S . -B build/native -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DMO2_BUILD_NATIVE_TESTS=ON \
+            -DMO2_ENABLE_WARNINGS=ON \
+            -DMO2_ENABLE_VULKAN=OFF \
+            -DMO2_ENABLE_ASSIMP=OFF
+
+      - name: Build native engine and tests
+        run: cmake --build build/native --parallel 2
+
+      - name: Run native CTest suite
+        run: ctest --test-dir build/native --output-on-failure
