@@ -1713,3 +1713,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 84 — Sauvegarde et chargement](docs/PHASE_84_SAVE_GAME.md).
 
 **Limites :** la sauvegarde couvre les entités, transforms et hiérarchie, pas les ressources externes, composants arbitraires, inventaires, variables de gameplay, états physiques, scripts ou audio. Les identifiants sont remappés à la restauration ; les références externes doivent être adaptées. Format non chiffré et non compressé. Le renommage du fichier temporaire peut échouer si le système refuse de remplacer une sauvegarde existante ; aucun remplacement destructif de secours n'est effectué.
+
+
+## Phase 85 — Interface utilisateur native en jeu
+
+- Ajout de `mo2::ui::UiRuntime`, moteur d'exécution qui transforme le document UI de la phase 77 en commandes de dessin ordonnées.
+- Résolution des ancres et calcul réel des layouts Absolute, Horizontal et Vertical.
+- Adaptation des coordonnées au viewport et production de commandes avec widget, rectangle, couleur, texte et état activé.
+- Gestion du survol, de la pression et du relâchement du pointeur ; génération d'événements Click sur les boutons valides.
+- Propagation de la visibilité et de l'activation des conteneurs parents.
+- Ajout de la cible CTest `mo2_ui_runtime_tests`.
+- Détails : [Phase 85 — Runtime UI](docs/PHASE_85_UI_RUNTIME.md).
+
+**Limites :** les commandes sont prêtes à être consommées par un renderer, mais aucun backend graphique ne les dessine encore. Pas de rendu de polices/images, clipping GPU, clavier/manette, focus, accessibilité, animations, data binding gameplay, thèmes ou callbacks de scripts automatiques.
