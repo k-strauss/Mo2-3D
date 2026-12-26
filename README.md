@@ -1572,3 +1572,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 73 — Hiérarchie et inspecteur](docs/PHASE_73_SCENE_HIERARCHY_INSPECTOR.md).
 
 **Limites :** le modèle de données est prêt, mais aucun panneau graphique, glisser-déposer, undo/redo ou inspecteur de composants n'est encore fourni. Les transformations présentées sont locales.
+
+
+## Phase 74 — Éditeur de matériaux et shaders
+
+- Ajout de `mo2::editor::MaterialDocument` pour éditer un matériau PBR, son nom, ses textures et une source shader facultative.
+- Modification contrôlée des propriétés PBR avec validation des plages de valeurs.
+- Association de handles de textures opaques et calcul des caractéristiques/masques de variantes shader à partir du pipeline PBR existant.
+- Gestion de sources Vertex, Fragment et Compute, avec vérification structurelle minimale des accolades et chaînes.
+- Suivi de l'état modifié et d'un compteur de révision, avec marquage comme sauvegardé.
+- Ajout de la cible CTest `mo2_material_document_tests`.
+- Détails : [Phase 74 — Matériaux et shaders](docs/PHASE_74_MATERIAL_SHADER_EDITOR.md).
+
+**Limites :** pas encore d'interface graphique, de compilation GLSL/HLSL/MSL, de hot reload, d'aperçu GPU, de sérialisation ni de liaison effective des textures au backend. La vérification du code shader est structurelle, pas une compilation.
