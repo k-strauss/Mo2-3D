@@ -1660,3 +1660,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 80 — Historique et extensions](docs/PHASE_80_HISTORY_EXTENSIONS.md).
 
 **Limites :** pas encore d'auto-save, récupération après crash, format complet de projet, undo global multi-documents, transactions composites ou chargement dynamique/sandbox des extensions.
+
+
+## Phase 81 — Backend audio PCM natif
+
+- Ajout de PcmAudioClip : stockage PCM flottant entrelacé mono/stéréo et validation des échantillons, canaux et fréquences.
+- Ajout de PcmAudioBackend, implémentation concrète de AudioBackend avec enregistrement de clips décodés et gestion des voix (lecture, pause, arrêt, paramètres).
+- Mixage logiciel à la demande : interpolation linéaire et changement de fréquence, pitch, gain, panoramique, filtre passe-bas, boucle, sorties mono/stéréo et limitation des crêtes.
+- Refus de supprimer un clip encore utilisé ; suppression automatique des voix arrivées en fin de lecture.
+- Ajout de la cible CTest mo2_pcm_audio_backend_tests.
+- Détails : [Phase 81 — Backend audio PCM natif](docs/PHASE_81_PCM_AUDIO_BACKEND.md).
+
+**Limites :** l'hôte doit fournir des échantillons PCM déjà décodés et appeler mix() depuis son callback audio. Aucun périphérique Windows/macOS/Linux n'est ouvert automatiquement ; WAV/MP3/OGG/FLAC, streaming disque, enregistrement, réverbération DSP et accès concurrent restent à intégrer.
