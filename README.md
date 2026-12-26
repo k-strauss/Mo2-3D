@@ -1807,3 +1807,12 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 92 — Validation Linux](docs/PHASE_92_LINUX.md).
 
 **Limites :** la matrice cible Linux x64 et ne valide pas encore ARM64 ni les SDK optionnels. Les résultats restent à confirmer par GitHub Actions après le push.
+
+
+## Phase 94 — Validation native x64 / ARM64
+
+- Ajout de `mo2_architecture_tests`, qui identifie l'architecture CPU du binaire (x86_64/AArch64 et familles reconnues), affiche la largeur des pointeurs et refuse les architectures inconnues ou non 64 bits.
+- Ajout du workflow `.github/workflows/architecture-native.yml` : runners Linux x64 et ARM64 natifs, configurations Debug/Release, vérification de `uname -m`, compilation CMake et exécution CTest.
+- Détails : [Phase 94 — Compatibilité x64 / ARM64](docs/PHASE_94_ARCHITECTURES.md).
+
+**Limites :** la matrice ARM64 dédiée couvre Linux ; elle ne valide pas encore Windows/macOS ARM64, les SDK optionnels ni les performances comparatives. Les résultats restent à confirmer par GitHub Actions.
