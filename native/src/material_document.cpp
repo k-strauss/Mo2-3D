@@ -1,6 +1,5 @@
 #include "mo2/editor/material_document.hpp"
 
-#include <cctype>
 #include <limits>
 #include <utility>
 
