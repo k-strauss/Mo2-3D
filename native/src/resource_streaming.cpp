@@ -85,50 +85,57 @@ std::size_t ResourceStreamingManager::pump(std::size_t byte_budget) {
     });
 
     std::size_t consumed = 0;
-    for (auto* resource : pending) {
-        if (consumed >= byte_budget) break;
-        const auto remaining = byte_budget - consumed;
-        const auto allowance = std::min(limits_.chunk_size, remaining);
-        if (resource->bytes.size() >= limits_.max_resource_bytes) {
-            fail(*resource, "Resource exceeds configured size limit or did not signal completion.");
-            continue;
+    while (consumed < byte_budget) {
+        bool progressed = false;
+        for (auto* resource : pending) {
+            if (consumed >= byte_budget) break;
+            if (resource->state != StreamState::Queued &&
+                resource->state != StreamState::Streaming) continue;
+            const auto remaining = byte_budget - consumed;
+            const auto allowance = std::min(limits_.chunk_size, remaining);
+            if (resource->bytes.size() >= limits_.max_resource_bytes) {
+                fail(*resource, "Resource exceeds configured size limit or did not signal completion.");
+                continue;
+            }
+            const auto capacity = limits_.max_resource_bytes - resource->bytes.size();
+            const auto read_limit = std::min(allowance, capacity);
+            if (read_limit == 0) {
+                fail(*resource, "Resource exceeds configured size limit.");
+                continue;
+            }
+            StreamReadResult result;
+            try {
+                result = reader_(resource->path, resource->bytes.size(), read_limit);
+            } catch (...) {
+                fail(*resource, "Resource reader threw an exception.");
+                continue;
+            }
+            if (!result.error.empty()) {
+                fail(*resource, std::move(result.error));
+                continue;
+            }
+            if (result.bytes.size() > read_limit) {
+                fail(*resource, "Resource reader returned more bytes than requested.");
+                continue;
+            }
+            if (result.bytes.empty() && !result.complete) {
+                fail(*resource, "Resource reader made no progress.");
+                continue;
+            }
+            if (!can_reserve(result.bytes.size())) {
+                fail(*resource, "Resident resource memory budget exceeded.");
+                continue;
+            }
+            const auto count = result.bytes.size();
+            resource->bytes.insert(resource->bytes.end(), result.bytes.begin(), result.bytes.end());
+            resident_bytes_ += count;
+            consumed += count;
+            resource->state = result.complete ? StreamState::Ready : StreamState::Streaming;
+            resource->error.clear();
+            ++resource->revision;
+            progressed = progressed || count != 0 || result.complete;
         }
-        const auto capacity = limits_.max_resource_bytes - resource->bytes.size();
-        const auto read_limit = std::min(allowance, capacity);
-        if (read_limit == 0) {
-            fail(*resource, "Resource exceeds configured size limit.");
-            continue;
-        }
-        StreamReadResult result;
-        try {
-            result = reader_(resource->path, resource->bytes.size(), read_limit);
-        } catch (...) {
-            fail(*resource, "Resource reader threw an exception.");
-            continue;
-        }
-        if (!result.error.empty()) {
-            fail(*resource, std::move(result.error));
-            continue;
-        }
-        if (result.bytes.size() > read_limit) {
-            fail(*resource, "Resource reader returned more bytes than requested.");
-            continue;
-        }
-        if (result.bytes.empty() && !result.complete) {
-            fail(*resource, "Resource reader made no progress.");
-            continue;
-        }
-        if (!can_reserve(result.bytes.size())) {
-            fail(*resource, "Resident resource memory budget exceeded.");
-            continue;
-        }
-        const auto count = result.bytes.size();
-        resource->bytes.insert(resource->bytes.end(), result.bytes.begin(), result.bytes.end());
-        resident_bytes_ += count;
-        consumed += count;
-        resource->state = result.complete ? StreamState::Ready : StreamState::Streaming;
-        resource->error.clear();
-        ++resource->revision;
+        if (!progressed) break;
     }
     return consumed;
 }
