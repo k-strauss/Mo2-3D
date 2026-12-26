@@ -1864,3 +1864,13 @@ Le résultat est une archive ZIP spécifique à la plateforme, contenant l'exéc
 - Kit de projet prêt à copier : [sdk/](sdk/README.md).
 - Index de la documentation : [docs/INDEX.md](docs/INDEX.md).
 - Le kit SDK actuel cible le runtime interprété Python/Pygame ; il ne constitue pas encore une API C++ stable.
+
+
+## Phase 100 — Validation finale multiplateforme
+
+- Workflow de validation Windows, Linux et macOS sur Python 3.12 et C++20.
+- Exécution de la suite Python, compilation de toutes les cibles natives et suite complète CTest.
+- Génération d'archives CPack ZIP (Windows) et TGZ (Linux/macOS), publiées comme artefacts GitHub Actions.
+- Les SDK Vulkan et Assimp optionnels sont désactivés dans cette matrice portable.
+- La réussite de la phase dépend des résultats réels de GitHub Actions ; l'ajout du workflow seul ne constitue pas une validation réussie.
+- Détails : [documentation de la phase 100](docs/PHASE_100_FINAL_VALIDATION.md).
