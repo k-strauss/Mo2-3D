@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <iostream>
+#include <limits>
 
 using namespace mo2;
 using namespace mo2::editor;
@@ -35,7 +36,7 @@ int main() {
     assert((info->local_transform.position == Vec3{1.0F, 2.0F, 3.0F}));
 
     Transform invalid;
-    invalid.position.x = 0.0F / 0.0F;
+    invalid.position.x = std::numeric_limits<float>::quiet_NaN();
     assert(!hierarchy.set_transform(scene, child, invalid));
     assert(!hierarchy.reparent(scene, root, leaf)); // cycle rejected
     assert(hierarchy.unparent(scene, child));
