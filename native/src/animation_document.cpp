@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <iterator>
 #include <utility>
 
 namespace mo2::editor {
@@ -22,7 +23,8 @@ bool AnimationDocument::set_model(Skeleton skeleton, std::vector<AnimationClip> 
     skeleton_ = std::move(skeleton);
     clips_ = std::move(clips);
     selected_clip_ = clips_.empty() ? std::string{} : clips_.front().name;
-    touch();
+    modified_ = false;
+    revision_ = 0;
     return true;
 }
 
