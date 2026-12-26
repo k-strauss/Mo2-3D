@@ -38,3 +38,7 @@ Les builds de cette matrice désactivent Vulkan et Assimp ; ils valident le cœu
 ## Suite
 
 La phase 100 clôt le plan initial des 100 phases. Les résultats CI doivent être consultés avant de déclarer la distribution finale validée.
+
+## Correction trouvée pendant la compilation
+
+La première compilation Linux a révélé une corruption préexistante dans `native/src/lexer.cpp` : un fragment de source dupliqué après la fermeture du namespace et une instruction `switch` interrompue empêchaient le compilateur de parser le fichier. Le lexer a été réécrit proprement en conservant les règles de tokenisation prévues, notamment le token `$` (`TokenKind::Dollar`), puis le pipeline CI a été relancé sur le nouveau commit. Cette correction ne vaut pas encore validation complète : la nouvelle exécution doit terminer avec succès.
