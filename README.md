@@ -1648,3 +1648,15 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 79 — Débogueur et profiler](docs/PHASE_79_DEBUGGER_PROFILER.md).
 
 **Limites :** le débogueur n'est pas connecté à la VM et ses commandes de pas à pas ne pilotent pas l'exécution réelle. Les mesures GPU sont facultatives et doivent être fournies par un backend instrumenté ; pas encore de capture GPU, interface graphique, pile d'appels, inspection de variables ni traces persistantes.
+
+
+## Phase 80 — Historique, restauration et extensions de l'éditeur
+
+- Historique undo/redo dans EditorDocument avec restauration du texte et du curseur.
+- Historique borné configurable, suppression de la branche redo après nouvelle modification et suivi de l'état sauvegardé.
+- Chargement et sauvegarde réinitialisent ou mettent à jour le point de référence de l'historique.
+- EditorExtensionRegistry enregistre, exécute, interroge et désinscrit des commandes d'extension nommées.
+- Ajout de la cible CTest mo2_editor_history_tests.
+- Détails : [Phase 80 — Historique et extensions](docs/PHASE_80_HISTORY_EXTENSIONS.md).
+
+**Limites :** pas encore d'auto-save, récupération après crash, format complet de projet, undo global multi-documents, transactions composites ou chargement dynamique/sandbox des extensions.
