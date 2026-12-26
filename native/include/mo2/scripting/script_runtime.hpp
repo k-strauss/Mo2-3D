@@ -21,8 +21,10 @@ public:
     explicit ScriptExecutionContext(std::size_t step_budget) noexcept;
     bool consume_steps(std::size_t count = 1) noexcept;
     std::size_t remaining_steps() const noexcept;
+    bool exhausted() const noexcept;
 private:
     std::size_t remaining_steps_;
+    bool exhausted_{false};
 };
 
 using ScriptNativeFunction = std::function<ScriptValue(
