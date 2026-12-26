@@ -1,0 +1,14 @@
+# Projet de départ Mo2-3D V1
+# Copiez ce fichier à côté de interpreteur.py sous le nom mon_jeu.txt.
+
+window : x=800, y=600, title=Mon_Premier_Jeu, color=white;
+game : fps=60, fullscreen=false;
+
+score << 0;
+message << "Bienvenue dans Mo2-3D";
+
+background : color=blue, opacity=100, layer=0;
+square : px=360, py=260, x=80, y=80, color=orange, name=joueur;
+text : px=20, py=20, content=$message, color=black, size=24;
+
+# Ajoutez vos instructions de scène et de jeu ci-dessous.
