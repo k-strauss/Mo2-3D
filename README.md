@@ -1610,3 +1610,16 @@ Le logger n'installe aucun sink console/fichier par défaut et la configuration 
 - Détails : [Phase 76 — Éditeur d'animation](docs/PHASE_76_ANIMATION_EDITOR.md).
 
 **Limites :** modèle de données C++ sans timeline graphique, aperçu intégré, courbes Bézier, retargeting, undo/redo ni sérialisation dédiée.
+
+
+## Phase 77 — Éditeur d'interface utilisateur natif
+
+- Ajout de `mo2::editor::UiDocument` et d'un canvas racine 1920×1080.
+- Widgets Panel, Label, Button, Image et ProgressBar avec nom, texte, rectangle, couleur, ancrage, visibilité et activation.
+- Création, suppression récursive et reparentage des éléments avec protection contre les cycles.
+- Métadonnées de layout Absolute, Horizontal et Vertical avec espacement.
+- Sélection, suivi des modifications et compteur de révision.
+- Validation des dimensions, couleurs, ancres et espacements ; ajout de la cible CTest `mo2_ui_document_tests`.
+- Détails : [Phase 77 — Éditeur d'interface](docs/PHASE_77_UI_EDITOR.md).
+
+**Limites :** cette phase fournit le modèle de document C++ et non une interface graphique. Les layouts automatiques, le rendu, les événements, la sérialisation, l'undo/redo et l'intégration aux widgets runtime restent à faire.
