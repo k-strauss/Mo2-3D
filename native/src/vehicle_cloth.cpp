@@ -9,7 +9,6 @@ namespace {
 bool finite(float v) noexcept { return std::isfinite(v); }
 bool finite_vec(const Vec3& v) noexcept { return finite(v.x) && finite(v.y) && finite(v.z); }
 float length(const Vec3& v) noexcept { return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z); }
-float distance(const Vec3& a,const Vec3& b) noexcept { return length(b-a); }
 }
 
 bool is_valid_vehicle_settings(const VehicleSettings& s, std::string* error) noexcept {
@@ -40,21 +39,25 @@ bool update_vehicle(VehicleState& state,const VehicleSettings& s,
        !finite(dt)||dt<=0||dt>0.1F) return false;
     const float acceleration=input.throttle*s.engine_force/s.mass;
     const float brake_accel=input.brake*s.brake_force/s.mass;
-    float speed=state.forward_speed+acceleration*dt;
+    const float prev_speed=state.forward_speed;
+    float speed=prev_speed+acceleration*dt;
     if(brake_accel>0) {
         const float reduction=brake_accel*dt;
         speed=std::fabs(speed)<=reduction?0.0F:speed-std::copysign(reduction,speed);
     }
     speed-=speed*(s.drag*std::fabs(speed)+s.rolling_resistance)*dt;
     speed=std::clamp(speed,-s.maximum_speed,s.maximum_speed);
+    const float avg_speed=0.5F*(prev_speed+speed);
     const float steering_angle=input.steering*radians(s.steering_angle_degrees);
     const float yaw_rate=(std::fabs(s.wheel_base)>1.0e-6F)
-        ? speed*std::tan(steering_angle)/s.wheel_base : 0.0F;
+        ? avg_speed*std::tan(steering_angle)/s.wheel_base : 0.0F;
     state.heading_radians+=yaw_rate*dt;
     state.forward_speed=speed;
     state.velocity={std::sin(state.heading_radians)*speed, state.velocity.y,
                     std::cos(state.heading_radians)*speed};
-    state.position=state.position+state.velocity*dt;
+    const Vec3 step_velocity{std::sin(state.heading_radians)*avg_speed, state.velocity.y,
+                             std::cos(state.heading_radians)*avg_speed};
+    state.position=state.position+step_velocity*dt;
     return finite_vec(state.position)&&finite_vec(state.velocity)&&finite(state.heading_radians);
 }
 

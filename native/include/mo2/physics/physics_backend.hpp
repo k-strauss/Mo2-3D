@@ -60,6 +60,7 @@ public:
 
 private:
     std::unique_ptr<PhysicsWorld> world_;
+    std::vector<PhysicsContact> last_contacts_;
 };
 
 } // namespace mo2

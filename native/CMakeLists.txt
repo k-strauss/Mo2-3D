@@ -81,7 +81,7 @@ target_compile_definitions(mo2_native_core PUBLIC
     MO2_NATIVE_ARCHITECTURE_VERSION="${PROJECT_VERSION}-dev"
     MO2_ENGINE_VERSION="2.0.0-dev"
     MO2_LANGUAGE_VERSION="1.0.4"
-    MO2_BUILD_TYPE="$<CONFIG>"
+    MO2_BUILD_TYPE="$<IF:$<BOOL:$<CONFIG>>,$<CONFIG>,Unspecified>"
 )
 if(CMAKE_DL_LIBS)
     target_link_libraries(mo2_native_core PRIVATE ${CMAKE_DL_LIBS})
@@ -828,9 +828,9 @@ if(APPLE)
 else()
     target_sources(mo2_native_core PRIVATE src/metal_device_stub.cpp)
     message(STATUS "Metal is macOS-only; device bootstrap disabled.")
+endif()
 
-
-
+if(MO2_BUILD_NATIVE_TESTS)
     add_executable(mo2_advanced_physics_animation_tests tests/advanced_physics_animation_tests.cpp)
     target_link_libraries(mo2_advanced_physics_animation_tests PRIVATE Mo2::NativeCore)
     target_compile_features(mo2_advanced_physics_animation_tests PRIVATE cxx_std_20)
@@ -848,7 +848,6 @@ else()
         target_compile_options(mo2_advanced_physics_animation_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_advanced_physics_animation_tests COMMAND mo2_advanced_physics_animation_tests)
-
 endif()
 
 if(MO2_BUILD_NATIVE_TESTS)
@@ -934,6 +933,7 @@ endif()
 
 if(MO2_BUILD_NATIVE_TESTS)
     add_executable(mo2_architecture_tests tests/architecture_tests.cpp)
+    target_link_libraries(mo2_architecture_tests PRIVATE Mo2::NativeCore)
     target_compile_features(mo2_architecture_tests PRIVATE cxx_std_20)
     set_target_properties(mo2_architecture_tests PROPERTIES FOLDER "Mo2-3D/Tests")
     if(MO2_ENABLE_WARNINGS)
@@ -942,6 +942,11 @@ if(MO2_BUILD_NATIVE_TESTS)
         else()
             target_compile_options(mo2_architecture_tests PRIVATE -Wall -Wextra -Wpedantic)
         endif()
+    endif()
+    if(MSVC)
+        target_compile_options(mo2_architecture_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(mo2_architecture_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME mo2_architecture_tests COMMAND mo2_architecture_tests)
 endif()

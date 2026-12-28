@@ -51,7 +51,11 @@ int main() {
     joint.stiffness = 0.5F;
     a = {0,0,0}; b = {3,0,0};
     solved = solve_joint_positions(joint, a, b, 1, 1, 1);
-    assert(solved.solved && near(distance(a,b),2.5F));
+    assert(solved.solved && near(distance(a,b),2.0F));
+    joint.stiffness = 1.0F;
+    a = {0,0,0}; b = {3,0,0};
+    solved = solve_joint_positions(joint, a, b, 1, 1, 1);
+    assert(solved.solved && near(distance(a,b),1.0F));
 
     a = {0,0,0}; b = {2,0,0};
     solved = solve_joint_positions(joint, a, b, 0, 0);

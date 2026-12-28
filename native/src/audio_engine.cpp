@@ -27,7 +27,10 @@ SpatialResult calculate_spatial(const Listener&l,const AudioSource&s) noexcept {
  return out;
 }
 bool AudioEngine::set_bus(Bus b,const BusState&s) noexcept {
- if(!valid_bus_state(s))return false; buses_[key(b)]=s; refresh_spatial_mix(); return true;
+ if(!valid_bus_state(s)) { return false; }
+ buses_[key(b)]=s;
+ refresh_spatial_mix();
+ return true;
 }
 const BusState& AudioEngine::bus(Bus b) const noexcept {
  static const BusState defaults{}; const auto it=buses_.find(key(b)); return it==buses_.end()?defaults:it->second;
@@ -35,28 +38,39 @@ const BusState& AudioEngine::bus(Bus b) const noexcept {
 VoiceParameters AudioEngine::parameters_for(const AudioSource&s) const noexcept {
  const auto spatial=calculate_spatial(listener_,s); const auto& channel=bus(s.bus); const auto& master=bus(Bus::Master);
  VoiceParameters p; p.gain=s.volume*spatial.gain*channel.volume*master.volume;
- if(channel.muted||master.muted)p.gain=0;
+ if(channel.muted||master.muted) { p.gain=0; }
  p.pitch=s.pitch; p.pan=spatial.pan; p.low_pass_hz=std::min(channel.low_pass_hz,master.low_pass_hz);
  p.reverb_send=std::max(channel.reverb_send,master.reverb_send); p.looping=s.looping; return p;
 }
 VoiceId AudioEngine::play(const AudioSource&s) {
- if(!backend_||!valid_source(s)||next_id_==0)return 0;
+ if(!backend_||!valid_source(s)||next_id_==0) { return 0; }
  const auto params=parameters_for(s); const VoiceId id=backend_->play(s,params);
- if(id==0)return 0; voices_[id]={s,params}; return id;
+ if(id==0) { return 0; }
+ voices_[id]={s,params};
+ return id;
 }
 bool AudioEngine::stop(VoiceId id) noexcept {
- const auto it=voices_.find(id); if(it==voices_.end())return false;
- if(backend_)backend_->stop(id); voices_.erase(it); return true;
+ const auto it=voices_.find(id);
+ if(it==voices_.end()) { return false; }
+ if(backend_) { backend_->stop(id); }
+ voices_.erase(it);
+ return true;
 }
 bool AudioEngine::pause(VoiceId id,bool value) noexcept {
- if(!voices_.contains(id)||!backend_)return false; backend_->pause(id,value); return true;
+ if(!voices_.contains(id)||!backend_) { return false; }
+ backend_->pause(id,value);
+ return true;
 }
 void AudioEngine::update_source_position(VoiceId id,const Vec3&p) noexcept {
- const auto it=voices_.find(id); if(it==voices_.end())return;
+ const auto it=voices_.find(id);
+ if(it==voices_.end()) { return; }
  it->second.source.position=p; it->second.parameters=parameters_for(it->second.source);
- if(backend_)backend_->update(id,it->second.parameters);
+ if(backend_) { backend_->update(id,it->second.parameters); }
 }
 void AudioEngine::refresh_spatial_mix() noexcept {
- for(auto&[id,voice]:voices_){voice.parameters=parameters_for(voice.source);if(backend_)backend_->update(id,voice.parameters);}
+ for(auto&[id,voice]:voices_){
+  voice.parameters=parameters_for(voice.source);
+  if(backend_) { backend_->update(id,voice.parameters); }
+ }
 }
 } // namespace mo2::audio

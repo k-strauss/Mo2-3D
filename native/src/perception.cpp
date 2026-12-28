@@ -12,10 +12,6 @@ bool finite_vec(const Vec3& value) noexcept {
 float dot(const Vec3& a, const Vec3& b) noexcept {
     return a.x*b.x + a.y*b.y + a.z*b.z;
 }
-float distance(const Vec3& a, const Vec3& b) noexcept {
-    const Vec3 delta{a.x-b.x, a.y-b.y, a.z-b.z};
-    return std::sqrt(dot(delta, delta));
-}
 }
 
 bool is_valid_perception_settings(const PerceptionSettings& settings) noexcept {
@@ -79,7 +75,7 @@ bool PerceptionSystem::update(const PerceptionObserver& observer,
 
     results_.erase(std::remove_if(results_.begin(), results_.end(),
         [&settings](const PerceivedTarget& item) {
-            return !item.currently_visible && item.time_since_seen > settings.memory_duration;
+            return !item.currently_visible && item.time_since_seen >= settings.memory_duration;
         }), results_.end());
     std::sort(results_.begin(), results_.end(),
         [](const PerceivedTarget& a, const PerceivedTarget& b) {

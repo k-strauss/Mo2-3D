@@ -44,7 +44,12 @@ public sealed class ScriptContext
         _commands.Add(new JsonObject { ["type"] = "destroy", ["object_id"] = objectId });
     }
 
-    public JsonArray TakeCommands() => (JsonArray)_commands.DeepClone();
+    public JsonArray TakeCommands()
+    {
+        var copy = (JsonArray)_commands.DeepClone();
+        _commands.Clear();
+        return copy;
+    }
 }
 
 public sealed class ScriptObject

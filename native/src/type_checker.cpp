@@ -133,7 +133,7 @@ TypeCheckResult TypeChecker::check(const Ast& ast, std::vector<Diagnostic>& diag
             "type checking requires a valid program AST",{}});
         return {};
     }
-    Checker checker{diagnostics};
+    Checker checker{diagnostics,std::vector<Scope>(1),{}};
     checker.visit(*ast.root);
     for(const auto& scope:checker.scopes)
         for(const auto& entry:scope) checker.result.symbols.push_back(entry.second);

@@ -17,6 +17,7 @@ background : color=blue;
 score << 0;
 life << 3;
 timer << 60;
+finAffichee << false;
 vitesse << 5;
 nomJoueur << "Kayron";
 message << "Bonjour " + $nomJoueur;
@@ -110,7 +111,8 @@ if : touch(joueur1,etoile1) {
     destroy : target=etoile1;
 }
 
-if : $timer==0 || $life==0 {
+if : ($timer==0 || $life==0) && $finAffichee==false {
+    finAffichee << true;
     gameOver;
 }
 

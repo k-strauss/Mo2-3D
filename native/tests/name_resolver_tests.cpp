@@ -14,7 +14,7 @@ score << 10;
 }
 )");
  std::vector<Diagnostic>d;auto ast=AstBuilder{}.build(c,id,d);assert(ast.valid&&d.empty());
- auto r=NameResolver{}.resolve(ast,d);assert(r.success);assert(r.declared_variables==3);assert(r.declared_functions==1);assert(r.resolved_variable_references==2);assert(d.empty());
+ auto r=NameResolver{}.resolve(ast,d);assert(r.success);assert(r.declared_variables==3);assert(r.declared_functions==1);assert(r.resolved_variable_references==3);assert(d.empty());
  auto badid=c.add_source("bad.mo2","value << $missing;\nvalue << 2;\n!heal : {}\n!heal : {}");
  d.clear();auto badast=AstBuilder{}.build(c,badid,d);assert(badast.valid);auto bad=NameResolver{}.resolve(badast,d);assert(!bad.success&&!d.empty());
  auto sid=c.add_source("scope.mo2","if : true { inside << 1; }\noutside << $inside;");

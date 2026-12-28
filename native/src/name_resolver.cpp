@@ -23,7 +23,7 @@ struct Resolver {
  void visit(const AstNode& n){
   if(n.kind==AstNodeKind::Block){scopes.emplace_back();for(const auto& c:n.children)visit(*c);scopes.pop_back();return;}
   if(n.kind==AstNodeKind::VariableAssignment){
-   std::vector<const AstNode*> t;flatten(n,t);
+   std::vector<const AstNode*> t;for(const auto& c:n.children)flatten(*c,t);
    if(t.size()<3||t[0]->kind!=AstNodeKind::Identifier||t[1]->value!="<<"){error("N0001","malformed variable assignment",n.location);return;}
    const auto& name=t[0]->value;
    if(scopes.back().contains(name))error("N0005","variable '"+name+"' is already declared in this scope",t[0]->location);
@@ -40,7 +40,7 @@ struct Resolver {
 }
 NameResolutionResult NameResolver::resolve(const Ast& ast,std::vector<Diagnostic>& diagnostics) const {
  if(!ast.valid||!ast.root||ast.root->kind!=AstNodeKind::Program){diagnostics.push_back({DiagnosticSeverity::Error,"N0000","name resolution requires a valid program AST",{}});return {};}
- Resolver r{diagnostics};r.collect_functions(*ast.root);r.result.declared_functions=r.functions.size();
+ Resolver r{diagnostics,std::vector<Scope>(1),{},{}};r.collect_functions(*ast.root);r.result.declared_functions=r.functions.size();
  for(const auto& entry:r.functions)r.result.symbols.push_back(entry.second);
  r.visit(*ast.root);
  r.result.success=std::none_of(diagnostics.begin(),diagnostics.end(),[](const Diagnostic& d){return d.severity==DiagnosticSeverity::Error||d.severity==DiagnosticSeverity::Fatal;});

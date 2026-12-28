@@ -75,13 +75,17 @@ bool BuiltinPhysicsBackend::initialize(const PhysicsWorldDescriptor& descriptor,
 
 void BuiltinPhysicsBackend::shutdown() noexcept {
     world_.reset();
+    last_contacts_.clear();
 }
 
 const std::vector<PhysicsContact>& BuiltinPhysicsBackend::step(Scene& scene,
                                                                 float delta_time) {
-    static const std::vector<PhysicsContact> empty;
-    if (!world_) return empty;
-    return world_->step(scene, delta_time);
+    if (!world_) {
+        last_contacts_.clear();
+        return last_contacts_;
+    }
+    last_contacts_ = world_->step(scene, delta_time);
+    return last_contacts_;
 }
 
 PhysicsWorld* BuiltinPhysicsBackend::world() noexcept { return world_.get(); }

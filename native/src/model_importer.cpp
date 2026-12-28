@@ -279,18 +279,28 @@ bool model_format_requires_assimp(const std::filesystem::path& path) noexcept {
 }
 
 ModelImportResult import_model(const std::filesystem::path& path) {
-    if(!std::filesystem::exists(path) || !std::filesystem::is_regular_file(path))
-        return {{},lowercase_extension(path),"Fichier modèle introuvable."};
+    if(!std::filesystem::exists(path) || !std::filesystem::is_regular_file(path)) {
+        ModelImportResult result;
+        result.format=lowercase_extension(path);
+        result.error="Fichier modèle introuvable.";
+        return result;
+    }
     const auto ext=lowercase_extension(path);
     if(ext==".obj") return import_obj(path);
 #ifdef MO2_HAS_ASSIMP
     if(ext==".gltf" || ext==".glb" || ext==".fbx") return import_assimp(path);
 #else
-    if(ext==".gltf" || ext==".glb" || ext==".fbx")
-        return {{},ext.substr(1),
-            "Ce format nécessite Assimp. Configurez Mo2-3D avec MO2_ENABLE_ASSIMP=ON et Assimp installé."};
+    if(ext==".gltf" || ext==".glb" || ext==".fbx") {
+        ModelImportResult result;
+        result.format=ext.substr(1);
+        result.error="Ce format nécessite Assimp. Configurez Mo2-3D avec MO2_ENABLE_ASSIMP=ON et Assimp installé.";
+        return result;
+    }
 #endif
-    return {{},ext,"Format de modèle non pris en charge. Formats acceptés : OBJ, glTF, GLB, FBX."};
+    ModelImportResult result;
+    result.format=ext;
+    result.error="Format de modèle non pris en charge. Formats acceptés : OBJ, glTF, GLB, FBX.";
+    return result;
 }
 
 } // namespace mo2

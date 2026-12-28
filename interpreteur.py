@@ -5,7 +5,13 @@ import ast
 import math
 import json
 import random
-import pygame
+import time
+try:
+    import pygame
+except ImportError:
+    pygame = None
+
+from mo2_engine.hardening import resolve_safe_path
 
 # ============================================================
 # Mo2-3D - INTERPRETEUR V1.0.4
@@ -73,6 +79,7 @@ heart3d : px=380, py=430, pz=50, x=60, y=60, z=20, color=red, name=coeur3d1;
 cross3d : px=460, py=430, pz=50, x=60, y=60, z=20, color=red, name=croix3d1;
 arrow3d : px=540, py=430, pz=50, x=80, y=40, z=20, color=black, name=fleche3d1;
 platform : px=0, py=550, pz=0, x=800, y=20, z=200, color=green, name=sol1;
+cube : px=600, py=430, pz=50, x=50, y=50, z=50, color=red, name=ennemi1;
 
 # FAMILLE 3 : PARTICULES
 fire : name=feuDemo, px=680, py=420, count=18, color=orange, size=5, life=55, spread=25;
@@ -370,6 +377,45 @@ def analyser_affectation_variable(instruction, memoire):
         raise ValueError("seuls les nombres, textes, booleens et listes sont autorises")
     return nom, valeur
 
+def _evaluer_arithmetique_sure(expression):
+    """Évalue une expression arithmétique stricte (+, -, *, /, %) sans eval()."""
+    try:
+        arbre = ast.parse(expression, mode="eval")
+    except SyntaxError:
+        raise ValueError("calcul invalide")
+
+    def _ev(noeud):
+        if isinstance(noeud, ast.Constant):
+            val = noeud.value
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                raise ValueError("constante non numérique interdite")
+            return val
+        if isinstance(noeud, ast.UnaryOp) and isinstance(noeud.op, (ast.UAdd, ast.USub)):
+            val = _ev(noeud.operand)
+            return +val if isinstance(noeud.op, ast.UAdd) else -val
+        if isinstance(noeud, ast.BinOp):
+            gauche = _ev(noeud.left)
+            droite = _ev(noeud.right)
+            if isinstance(noeud.op, ast.Add):
+                return gauche + droite
+            if isinstance(noeud.op, ast.Sub):
+                return gauche - droite
+            if isinstance(noeud.op, ast.Mult):
+                return gauche * droite
+            if isinstance(noeud.op, ast.Div):
+                if droite == 0:
+                    raise ZeroDivisionError("division par zero")
+                return gauche / droite
+            if isinstance(noeud.op, ast.Mod):
+                if droite == 0:
+                    raise ZeroDivisionError("modulo par zero")
+                return gauche % droite
+            raise ValueError("operateur interdit")
+        raise ValueError("expression interdite")
+
+    return _ev(arbre.body)
+
+
 def resoudre_variable_procede(valeur, memoire, procede):
     if not isinstance(valeur, str) or "$" not in valeur:
         return valeur
@@ -391,14 +437,30 @@ def resoudre_variable_procede(valeur, memoire, procede):
         return str(variable)
 
     expression = re.sub(r"\$([A-Za-z_][A-Za-z0-9_]*)", remplacer, expression)
-    if not re.fullmatch(r"[0-9+*/().%\s-]+", expression):
+    if "**" in expression or not re.fullmatch(r"[0-9+*/().%\s-]+", expression):
         raise ValueError("calcul invalide pour " + procede)
     try:
-        return eval(expression, {"__builtins__": {}}, {})
+        return _evaluer_arithmetique_sure(expression)
     except ZeroDivisionError:
         raise ValueError("division ou modulo par zero dans " + procede)
     except Exception:
         raise ValueError("calcul invalide dans " + procede)
+
+
+_COULEURS_HEADLESS = {
+    "white": (255, 255, 255), "black": (0, 0, 0), "red": (255, 0, 0),
+    "green": (0, 128, 0), "lime": (0, 255, 0), "blue": (0, 0, 255),
+    "yellow": (255, 255, 0), "orange": (255, 165, 0), "purple": (128, 0, 128),
+    "pink": (255, 192, 203), "gray": (128, 128, 128), "grey": (128, 128, 128),
+    "cyan": (0, 255, 255), "magenta": (255, 0, 255), "brown": (165, 42, 42),
+    "deepskyblue": (0, 191, 255), "tan": (210, 180, 140), "gold": (255, 215, 0),
+    "silver": (192, 192, 192), "navy": (0, 0, 128), "teal": (0, 128, 128),
+    "maroon": (128, 0, 0), "olive": (128, 128, 0), "crimson": (220, 20, 60),
+    "skyblue": (135, 206, 235), "lightgray": (211, 211, 211), "darkgray": (169, 169, 169),
+    "darkgreen": (0, 100, 0), "darkblue": (0, 0, 139), "darkred": (139, 0, 0),
+    "transparent": (0, 0, 0),
+}
+
 
 def convertir_couleur(valeur):
     """Accepte les noms de couleur Pygame, HEX et rgb(r, g, b)."""
@@ -414,21 +476,45 @@ def convertir_couleur(valeur):
             return composantes
         raise ValueError("chaque valeur RGB doit etre entre 0 et 255")
 
-    try:
-        couleur = pygame.Color(valeur)
-        return (couleur.r, couleur.g, couleur.b)
-    except ValueError:
-        raise ValueError("couleur inconnue : " + valeur)
+    if pygame is not None:
+        try:
+            couleur = pygame.Color(valeur)
+            return (couleur.r, couleur.g, couleur.b)
+        except ValueError:
+            raise ValueError("couleur inconnue : " + valeur)
+
+    nom = valeur.strip().lower()
+    if nom in _COULEURS_HEADLESS:
+        return _COULEURS_HEADLESS[nom]
+    hex_match = re.fullmatch(r"#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})", nom)
+    if hex_match:
+        h = hex_match.group(1)
+        if len(h) == 3:
+            return tuple(int(c * 2, 16) for c in h)
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+    raise ValueError("couleur inconnue : " + valeur)
 
 
 def separer_procedes(texte):
-    """Separe les virgules, sauf a l'interieur de rgb(...)."""
+    """Separe les virgules, sauf a l'interieur de rgb(...) ou entre guillemets."""
     elements = []
     debut = 0
     profondeur = 0
+    dans_texte = False
+    echappe = False
 
     for index, caractere in enumerate(texte):
-        if caractere == "(":
+        if dans_texte:
+            if echappe:
+                echappe = False
+            elif caractere == "\\":
+                echappe = True
+            elif caractere == '"':
+                dans_texte = False
+            continue
+        if caractere == '"':
+            dans_texte = True
+        elif caractere == "(":
             profondeur += 1
         elif caractere == ")":
             profondeur -= 1
@@ -438,6 +524,8 @@ def separer_procedes(texte):
             elements.append(texte[debut:index].strip())
             debut = index + 1
 
+    if dans_texte:
+        raise ValueError("guillemets non fermes")
     if profondeur != 0:
         raise ValueError("parentheses incorrectes")
 
@@ -679,9 +767,25 @@ def analyser_ligne(ligne):
     elif fonction == "pulse": defaut("size", 10); defaut("speed", 5)
     elif fonction == "fade": defaut("time", 60)
     elif fonction == "animate": defaut("time", 60); defaut("loop", False)
+    # Retirer les guillemets doubles des textes litteraux.
+    if fonction in ("text", "button") and isinstance(obj.get("content"), str):
+        brut_contenu = obj["content"].strip()
+        if len(brut_contenu) >= 2 and brut_contenu[0] == '"' and brut_contenu[-1] == '"':
+            try:
+                obj["content"] = ast.literal_eval(brut_contenu)
+            except (SyntaxError, ValueError):
+                obj["content"] = brut_contenu[1:-1]
+    # Valider les actions d'evenements connues.
+    actions_valides = {"hide", "show", "destroy", "start", "restart", "quit", "win", "gameover", "jump"}
+    if fonction in ("click", "ifTouch", "ifClick", "ifKey", "ifScore", "ifTimer") and "action" in obj:
+        act = obj["action"]
+        if isinstance(act, str) and "$" not in act and act not in actions_valides:
+            raise ValueError("action inconnue : " + act)
     # Convertir les valeurs numeriques/bool connues en types utiles.
     for cle, val in list(obj.items()):
         if cle in {"x","y","z","px","py","pz","fps","size","value","max","speed","power","volume","time","score","life","opacity","borderSize","round","layer","vx","vy","vz","mass","friction","bounce","zoom","rotation","rotationX","rotationY","rotationZ","size"} and isinstance(val, str) and "$" not in val:
+            if fonction == "spawn" and cle in {"px", "py", "pz"} and val == "random":
+                continue
             try: obj[cle] = float(val) if "." in val else int(val)
             except ValueError:
                 if not (cle == "value" and fonction == "bar"):
@@ -846,7 +950,14 @@ def analyser_structure(source):
     for numero, contenu in enumerate(nettoye, 1):
         # Une fermeture et son else peuvent partager la meme ligne.
         texte = contenu.strip()
-        if texte.startswith("}") and texte != "}":
+        fn_monoligne = re.match(r"^(!?[A-Za-z_][A-Za-z0-9_]*\s*:\s*\{)(.+?)(\})\s*$", texte)
+        if fn_monoligne and texte.startswith("!"):
+            lignes.append((numero, fn_monoligne.group(1).strip()))
+            interieur = fn_monoligne.group(2).strip()
+            if interieur:
+                lignes.append((numero, interieur))
+            lignes.append((numero, "}"))
+        elif texte.startswith("}") and texte != "}":
             reste = texte[1:].strip()
             lignes.append((numero, "}"))
             if reste:
@@ -1093,7 +1204,10 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
                         raise ErreurMo2D(ligne, nom + " accepte true ou false")
                 if "collisionType" in procedes_import and procedes_import["collisionType"] not in ("rectangle","circle"):
                     raise ErreurMo2D(ligne, "collisionType accepte rectangle ou circle")
-            chemin_import = os.path.abspath(os.path.join(DOSSIER_JEU_ACTUEL, fichier_import))
+            try:
+                chemin_import = str(resolve_safe_path(DOSSIER_JEU_ACTUEL, fichier_import))
+            except ValueError as exc:
+                raise ErreurMo2D(ligne, str(exc), "place le fichier à l'intérieur du dossier du jeu")
             if not os.path.isfile(chemin_import):
                 raise ErreurMo2D(ligne, "fichier importé introuvable : " + fichier_import, "place le fichier à côté de mon_jeu.txt ou indique son sous-dossier")
             try:
@@ -1186,6 +1300,13 @@ def _executer_instruction_noeud(noeud, objets, commandes, memoire, noms, runtime
             cible = next((o for o in objets if o.get("name") == cible_nom and not o.get("detruit")), None)
             if cible is None:
                 raise ValueError("le nom " + cible_nom + " n'existe pas")
+            delai = objet.get("time", 0)
+            if isinstance(delai, (int, float)) and delai > 0:
+                commandes.append(objet)
+                return
+            if isinstance(delai, str) and "$" in delai:
+                commandes.append(objet)
+                return
             cible["visible"] = False
             cible["detruit"] = True
             noms.pop(cible_nom, None)
@@ -1277,13 +1398,17 @@ def _executer_noeuds(noeuds, objets, commandes, memoire, noms, runtime=False, pr
                     if pas == 0: raise ValueError("for step ne peut pas être zéro")
                     total = len(range(depart, fin, pas))
                     if total > 10000: raise ValueError("for dépasse 10000 tours")
-                    base = dict(memoire)
+                    avait_variable = variable in memoire
+                    ancienne_variable = memoire.get(variable)
                     for valeur in range(depart, fin, pas):
                         memoire[variable] = valeur
                         try: _executer_noeuds(noeud["corps"], objets, commandes, memoire, noms, runtime, profondeur+1, True, dans_fonction)
                         except _ContinueMo2D: continue
                         except _BreakMo2D: break
-                    memoire.clear(); memoire.update(base)
+                    if avait_variable:
+                        memoire[variable] = ancienne_variable
+                    else:
+                        memoire.pop(variable, None)
         except (_BreakMo2D, _ContinueMo2D, _ReturnMo2D):
             raise
         except ErreurMo2D:
@@ -1313,7 +1438,7 @@ def _appeler_fonction(nom, ligne, objets, commandes, memoire, noms, runtime=Fals
 
 
 def executer_controles(controles, objets, commandes, memoire, noms, frame):
-    maintenant = pygame.time.get_ticks() / 1000.0
+    maintenant = pygame.time.get_ticks() / 1000.0 if pygame is not None else time.monotonic()
     for controle in controles:
         ligne = controle.get("ligne", 1)
         try:
@@ -1973,18 +2098,34 @@ def trouver_objet(objets, nom):
     return None
 
 
+class _RectFallback:
+    """Rectangle minimal utilisé en mode sans pygame (compilateur / tests)."""
+    def __init__(self, x, y, w, h):
+        self.x, self.y, self.w, self.h = x, y, w, h
+
+    def colliderect(self, other):
+        return (self.x < other.x + other.w and self.x + self.w > other.x and
+                self.y < other.y + other.h and self.y + self.h > other.y)
+
+
 def rectangle_objet(obj):
-    return pygame.Rect(int(obj.get("px", 0)), int(obj.get("py", 0)),
-                       max(1, int(obj.get("x", 1))), max(1, int(obj.get("y", 1))))
+    x, y = int(obj.get("px", 0)), int(obj.get("py", 0))
+    w, h = max(1, int(obj.get("x", 1))), max(1, int(obj.get("y", 1)))
+    if pygame is not None:
+        return pygame.Rect(x, y, w, h)
+    return _RectFallback(x, y, w, h)
 
 
 def jouer_son(nom, sons, volume=100, boucle=False):
-    if not nom or nom == "none":
+    if not nom or nom == "none" or pygame is None:
         return
     if nom not in sons:
         chemin = None
         for ext in (".wav", ".ogg", ".mp3"):
-            candidat = os.path.join(DOSSIER, str(nom) + ext)
+            try:
+                candidat = str(resolve_safe_path(DOSSIER, str(nom) + ext))
+            except ValueError:
+                continue
             if os.path.isfile(candidat):
                 chemin = candidat
                 break
@@ -2197,8 +2338,8 @@ def mettre_a_jour(objets, commandes, variables, etat, touches, souris, dt, sons,
                 if cycle%2: progress=1-progress
             else:
                 progress=min(1,progression)
-            destination_x = cmd.get("px", cmd.get("x", depart[0]))
-            destination_y = cmd.get("py", cmd.get("y", depart[1]))
+            destination_x = cmd["px"] if "px" in cmd else depart[0] + float(cmd.get("x", 0))
+            destination_y = cmd["py"] if "py" in cmd else depart[1] + float(cmd.get("y", 0))
             cible["px"]=depart[0]+(float(destination_x)-depart[0])*progress
             cible["py"]=depart[1]+(float(destination_y)-depart[1])*progress
         elif f == "physics" and cible:
@@ -2381,7 +2522,10 @@ def main():
         sys.setrecursionlimit(max(sys.getrecursionlimit(), 50000))
     except Exception:
         pass
-    print("Mo2-3D V1.0.3")
+    print("Mo2-3D V1.0.4")
+    if pygame is None:
+        print("pygame n'est pas installé. Installe-le avec : pip install pygame")
+        return
     try:
         objets_et_commandes = lire_fichier("mon_jeu.txt")
     except ErreurMo2D as erreur:
@@ -2397,12 +2541,19 @@ def main():
     variables.setdefault("score", 0)
     variables.setdefault("life", 3)
     variables.setdefault("timer", 60)
+    variables_initiales = dict(variables)
     noms={o.get("name"):0 for o in objets if o.get("name")}
     try:
         actualiser_procedes_dynamiques(commandes, objets, variables)
     except ErreurMo2D as erreur:
         afficher_erreur_mo2d(erreur)
         return
+    etat_initial_objets = [
+        {k: o.get(k) for k in ("px", "py", "pz", "x", "y", "z", "visible", "detruit",
+                               "opacity", "rotation", "rotationX", "rotationY", "rotationZ",
+                               "vx", "vy", "vz")}
+        for o in objets
+    ]
     fenetre_cfg=next((c for c in commandes if c["fonction"]=="window"),{})
     jeu_cfg=next((c for c in commandes if c["fonction"]=="game"),{})
     LARGEUR=max(160,int(fenetre_cfg.get("x",800)))
@@ -2413,7 +2564,7 @@ def main():
     except pygame.error: pass
     flags=pygame.FULLSCREEN if jeu_cfg.get("fullscreen",False) else 0
     fenetre=pygame.display.set_mode((LARGEUR,HAUTEUR),flags)
-    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.3")))
+    pygame.display.set_caption(str(fenetre_cfg.get("title","Mo2-3D V1.0.4")))
     horloge=pygame.time.Clock()
     sons={}
     for declaration in commandes:
@@ -2422,13 +2573,24 @@ def main():
             fichier=declaration.get("file")
             if alias and fichier:
                 for extension in (".wav",".ogg",".mp3"):
-                    chemin_audio=os.path.join(DOSSIER,str(fichier)+extension)
+                    try:
+                        chemin_audio=str(resolve_safe_path(DOSSIER,str(fichier)+extension))
+                    except ValueError:
+                        continue
                     if os.path.isfile(chemin_audio):
                         try: sons[alias]=pygame.mixer.Sound(chemin_audio)
                         except pygame.error: pass
                         break
     etat={"demarre":True,"restart":False,"quitter":False,"fin":None,"declenche":{}}
     touches=set(); frame=0
+    correspondance_touches={
+        "space":pygame.K_SPACE,"enter":pygame.K_RETURN,"escape":pygame.K_ESCAPE,
+        "tab":pygame.K_TAB,"shift":pygame.K_LSHIFT,"ctrl":pygame.K_LCTRL,
+        "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
+        **{ch: getattr(pygame, f"K_{ch}") for ch in "abcdefghijklmnopqrstuvwxyz0123456789"},
+    }
+    groupes={"arrows":{pygame.K_LEFT,pygame.K_RIGHT,pygame.K_UP,pygame.K_DOWN},
+             "wasd":{pygame.K_w,pygame.K_a,pygame.K_s,pygame.K_d}}
     for cmd in commandes:
         if cmd["fonction"]=="music": jouer_son(cmd.get("file"),sons,cmd.get("volume",50),cmd.get("loop",True))
     en_cours=True
@@ -2440,9 +2602,6 @@ def main():
                 if evenement.type==pygame.QUIT: en_cours=False
                 elif evenement.type==pygame.KEYDOWN:
                     touches.add(evenement.key)
-                    correspondance_touches={"space":pygame.K_SPACE,"enter":pygame.K_RETURN,
-                        "left":pygame.K_LEFT,"right":pygame.K_RIGHT,"up":pygame.K_UP,"down":pygame.K_DOWN,
-                        "a":pygame.K_a,"w":pygame.K_w,"s":pygame.K_s,"d":pygame.K_d}
                     for saut in commandes:
                         if saut["fonction"]=="jump" and evenement.key==correspondance_touches.get(saut.get("key","space")):
                             cible_saut=trouver_objet(objets,saut.get("target"))
@@ -2450,8 +2609,6 @@ def main():
                                 cible_saut["vitesse_saut"]=-float(saut.get("power",10))
                     for cmd in commandes:
                         touche=cmd.get("key")
-                        groupes={"arrows":{pygame.K_LEFT,pygame.K_RIGHT,pygame.K_UP,pygame.K_DOWN},
-                                 "wasd":{pygame.K_w,pygame.K_a,pygame.K_s,pygame.K_d}}
                         correspond=correspondance_touches.get(touche)
                         correspondance=evenement.key in correspond if isinstance(correspond,set) else evenement.key==correspond
                         if cmd["fonction"]=="ifKey" and (correspondance or evenement.key in groupes.get(touche,set())):
@@ -2464,7 +2621,9 @@ def main():
                     for cmd in commandes:
                         if cmd["fonction"] in ("click","ifClick"):
                             cible=trouver_objet(objets,cmd.get("target"))
-                            bouton=next((b for b in commandes if b["fonction"]=="button" and b.get("name")==cmd.get("target")),None)
+                            if cible and not cible.get("visible",True):
+                                continue
+                            bouton=next((b for b in commandes if b["fonction"]=="button" and b.get("name")==cmd.get("target") and b.get("visible",True)),None)
                             zone=rectangle_objet(cible) if cible else (pygame.Rect(int(bouton["px"]),int(bouton["py"]),int(bouton["x"]),int(bouton["y"])) if bouton else None)
                             if zone and zone.collidepoint(evenement.pos):
                                 appliquer_action(cmd.get("action","start"),cible,objets,etat)
@@ -2478,10 +2637,27 @@ def main():
                 afficher_erreur_mo2d(erreur)
                 break
             if etat["restart"]:
-                for obj in objets:
-                    obj["visible"]=True
-                etat["restart"]=False; etat["fin"]=None
-                variables["score"] = 0
+                for obj, snap in zip(objets, etat_initial_objets):
+                    for k, v in snap.items():
+                        if v is not None:
+                            obj[k] = v
+                        elif k in obj:
+                            obj.pop(k, None)
+                    obj["detruit"] = bool(snap.get("detruit", False))
+                    obj["vitesse_saut"] = None
+                    if obj.get("famille") == "particule":
+                        obj["particles"] = []
+                        obj["_started"] = False
+                        obj["_next_emit"] = 0
+                for cmd in commandes:
+                    cmd.pop("_fait", None)
+                    cmd.pop("_debut", None)
+                etat["declenche"] = {}
+                etat["restart"] = False
+                etat["fin"] = None
+                variables.clear()
+                variables.update(variables_initiales)
+                frame = 0
             if etat["quitter"]: en_cours=False
             dessiner_scene(fenetre,objets,commandes,variables,frame)
             if etat["fin"]:

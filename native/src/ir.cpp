@@ -86,7 +86,7 @@ struct Lowerer {
             return;
         }
         if(n.kind==AstNodeKind::VariableAssignment) {
-            std::vector<const AstNode*> tokens;flatten(n,tokens);
+            std::vector<const AstNode*> tokens;for(const auto& child:n.children) flatten(*child,tokens);
             if(tokens.size()<3||tokens[0]->kind!=AstNodeKind::Identifier||tokens[1]->value!="<<") {
                 error("I0001","malformed variable assignment cannot be lowered",n.location);return;
             }
@@ -104,7 +104,7 @@ struct Lowerer {
             return;
         }
         if(n.kind==AstNodeKind::ControlStatement) {
-            std::vector<const AstNode*> tokens;flatten(n,tokens);
+            std::vector<const AstNode*> tokens;for(const auto& child:n.children) flatten(*child,tokens);
             std::vector<std::string> condition;
             for(const auto* token:tokens)
                 if(token->kind==AstNodeKind::VariableReference||token->kind==AstNodeKind::NumberLiteral||
@@ -116,7 +116,7 @@ struct Lowerer {
             return;
         }
         if(n.kind==AstNodeKind::ProcedureCommand) {
-            std::vector<const AstNode*> tokens;flatten(n,tokens);
+            std::vector<const AstNode*> tokens;for(const auto& child:n.children) flatten(*child,tokens);
             if(tokens.empty()) return;
             std::vector<std::string> args;
             for(std::size_t i=2;i<tokens.size();++i) args.push_back(tokens[i]->value);
@@ -125,7 +125,7 @@ struct Lowerer {
             return;
         }
         if(n.kind==AstNodeKind::ExpressionStatement) {
-            std::vector<const AstNode*> tokens;flatten(n,tokens);
+            std::vector<const AstNode*> tokens;for(const auto& child:n.children) flatten(*child,tokens);
             lower_expression(tokens);
             if(!tokens.empty()) emit(IrOpcode::EvaluateExpression,{}, {},n.location);
             return;
@@ -142,7 +142,7 @@ IrModule IrBuilder::lower(const Ast& ast,std::vector<Diagnostic>& diagnostics) c
             "IR generation requires a valid program AST",{}});
         return {};
     }
-    Lowerer lowerer{diagnostics};
+    Lowerer lowerer{diagnostics,{},0};
     lowerer.visit(*ast.root);
     const auto failed=std::any_of(diagnostics.begin()+static_cast<std::ptrdiff_t>(first_diagnostic),
         diagnostics.end(),[](const Diagnostic& d){return d.severity==DiagnosticSeverity::Error||d.severity==DiagnosticSeverity::Fatal;});

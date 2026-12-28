@@ -5,10 +5,6 @@
 #include <limits>
 #include <string>
 
-namespace {
-bool near(float a,float b,float e=1.0e-3F){return std::fabs(a-b)<=e;}
-}
-
 int main(){
     using namespace mo2;
     VehicleSettings vs;

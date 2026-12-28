@@ -15,12 +15,13 @@ if (!File.Exists(assemblyPath))
 }
 var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
 var scripts = assembly.GetTypes()
-    .Where(type => !type.IsAbstract && typeof(Mo2Script).IsAssignableFrom(type))
+    .Where(type => !type.IsAbstract && typeof(Mo2Script).IsAssignableFrom(type)
+                   && type.GetConstructor(Type.EmptyTypes) is not null)
     .Select(type => (Mo2Script?)Activator.CreateInstance(type))
     .Where(script => script is not null).Cast<Mo2Script>().ToArray();
 if (scripts.Length == 0)
 {
-    Console.Error.WriteLine("No Mo2Script implementation found.");
+    Console.Error.WriteLine("No instantiable Mo2Script implementation found (requires a public parameterless constructor).");
     return 3;
 }
 var started = false;
@@ -32,6 +33,8 @@ while ((input = Console.ReadLine()) is not null)
         var request = JsonNode.Parse(input)?.AsObject() ?? throw new InvalidDataException("Expected JSON object.");
         var eventName = request["event"]?.GetValue<string>() ?? "update";
         var deltaTime = request["delta_time"]?.GetValue<double>() ?? 0.0;
+        if (!double.IsFinite(deltaTime) || deltaTime < 0.0)
+            throw new InvalidDataException("delta_time must be a finite non-negative number.");
         var objects = request["objects"] as JsonArray ?? new JsonArray();
         var context = new ScriptContext(objects);
         foreach (var script in scripts)

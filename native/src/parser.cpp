@@ -51,7 +51,10 @@ private:
         bool has_content=false, has_colon=false, has_shift=false;
         while (!at(TokenKind::EndOfFile)) {
             if (at(TokenKind::LeftBrace) && parens==0 && brackets==0) {
-                if (!has_content || !has_colon) {
+                const bool is_else_block =
+                    (index_ - start == 1 && tokens_[start].kind == TokenKind::Identifier &&
+                     tokens_[start].lexeme == "else");
+                if (!has_content || (!has_colon && !is_else_block)) {
                     report("P0003", "a block must follow a control or function declaration");
                     return;
                 }
