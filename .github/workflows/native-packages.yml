@@ -30,7 +30,7 @@ jobs:
           - os: ubuntu-24.04
             generator: TGZ
             artifact: Mo2-3D-Native-Linux
-          - os: macos-14
+          - os: macos-latest
             generator: TGZ
             artifact: Mo2-3D-Native-macOS
     runs-on: ${{ matrix.os }}
