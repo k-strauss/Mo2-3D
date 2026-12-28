@@ -13,6 +13,7 @@ permissions:
   contents: read
 
 concurrency:
+  # Let macOS Debug and Release validation finish without superseding each other.
   group: macos-native-${{ github.ref }}
   cancel-in-progress: false
 
