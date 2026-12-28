@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   # Let macOS Debug and Release validation finish without superseding each other.
-  group: macos-native-${{ github.ref }}
+  group: macos-native-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
