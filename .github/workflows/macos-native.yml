@@ -13,19 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  # Let macOS Debug and Release validation finish without superseding each other.
   group: macos-native-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   macos-native:
-    name: macOS x64 / Apple Clang / ${{ matrix.build_type }}
+    name: macOS x64 / Apple Clang / Debug + Release
     runs-on: macos-14
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        build_type: [Debug, Release]
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,19 +32,28 @@ jobs:
           cmake --version
           ninja --version
 
-      - name: Configure native C++20 project
+      - name: Configure, build and test Debug
         run: |
-          cmake -S . -B build/native -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+          cmake -S . -B build/native-debug -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++ \
             -DMO2_BUILD_NATIVE_TESTS=ON \
             -DMO2_ENABLE_WARNINGS=ON \
             -DMO2_ENABLE_VULKAN=OFF \
             -DMO2_ENABLE_ASSIMP=OFF
+          cmake --build build/native-debug --parallel 2
+          ctest --test-dir build/native-debug --output-on-failure
 
-      - name: Build native engine and tests
-        run: cmake --build build/native --parallel 2
-
-      - name: Run native CTest suite
-        run: ctest --test-dir build/native --output-on-failure
+      - name: Configure, build and test Release
+        run: |
+          cmake -S . -B build/native-release -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DMO2_BUILD_NATIVE_TESTS=ON \
+            -DMO2_ENABLE_WARNINGS=ON \
+            -DMO2_ENABLE_VULKAN=OFF \
+            -DMO2_ENABLE_ASSIMP=OFF
+          cmake --build build/native-release --parallel 2
+          ctest --test-dir build/native-release --output-on-failure
