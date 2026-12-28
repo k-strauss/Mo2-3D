@@ -35,4 +35,4 @@ jobs:
       - name: Build benchmark executable
         run: cmake --build build/native --target mo2_native_benchmarks --parallel 2
       - name: Run benchmark smoke test
-        run: ./build/native/mo2_native_benchmarks --iterations 10000 --rounds 3 --csv
+        run: ./build/native/native/mo2_native_benchmarks --iterations 10000 --rounds 3 --csv
